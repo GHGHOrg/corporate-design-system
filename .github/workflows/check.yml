@@ -1,0 +1,25 @@
+# The design system's checks (ATS iteration 47 step 5; decisions.md D-48): the token files' own checks on every
+# pull request, every push to main and every version tag. Node's built-in test runner, no packages.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Node version
+        run: node --version
+      - name: Token checks
+        run: node --test "scripts/*.test.mjs"
