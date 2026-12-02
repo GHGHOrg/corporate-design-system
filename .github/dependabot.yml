@@ -1,0 +1,8 @@
+# Dependabot version updates (ATS iteration 47, departure 3): the actions in .github/workflows/ are this
+# repository's only dependencies.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

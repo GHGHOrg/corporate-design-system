@@ -11,7 +11,7 @@ Each stage ends with a file the next stage reads: intent/intent.md -> spec/spec.
 2. Plan: turn the owner's description into an intent file (problem, outcome, users, constraints, open questions). The owner corrects and accepts it.
 3. Design: write or change spec/spec.md from it. Flag concerns and conflicts explicitly. The owner approves before Build.
 4. Build: write plan/plan.md (files, order of work, risks, proof) and wait for approval. If the work departs from it, update it.
-5. Test: run the checks (`node --test scripts/`) before saying anything is done, and show the real output. For a fix, write the failing check first. Never weaken or delete a check to make it pass.
+5. Test: run the checks (`node --test "scripts/*.test.mjs"`; Node takes a file pattern, not a folder) before saying anything is done, and show the real output. For a fix, write the failing check first. Never weaken or delete a check to make it pass.
 6. Deploy: review the work against spec.md and plan.md, report findings by severity, then merge and tag. A tag is a release: apps pin it (ATS spec C30).
 7. Maintain: every change request is a new intent file, intent/intent-cr-NN-short-name.md.
 8. At the start of each answer, state the stage. If a request would skip a gate, stop and say so.
