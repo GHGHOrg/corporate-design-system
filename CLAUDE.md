@@ -1,0 +1,68 @@
+# CLAUDE.md
+
+Rules for working in this repository. Read this first.
+Project: the Corporate Design System, the shared look of the apps made here (decisions.md D-48). Its first app is ATS Asset System (GHGHOrg/ATSAssetSys).
+
+## 1. Stage rules (the AI-Native SDLC playbook, as in ATS)
+This repository follows the AI-Native SDLC playbook (https://claude.com/blog/the-ai-native-sdlc-playbook). No copy of the playbook is kept in the repository. Fetching it asks first (section 5).
+Stage order: Plan -> Design -> Build -> Test -> Deploy -> Maintain.
+Each stage ends with a file the next stage reads: intent/intent.md -> spec/spec.md -> plan/plan.md -> files and checks -> review findings -> a new intent file.
+1. Never change a token, icon, font, script or workflow before an approved plan/plan.md exists. If asked to skip ahead, say which file is missing and offer to write it first.
+2. Plan: turn the owner's description into an intent file (problem, outcome, users, constraints, open questions). The owner corrects and accepts it.
+3. Design: write or change spec/spec.md from it. Flag concerns and conflicts explicitly. The owner approves before Build.
+4. Build: write plan/plan.md (files, order of work, risks, proof) and wait for approval. If the work departs from it, update it.
+5. Test: run the checks (`node --test scripts/`) before saying anything is done, and show the real output. For a fix, write the failing check first. Never weaken or delete a check to make it pass.
+6. Deploy: review the work against spec.md and plan.md, report findings by severity, then merge and tag. A tag is a release: apps pin it (ATS spec C30).
+7. Maintain: every change request is a new intent file, intent/intent-cr-NN-short-name.md.
+8. At the start of each answer, state the stage. If a request would skip a gate, stop and say so.
+9. Be honest about anything not run or not verified.
+Start: the setup to v1.0.0 (ATS iteration 47, steps 4 and 5) runs under ATS's CR9 and plan/iterations/47-design-system-repo.md, as approved there. intent/intent.md, spec/spec.md and plan/plan.md start with this repository's first change after v1.0.0.
+
+## 2. Questions
+- Every question is tagged with its stage, asked one at a time, with lettered options (A, B, C), what each means for the owner, and the leaning marked.
+- Tag a question Design only when every option changes spec.md.
+- For a Build choice between ways to do the work, show for each option: maintainability, the checks' run time, and what it costs each app that raises its pin (the change in its size and in its look). Say when an option makes no real difference on one, and give the measured or expected size of the difference.
+- Before a web search or fetch, show the tool, the query or address and the reason, and wait.
+
+## 3. What is here
+- tokens/: the DTCG 2025.10 token files (color.light, color.dark, base), the source of truth (D-02, D-22).
+- icons/: the Lucide SVGs, unchanged from the pinned release (icons.json names it), with LICENSE-lucide.
+- fonts/: the Asap files, fonts.json (each file's git blob) and OFL-asap.txt.
+- catalog/: the working Component Catalog drawing.
+- README.md: a readable view of the system. decisions.md: every decision, D-01 on; a new one takes the next number. An app's own choices are recorded in the app, not here.
+- scripts/ and .github/: the checks (from ATS iteration 47, step 5).
+
+## 4. Versions
+Tags vMAJOR.MINOR.PATCH (D-48): MAJOR when a token, icon or font is removed or renamed, or the file format changes; MINOR when one is added or a value changes; PATCH for README, decisions and catalog only. An app sees a change only when it raises its pinned tag.
+
+## 5. Working rules
+- Only Claude Code works here until this repository has its own copy of these rules for Copilot (a later change request).
+- Never push. The owner pushes, creates and merges pull requests, and makes tags. Draft the titles and descriptions.
+- Ask first: commit, merge, every push, pull requests, creating a branch (git checkout -b), updating main from the remote (git pull), web search and fetch, deleting or moving files, git commands that discard edits or branches (git rm, clean, reset, checkout --, restore, branch -D, stash drop), reading outside this repository, every edit of intent/intent.md and spec/spec.md, any other shell command.
+- No asking: deciding which files to create or edit, creating and editing them, staging, reading inside the repository, git status, diff and log, the checks.
+- Never read: keystore.properties, signing.properties, *.jks, *.keystore, .env, .env.*.
+- Never suggest or choose a button that saves a rule or grants the rest of a session ("for this project", "for this session", "Always allow"). The owner presses Yes or No.
+- Work one numbered step of the plan's order of work at a time. Before each step run git status; if there are uncommitted changes you did not make, stop, list them and wait. After each step run the checks, show the real output and the report, and stop until the owner says go.
+- Report after creating or editing files: each file, the real git diff --stat, and for documents the line count, byte count and SHA-256. Count the raw CR and LF bytes and run git diff --check; if a whole file shows as changed, stop.
+- One commit per step, after the checks are green; the owner approves each. End each message with the working agent's own co-author line.
+- Do not write security-relevant code from memory. Look up versions on the day. When a request conflicts with the intent or spec.md, stop and offer a choice.
+- Start sub-agents only when asked. Auto memory is off: when corrected, propose the change as an edit of this file.
+- This repository has no hooks or permission rules of its own: those guards hold only in an ATS session. The rules above are instructions.
+
+## 6. Conventions
+- One branch per iteration, iter-NN-name, and one pull request per iteration. A branch that is never merged is throw-away-NN-what; its pull request is a draft, closed unmerged.
+- Commit messages name the iteration and the spec refs: "Iteration NN X: what".
+- One agent per iteration: the iteration's plan names it (`Agent: Claude Code`), and each commit ends with that agent's co-author line.
+- Refer to a record by its file and section ("decisions.md D-48", "plan/plan.md section 4"), never by a shorthand.
+- When a document with a table of contents changes its headings, update the table and check each link against its heading's anchor.
+- The merge record rewrites the status, not only appends to it: the iteration's status says "Done" and names the pull request and its merge commit.
+
+## 7. Known pitfalls (from ATS, same PC)
+- Files are stored LF (.gitattributes); a working copy may show CRLF. Keep line endings; do not retype files. Claude Code's Write tool makes LF files: convert a new text file to CRLF right after writing it, as the other files in this working copy are.
+- .ttf files are binary: copy them byte for byte and check each against fonts.json's gitBlob (`git hash-object`).
+- Commit messages go through a file: write it with `[IO.File]::WriteAllText(path, text, (New-Object Text.UTF8Encoding $false))` (Out-File and Set-Content add a BOM) and commit with `git commit -F <file>`; Windows PowerShell 5.1 splits arguments at embedded double quotes.
+- GPG signing can time out when its pinentry window is not answered; it often opens behind VS Code. Nothing is committed then. Ask the owner to be ready, then retry. Never bypass signing.
+- In PowerShell on this PC, `bash` is WSL's launcher, not Git Bash; run shell scripts from Claude Code's Bash tool (Git Bash).
+- Workflows run only on a pull request or a push to main; a pushed branch with no pull request gets no runs. A manual run (workflow_dispatch) starts only once the workflow is on main.
+- Pin the runner to ubuntu-26.04, as ATS does; never ubuntu-latest.
+- A pull request's CodeQL run is not listed by `gh run list --branch`; read it with `gh pr checks <n>`.
