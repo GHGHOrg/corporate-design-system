@@ -1,0 +1,224 @@
+# Table of contents
+
+- [1. Summary](#1-summary)
+- [2. Concerns and conflicts (read first)](#2-concerns-and-conflicts-read-first)
+- [3. System rules](#3-system-rules)
+- [4. Tokens](#4-tokens)
+  - [4.1 Files and format](#41-files-and-format)
+  - [4.2 Color roles](#42-color-roles)
+  - [4.3 Type](#43-type)
+  - [4.4 Shape, spacing and sizes](#44-shape-spacing-and-sizes)
+  - [4.5 Elevation and states](#45-elevation-and-states)
+- [5. Icons](#5-icons)
+- [6. Fonts](#6-fonts)
+- [7. Components](#7-components)
+  - [7.1 Buttons](#71-buttons)
+  - [7.2 Fields](#72-fields)
+  - [7.3 Selection controls](#73-selection-controls)
+  - [7.4 Rows](#74-rows)
+  - [7.5 Surfaces and messages](#75-surfaces-and-messages)
+  - [7.6 Layers](#76-layers)
+  - [7.7 Navigation](#77-navigation)
+  - [7.8 Data display](#78-data-display)
+- [8. Out of scope](#8-out-of-scope)
+- [9. Open design points](#9-open-design-points)
+
+# spec.md (v1, final)
+
+Source: v1.0.0: README.md, decisions.md (D-01 to D-48), tokens/, icons/icons.json, fonts/fonts.json. First written 2026-12-02 without an intent file, by the owner's decision. Approved by the owner 2026-12-03.
+Design answers of 2026-12-02: (1) the spec names tokens and their rules, the values stay in the token files; (2) only the system's rules, no app's own choices; (3) README.md becomes a short overview that points here.
+Nothing in this file has been checked against an app. Items marked **[UNVERIFIED]** rest on the records, not on checks done in this session. The Component Catalog drawing (catalog/) was not read for this version.
+
+## 1. Summary
+The Corporate Design System is the shared look of the apps made here (D-09, D-48). It holds color, type, shape, spacing, icons, fonts and components for a light and a dark theme. Its source of truth is the token files (D-02); this spec says what each token and component is for and the rules it follows. Values live in the token files only. Each rule names the decision it comes from, where one was recorded. An app's own choices (which variant it uses, its wording, its screens) are recorded in the app, not here.
+
+## 2. Concerns and conflicts (read first)
+
+| # | Severity | Concern | Handling | Status |
+|---|----------|---------|------------------------------------------|--------|
+| C1 | Medium | **The tokens carry one app's choices.** `bar.height` and the pill tokens are the icon-and-text bar one app picked (D-37); the text-only and icon-only variants have no tokens. The files' `$description`s name that app and cite its spec, and icons.json's "use" names its screens. | This spec describes all three bar variants (7.7) and lists the missing tokens and the app's wording as open points (9). No token changes now. | Approved |
+| C2 | Medium | **Some components serve money screens**: the amount field, ratio, price state, unavailable item, donut, gain and loss figures, the summary card's big figure. | They stay system components, as D-17 to D-46 accepted them, described without app-specific wording (for example "the currency symbol", not "$"). | Approved |
+| C3 | Medium | **Rules taken from one app's spec become the system's** (section 3, rules 4, 6, 7 and 8). | From this version they change here, by change request. A later change in an app's spec that contradicts one is a conflict settled here. | Approved |
+| C4 | Low | **Some sizes exist only in decisions, not as tokens** (for example the slice label threshold of 5%, the small button's 8 free around it, the 3 dp line under a selected tab). | Stated here as values, each marked "not a token", and listed as candidates (9). The one exception to answer (1). | Approved |
+| C5 | Low | **The catalog drawing differs in places**: it still draws icons at stroke 1.75 (decisions.md, Open; D-24). | This spec and the token files win; the catalog is a working drawing, not a source. | Approved |
+| C6 | Low | **The Figma set does not exist** (D-04, D-21, D-23). | Out of scope (8). | Approved |
+| C7 | Low | **Release.** The README rewrite is a PATCH (D-48). | This spec and the new README ship together as v1.0.1. | Approved |
+
+## 3. System rules
+1. **The system owns every color.** No wallpaper or dynamic color; both themes define the whole palette, so every contrast pair can be checked (D-06).
+2. **Two themes, the same tokens.** Light and dark hold the same tokens of the same types (D-04); scripts/token-check.mjs checks it.
+3. **Never a system font.** The system bundles Asap and Asap Condensed (D-11, D-12; section 6).
+4. **Color never carries meaning alone.** A sign, a word or a symbol always goes with it (C3).
+5. **Green and red mean gain and loss only**, always with the sign. Zero is never colored. A slice is never `gain` or `loss` colored. Errors are bronze (`error`), never red (D-16); a done heading is never green (D-35).
+6. **Contrast.** Text at least 4.5:1; large text, control outlines and graphics at least 3:1; in both themes (C3). One accepted exception: the light bar's selected pill (D-10, 7.7). The checked pairs are in decisions.md, "Contrast check for D-07 and D-08".
+7. **Touch targets** are at least `space.touch`, whatever the padding (D-15; C3).
+8. **Text follows the platform's font size** up to its largest setting. Nothing is cut off; screens scroll instead (C3).
+9. **Figures use tabular digits**, so amounts line up in columns (D-12).
+10. **One main action per screen** is filled in `gold`; every other action is an outline or text button.
+11. **Layers are drawn inside the window**: dialogs, menus, pick lists and date pickers sit over `scrim`, never in a separate window (D-18, D-30, D-34).
+12. **One rule for everything disabled**: `opacity.disabled` with a solid outline, for anything that cannot be used yet; assistive technology reads it as unavailable and a note line says why (D-29, D-34).
+13. **The system gives no wording.** Each app writes its own.
+
+## 4. Tokens
+
+### 4.1 Files and format
+- tokens/color.light.tokens.json and tokens/color.dark.tokens.json: colors and the card shadow, one file per theme. tokens/base.tokens.json: spacing, radius, sizes, opacity and type, the same in both themes (D-21).
+- W3C design tokens, DTCG 2025.10. A color is an object (`colorSpace` "srgb", `components` 0 to 1, a 6-digit `hex` fallback, optional `alpha`); never a plain hex string. Sizes are px, which an app reads as dp (sp for type) one to one.
+- References are `{group.token}`; every reference resolves to a token of the same type. The checks: `node --test "scripts/*.test.mjs"`.
+
+### 4.2 Color roles
+Every role below exists in both themes; where a role is drawn in one theme only, its token is fully transparent in the other.
+
+| Tokens | Role and rule | From |
+|--------|---------------|------|
+| `page`, `card`, `float` | The screen behind the cards; a card; a dialog, menu or date picker. | D-07, D-08 |
+| `band`, `on-band` | The title band and its title. In dark, `band` equals `page`, so no band shows. | D-07 |
+| `summary`, `on-summary`, `on-summary-muted` | The summary card, its figures, its labels. | D-07 |
+| `text`, `text-secondary` | Main text; secondary text (labels, notes, secondary lines). | D-07 |
+| `divider` | Lines between rows inside a card. | D-08 |
+| `gold`, `on-gold` | The one main action on a screen, and its text (rule 10). | D-07 |
+| `button-line`, `button-text` | An outline button's line; an outline or text button's text. | D-07 |
+| `button-on-summary-line`, `button-on-summary-text` | An outline button placed on the summary card. | D-30 |
+| `field-line`, `focus` | A text field's outline; a focused field's outline. | D-17 |
+| `chip-on`, `on-chip-on` | A selected chip and its text; the picked day in a date picker. | D-17, D-18 |
+| `check`, `on-check` | A checked checkbox or selected radio button, and the check mark. | D-18, D-36 |
+| `bar`, `bar-label`, `bar-selected` | The bottom bar; a tab's icon and name; the selected tab's icon and name, bold. | D-07, D-37 |
+| `bar-pill`, `bar-line` | The selected tab's pill (light only) and line (dark only). | D-10, D-37 |
+| `gain`, `loss` | A gain or loss figure only, always with its sign (rule 5). A percentage after a figure takes the figure's color. | D-07 |
+| `gain-on-summary`, `loss-on-summary` | Replace `gain` and `loss` on the summary card only. | D-07 |
+| `error` | A refused field (its outline, mark and message) and the blocked card; nothing else (rule 5). | D-16, D-27 |
+| `press`, `scrim` | The layer over a pressed control; the shade behind a layer (rule 11). | D-17 |
+| `slice-cash`, `slice-1` to `slice-6` | Slices of a breakdown. `slice-cash` is cash's slice in every breakdown; the others go to the other slices in turn, counted without cash, so an item keeps its color whether cash is shown or not. | D-07, D-41 |
+| `slice-label` | A percentage drawn on a slice. | D-38 |
+| `icon-action`, `icon-chevron`, `icon-band` | The three icon color roles (section 5). | D-46 |
+| `accent` | No recorded role (9). | none |
+
+### 4.3 Type
+Families: `font.asap` for text and figures; `font.asap-condensed` for small, dense parts. Weights 400, 500 and 700, each with its italic (D-12). Sizes follow the platform's font size (rule 8). The scale is figure-led: the summary card's big figure is the one large thing on a screen (D-13).
+
+| Token | Use |
+|-------|-----|
+| `type.screen-title` | A screen's title; a dialog's title. |
+| `type.big-figure` | The summary card's figure. `type.big-figure-fallback` replaces it where it wraps badly at the largest font (D-13). |
+| `type.section-heading` | A heading inside a card or over a block. |
+| `type.body` | Body text, row titles and row figures. A transaction-like row's title is body, not heading (D-44). |
+| `type.small` | Secondary lines; dense rows and dense fields. |
+| `type.button` | A medium button's text. |
+| `type.label` | A heading over a group of cards, in `text-secondary` (D-36, D-38). |
+| `type.column-head` | A column head over figures, in `text-secondary` (D-38). |
+| `type.note` | A field's note line and floating label; an original value (D-33). |
+| `type.message` | A refused field's message, in `error` (D-16). |
+| `type.day-head` | A date picker's weekday heads (D-18). |
+| `type.one-day` | A short change line under a figure; a tag beside a choice (D-36). |
+| `type.tab` | Tabs inside a screen and the bottom bar's names; 700 when selected. |
+
+### 4.4 Shape, spacing and sizes
+- **Corners**: `radius.default` for cards, buttons and the selected tab's pill; `radius.checkbox` for checkboxes only, so a checkbox never reads as a radio button (D-14, D-18).
+- **Spacing**: `space.margin` (screen sides), `space.gap` (between cards), `space.inset` (inside a card and its rows), `space.touch` (rule 7), `card.gap` (between lines inside a card). Tight, so more rows fit (D-15).
+- **Component sizes** are grouped by component: `button.*`, `field.*`, `chip.*`, `checkbox.*`, `radio.*`, `row.*`, `layer.*`, `band.*`, `picker.*`, `donut.*`, `bar.*`, `icon.*`. Section 7 names each where it is used.
+
+### 4.5 Elevation and states
+- **Cards have no border.** `shadow.card`, two layers in each theme, lifts them; rows inside a card keep their dividers (D-08). In dark the shadow barely shows and a card stands off the page only faintly (decisions.md, contrast check note).
+- **Pressed**: the `press` layer over the control (D-17).
+- **Disabled**: `opacity.disabled` with a solid outline (rule 12).
+- **Unavailable item** (an item in a list that cannot be picked): dashed outline in `text-secondary`, the item at `opacity.unavailable-lot` (D-18).
+
+## 5. Icons
+- **Lucide**, pinned at 1.72.0 (D-19, D-25, D-47). The SVGs in icons/lucide/ are unchanged from that release, with LICENSE-lucide (ISC, plus MIT for the icons from Feather); both notices ship with each app. icons.json lists each icon with its release file name and the name the drawings use; four were renamed in 1.72.0 (chart-pie, ellipsis, circle-exclamation-point, triangle-exclamation-point). Where a drawing and a release file differ, the release file wins (D-47).
+- **Stroke** `icon.stroke`, Lucide's own, at every size (D-24). **[UNVERIFIED]** whether the stroke stays at that value when an icon is drawn smaller (decisions.md, Open).
+- **Sizes**: `icon.size` by default; `icon.size-small` in standard fields' marks, the notice banner and the warning line; `icon.size-dense` in dense fields' marks.
+- **Colors** (D-46): `icon-action` for action and field icons; `icon-chevron` for chevrons that only show where a row leads or that open it in place; `icon-band` for icons on the title band. Bar icons take `bar-label` and `bar-selected`.
+- **No filled forms**: a selected state shows by color (and the light pill), never by a filled icon (D-19).
+- **Icons a component requires**: circle-alert (refused field, blocked card; D-27); triangle-alert (warning line; D-34); info (notice banner; D-33); circle-check (done heading; D-35); check (selected chip, checkbox, finished step); loader-circle (a running step; turning while it runs, standing still under reduced motion; D-35); calendar (date field); chevron-down and chevron-up (pick field, a row that opens in place; D-42); chevron-right (a row that leads elsewhere); chevron-left (back); ellipsis-vertical (a menu); x (closes the dense date picker); eye and eye-off (show, hide); lock (locked); arrow-up and arrow-down (move up, move down; D-36).
+- Any other icon an app needs is its own pick from Lucide; it joins icons/ by change request here.
+
+## 6. Fonts
+- **Asap** (normal width, variable in width and weight, with its italic) and **Asap Condensed** (400, 500 and 700, each with its italic), from Google Fonts at the commit fonts.json names (D-12).
+- Each file is copied byte for byte; fonts.json records its git blob, and `git hash-object` must match it.
+- Licence: SIL Open Font License 1.1, OFL-asap.txt, which ships with each app.
+
+## 7. Components
+
+### 7.1 Buttons
+- **Kinds** (D-17): filled (`gold`, text `on-gold`; one per screen, rule 10), outline (`button.outline` in `button-line`, text `button-text`), text (`button-text`). Corners `radius.default`.
+- **Sizes** (D-17): large (`button.large-height`, `button.large-padding`, Asap 16); medium, the default (`button.medium-height`, `button.medium-padding`, `type.button`); small (`button.small-height`, `button.small-padding`, Asap Condensed 14, with a `space.touch` touch area and 8 free around it, not a token). A text button uses `button.text-padding`.
+- **On the summary card**: an outline button uses `button-on-summary-line` and `button-on-summary-text` (D-30).
+- **Disabled**: rule 12 (D-34).
+- **Icon button**: a `space.touch` square, an `icon.size` icon in `icon-action`, no outline, an accessible label that names the action; disabled at `opacity.disabled` (D-36).
+- **Screen foot** (entry screens, wizard steps): the main action a large full-width gold button; a step back a large outline button under it; cancel a text button (D-31, D-35).
+
+### 7.2 Fields
+- **Text field, standard** (D-16, D-17): outlined, `field.height`, `field.padding`, outline `field.outline` in `field-line`, label on the outline, a note line under it in `type.note`. Focused: `field.focus-outline` in `focus`.
+- **Refused** (D-16, D-27, D-34): outline `field.focus-outline` in `error`; circle-alert at `field.mark-size` in `error` at the field's end (before a calendar icon); the message in `type.message` in place of the note. A field's own rule shows on the field, never only in a blocked card.
+- **Text field, dense** (D-18): `field.dense-height` in a `space.touch` area, `field.dense-width` wide, `type.small`, `field.dense-padding`, the label beside it; a refusal's mark at `field.dense-mark-size` and its message right-aligned under the field.
+- **Pick field** (D-30, D-31): standard (as the text field, a chevron-down at `icon.size`) and dense (as the dense field, a chevron-down at `icon.size-small`, label beside). Its list opens inside the window, as a menu (7.6).
+- **Amount field** (D-31): the standard field with the currency symbol before the number in `text-secondary`; typed without it.
+- **Ratio** (D-31): two dense fields, each at least `field.ratio-width` and sized to content, with a word between.
+- **Date field** (D-18, D-28): the standard or dense field with a calendar icon (`icon.size` or `icon.size-small`) and a note under it; it opens the date picker of its own size (7.6). The dense date field is at least `field.dense-width`, grows to keep date and icon on one line, and never wraps; when a row has no room, the next field moves under it.
+- **Original value** (D-33): under a prefilled field that was changed, the original as the field's note line; only where it differs.
+- **Derived value** (D-32): a plain line in `text-secondary` under the fields it comes from; never a field.
+
+### 7.3 Selection controls
+- **Checkbox** (D-18): standard `checkbox.size` with `checkbox.outline` and `type.body`; dense `checkbox.dense-size` with `checkbox.dense-outline` and `type.small`. Corners `radius.checkbox`. Checked: `check` with the mark (`checkbox.mark-size`) in `on-check`. Rows at least `space.touch`.
+- **Radio button** (D-36): `radio.size` circle with `radio.outline`; selected adds a `radio.dot` dot; both in `check`. Rows `space.touch` tall; a default option tagged in `type.one-day`. A choice that only saves applies on tap; a choice with side effects confirms with a gold button and cancel.
+- **Filter chip** (D-17, D-29): `chip.height` with a `space.touch` area, `chip.padding`, `chip.gap` between chips. Selected: `chip-on` with `on-chip-on` and a check at `chip.check-size`. Disabled: rule 12.
+- **One-at-a-time choice** (D-31): filter chips, the check on the picked one.
+
+### 7.4 Rows
+- **Standard row** (D-17): padding `space.inset`, `type.body`, as many lines as needed; at least `space.touch` tall when tappable.
+- **Dense row** (D-17): one line in `type.small`, a change figure in `type.one-day`; `space.touch` tall when tappable, `row.dense-read-height` when read-only.
+- **Leading and opening**: a row that leads elsewhere ends in chevron-right in `icon-chevron`; a row that opens in place shows chevron-down closed and chevron-up open (D-42). A link to another item is a tappable row with a chevron (D-31).
+- **Label-and-value rows** (D-31): the label in `text-secondary`; a result is a total line under a divider in medium weight. A long value goes under its label at full width (D-33).
+- **Settings row** (D-36): in a card under a `type.label` heading; the name in `type.body`, the current value under it in `type.small` `text-secondary`, a chevron.
+- **Progress row** (D-35): `space.touch` tall; check when done, loader-circle while running, the state in words.
+
+### 7.5 Surfaces and messages
+- **Title band** (D-07, D-08): `band` with its title in `type.screen-title` `on-band`, `band.height`, `band.side`; its icons are icon buttons in `icon-band`. In dark no band shows.
+- **Card** (D-08): `card`, no border, `shadow.card`, `radius.default`, padding `space.inset`, `card.gap` between lines.
+- **Summary card** (D-07, D-38): `summary`; figures `on-summary`, labels `on-summary-muted`, the figure in `type.big-figure`; gains and losses in `gain-on-summary` and `loss-on-summary`.
+- **Notice banner** (D-33): a card at the top of a screen with info (`icon.size-small`, `icon-action`) and the text in `type.small`. Never `error`.
+- **Warning line** (D-34): Asap 14 medium with triangle-alert (`icon.size-small`, `icon-action`), for a consequence before it happens. Never `error`.
+- **Blocked card** (D-31): one card at the top of a form with a `layer.blocked-outline` outline in `error`, circle-alert, a short heading in medium `error`, the reason in normal text.
+- **Nothing to enter** (D-32): a card with the reason in medium weight and an outline button where an action exists.
+- **Done heading** (D-35): circle-check in `icon-action` beside a `type.section-heading`. Never green.
+- **Report list** (D-35): the blocked card with the count, then a card with one row per item, dividers between, each item's reference in medium weight.
+- **Combined review** (D-33): one card per part, each headed in `type.section-heading` and ending in its total line; the combined result its own card with one uncolored total line.
+- **Wizard step** (D-35): a line under the band in Asap Condensed 14 medium, `text-secondary`; no progress bar. Its foot is the screen foot (7.1).
+
+### 7.6 Layers
+All are drawn inside the window over `scrim`, on `float` (rule 11).
+- **Dialog** (D-34): `layer.dialog-padding`, `layer.dialog-gap`, `layer.dialog-side`; the title in `type.screen-title`; guidance as a field's note line; actions at the bottom right, cancel a text button and the one main action a medium gold button; no card inside it. A refused field shows on the field. An action that cannot happen is a dialog naming it, with the blocked card inside and a close button only.
+- **Menu** (D-17, D-30): `layer.menu-width`; items `space.touch` tall with `layer.menu-item-padding`; it opens next to its control.
+- **Choice layer** (a pick field's list): at most `layer.choice-max-width` wide.
+- **Date picker** (D-18): standard (`picker.cell`, `picker.top`, `picker.padding`; cancel and a confirm button) and dense (`picker.dense-cell`, `picker.dense-top`, `picker.dense-padding`; one `space.touch` header row with previous, month, next and close; tapping a day picks it and closes). Days are `space.touch` apart each way; edge to edge on narrow screens. Weekday heads in `type.day-head`; the picked day in `chip-on`.
+
+### 7.7 Navigation
+- **Bottom bar** (D-07, D-10, D-18, D-37): three variants; each app picks one.
+  - Text only: 56 tall (not a token).
+  - Icon and text: `bar.height`; an `icon.size` icon over the name in `type.tab`, `bar.icon-gap` between. In light, one `bar-pill` pill behind icon and name, the same size on every tab, at least `bar.pill-min-width`, padded by `bar.pill-padding-top`, `bar.pill-padding-side` and `bar.pill-padding-bottom`, growing only when a name at a large font needs it. In dark, a `bar-line` line (`bar.line-width` by `bar.line-height`, `bar.line-gap` from the icon).
+  - Icon only: 56 tall (not a token); tab names for assistive technology only.
+  - In every variant: `bar` behind, `bar-label` for tabs, `bar-selected` bold for the selected tab. The light pill is 1.96:1 against the bar, an accepted exception to rule 6: the gold, bold name carries the selection (D-10).
+- **Tabs inside a screen** (D-17): `type.tab`; the selected tab in `button-text` with a 3 dp line under it (not a token).
+- **Back and menu** on the title band: chevron-left and ellipsis-vertical as icon buttons (7.1).
+
+### 7.8 Data display
+- **Gain and loss figures**: rule 5; `gain` and `loss` (on the summary card, `gain-on-summary` and `loss-on-summary`); a percentage in brackets takes the figure's color.
+- **Change line**: a short line under a figure in `type.one-day`, colored as gain or loss.
+- **Price state** (D-32): where a figure has no current value, a word in `text-secondary` in its place; a stale value's age in Asap Condensed 12 under it.
+- **Donut** (D-38, D-41): `donut.size` across, a `donut.ring` ring, `donut.gap-degrees` between slices; slice colors as in 4.2. A slice of 5% or more (not a token) is labelled in Asap Condensed 12 medium in `slice-label`. A single slice of 100% is a full ring with no gap. Its rows are `space.touch` tall with a round `donut.swatch` swatch; a slice under 5% shows its percentage after the amount; every row names its slice.
+- **Comparison table** (D-35): two right-aligned number columns under `type.column-head` heads, labels in `text-secondary`.
+
+## 8. Out of scope
+- The Figma set (D-04, D-21, D-23) and the spike that writes it.
+- An app's own choices: which bar variant it uses, its tab icons, its number and date formats, its wording, its screens.
+- Platform code: how an app turns the tokens into its theme (for example: Kotlin generator and vector drawables).
+- How the repository is worked on (CLAUDE.md).
+
+## 9. Open design points
+1. **Bar variants without tokens** (C1): the text-only and icon-only heights (56).
+2. **App wording in the files** (C1): the token files' `$description`s and icons.json's "use" name one app and its screens.
+3. **Values not in tokens** (C4): the small button's free space (8), the slice label threshold (5%), the tab line (3 dp), the bar heights of 56.
+4. **`accent`** has no recorded role (light: swatch 5; dark: gold). **`opacity.pressed`** and the `press` color's alpha both describe the pressed layer.
+5. **Checks on a phone** named by D-13, D-15 and D-18: the big figure at the largest font, the dense field's width with long values. Each app runs them.
+6. **Icon stroke at smaller sizes** (5; decisions.md, Open).
+7. **The catalog's stroke** (C5): redraw at `icon.stroke` when the catalog next changes (D-24).
