@@ -66,3 +66,11 @@ Tags vMAJOR.MINOR.PATCH (D-48): MAJOR when a token, icon or font is removed or r
 - Workflows run only on a pull request or a push to main; a pushed branch with no pull request gets no runs. A manual run (workflow_dispatch) starts only once the workflow is on main.
 - Pin the runner to ubuntu-26.04, as ATS does; never ubuntu-latest.
 - A pull request's CodeQL run is not listed by `gh run list --branch`; read it with `gh pr checks <n>`.
+
+## 8. The checks, in practice
+- No package.json and no packages: Node's built-in modules and test runner only. CI (.github/workflows/check.yml) runs Node 26 on every pull request, push to main and v* tag. Dependabot updates only the workflow's actions.
+- All checks: `node --test "scripts/*.test.mjs"`. One test by name: `node --test --test-name-pattern="check 2" scripts/token-check.test.mjs`. As a command: `node scripts/token-check.mjs [tokens folder]` prints each problem and exits 1, else prints "token-check: ok".
+- scripts/token-check.mjs: `collect()` flattens a DTCG file into a Map of dotted name -> {type, value}; a group's $type passes down, a token's own $type wins. A reference is a string "{a.b}", followed at most 4 steps. `checkAll()` runs four checks: light and dark hold the same tokens of the same types (D-04); every literal color in light and dark is srgb, 3 components in 0..1, hex equal to the rounded components, alpha in 0..1; every reference in all three files resolves to a token of the same type; shadow.card has two layers in each theme (D-08).
+- A new check: export its function, add it to `checkAll()`, and add tests that the real files pass and that a made-up broken file fails with its message (the pattern in scripts/token-check.test.mjs).
+- Not checked by CI: base.tokens.json's literal values (only its references), the icons and the fonts. Icons are compared by hand with the Lucide release icons.json pins; fonts by `git hash-object` against fonts.json's gitBlob (section 7).
+- Apps: ATS keeps its pinned copy at design/ (the README's `design/…` paths mean this repository's root), and its build generates its Kotlin theme from the token files. So a renamed or removed token breaks an app's build when it raises its pin, which is why that is MAJOR (section 4).
