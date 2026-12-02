@@ -42,7 +42,7 @@ The system doesn't decide these, so each app records its own choices:
 
 ## Applying it to an app
 
-1. **Pick a version.** Each release has a version number, such as v1.0.1. The app uses one version and keeps it until it chooses to move up (see [Versions](#versions)).
+1. **Pick a version.** Each release has a version number, such as v1.0.0. The app uses one version and keeps it until it chooses to move up (see [Versions](#versions)).
 2. **Hand the developers the token files.** These hold every color, size and font setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)). The developers turn them into the app's theme.
 3. **Include the fonts and icons, with their licences** (see [Licences](#licences)).
 4. **Build screens from the components** in [spec 7](spec/spec.md#7-components), and make the app's own choices listed above.

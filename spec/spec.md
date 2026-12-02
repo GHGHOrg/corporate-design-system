@@ -42,7 +42,7 @@ The Corporate Design System is the shared look of the apps made here (D-09, D-48
 | C4 | Low | **Some sizes exist only in decisions, not as tokens** (for example the slice label threshold of 5%, the small button's 8 free around it, the 3 dp line under a selected tab). | Stated here as values, each marked "not a token", and listed as candidates (9). The one exception to answer (1). | Approved |
 | C5 | Low | **The catalog drawing differs in places**: it still draws icons at stroke 1.75 (decisions.md, Open; D-24). | This spec and the token files win; the catalog is a working drawing, not a source. | Approved |
 | C6 | Low | **The Figma set does not exist** (D-04, D-21, D-23). | Out of scope (8). | Approved |
-| C7 | Low | **Release.** The README rewrite is a PATCH (D-48). | This spec and the new README ship together as v1.0.1. | Approved |
+| C7 | Low | **Release.** The README rewrite is a PATCH (D-48). | No tag: no token, icon or font changes, so apps see nothing. The spec and README reach a tag with the next release. | Approved |
 
 ## 3. System rules
 1. **The system owns every color.** No wallpaper or dynamic color; both themes define the whole palette, so every contrast pair can be checked (D-06).
