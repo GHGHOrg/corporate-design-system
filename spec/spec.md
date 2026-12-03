@@ -47,7 +47,7 @@ The Corporate Design System is the shared look of the apps made here (D-09, D-48
 ## 3. System rules
 1. **The system owns every color.** No wallpaper or dynamic color; both themes define the whole palette, so every contrast pair can be checked (D-06).
 2. **Two themes, the same tokens.** Light and dark hold the same tokens of the same types (D-04); scripts/token-check.mjs checks it.
-3. **Never a system font.** The system bundles Asap and Asap Condensed (D-11, D-12; section 6).
+3. **Never a system font.** The system bundles Asap and Asap Condensed (D-11, D-12; section 6). Every script the system covers is drawn in a font the system holds: Asap leads, and each other script's font is chosen to sit beside it (D-51; planned, plan/open-items.md step 6). One exception: a single character none of the system's fonts holds may come from the platform's fallback font, and only the characters listed here: U+202F, the narrow no-break space (D-50). A web app serves the fonts from its own site, never from a third-party font service (D-51).
 4. **Color never carries meaning alone.** A sign, a word or a symbol always goes with it (C3).
 5. **Green and red mean gain and loss only**, always with the sign. Zero is never colored. A slice is never `gain` or `loss` colored. Errors are bronze (`error`), never red (D-16); a done heading is never green (D-35).
 6. **Contrast.** Text at least 4.5:1; large text, control outlines and graphics at least 3:1; in both themes (C3). One accepted exception: the light bar's selected pill (D-10, 7.7). The checked pairs are in decisions.md, "Contrast check for D-07 and D-08".
@@ -58,6 +58,31 @@ The Corporate Design System is the shared look of the apps made here (D-09, D-48
 11. **Layers are drawn inside the window**: dialogs, menus, pick lists and date pickers sit over `scrim`, never in a separate window (D-18, D-30, D-34).
 12. **One rule for everything disabled**: `opacity.disabled` with a solid outline, for anything that cannot be used yet; assistive technology reads it as unavailable and a note line says why (D-29, D-34).
 13. **The system gives no wording.** Each app writes its own.
+14. **The accessibility standard is WCAG 2.2 level AA** (D-49), in both themes and on every platform; rules 4, 6, 7, 8 and 12 are parts of it, not the whole of it. An app that must claim WCAG 2.0 or 2.1 conformance (for example under Section 508, Ontario's AODA or JIS X 8341-3:2016) also meets 4.1.1 Parsing, which 2.2 removed: valid, well-formed markup.
+
+**The markets' standards** (official sources read 2026-12-03; D-49). WCAG 2.2 AA meets each, since content meeting 2.2 meets 2.1 and 2.0 except 4.1.1 (rule 14):
+
+| Market | Standard the law names | Notes |
+|---|---|---|
+| EU | EN 301 549 v3.2.1 (WCAG 2.1 AA) | v4.1.1 (September 2026) adopts WCAG 2.2; not yet cited in the Official Journal |
+| United States | ADA Title II: WCAG 2.1 AA (state and local government); Section 508: WCAG 2.0 AA (federal agencies) | **[UNVERIFIED]** the private-sector law (ADA Title III), which names no technical standard as far as known |
+| Canada | CAN/ASC-EN 301 549:2024 (WCAG 2.1 AA; later versions apply automatically); Ontario's AODA: WCAG 2.0 AA | **[UNVERIFIED]** the exact scope of each for private companies |
+| Japan | JIS X 8341-3:2016 (= WCAG 2.0) | A revision aligned with WCAG 2.2 in preparation; **[UNVERIFIED]** whether the law binds private companies to it |
+| Singapore | Digital Service Standards: WCAG A and AA (government); high-traffic government sites WCAG 2.1 AA by 2030 | **[UNVERIFIED]** a rule for private companies |
+
+Each app's own spec checks the law of its markets (intent.md section 4, Markets).
+
+**The markets' languages** (official sources read 2026-12-03; D-50). The system covers all 28 at launch; each app picks its own launch languages from them:
+
+| Market | Official languages | Scripts |
+|---|---|---|
+| EU | Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Irish, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Swedish | Latin; Cyrillic (Bulgarian); Greek |
+| United States | English | Latin |
+| Canada | English, French | Latin |
+| Singapore | English, Malay, Mandarin, Tamil | Latin; Simplified Chinese (**[UNVERIFIED]**, standard practice); Tamil |
+| Japan | Japanese (no statute names it; in practice) | Japanese |
+
+Asap covers every letter of the Latin-script languages (D-50), but not U+202F, the narrow no-break space French uses in numbers and before ; : ! ? (section 6). The other five scripts need fonts of their own (section 6).
 
 ## 4. Tokens
 

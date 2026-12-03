@@ -1,6 +1,6 @@
 # plan/iterations/05-spec-v2.md
 
-Stage: Design. Status: In progress: step 1. Agent: Claude Code (CLAUDE.md section 6).
+Stage: Design. Status: In progress: step 2. Agent: Claude Code (CLAUDE.md section 6).
 Source: intent/intent.md as accepted (79f49b2; SHA-256 8830B3AE…4847ABD6D); spec/spec.md v1; plan/open-items.md (002a5c1); decisions.md D-01 to D-48; CLAUDE.md as on main at 002a5c1. Branch iter-05-spec-v2 from 002a5c1.
 
 ## 1. Outcome
@@ -20,7 +20,10 @@ spec.md v2 aligned fully with intent/intent.md: every point of the intent has it
 
 ## 4. Design decisions
 Each answer is recorded here and in decisions.md as D-49 onward (stage Design), and written into spec.md.
-(None yet.)
+- D-49 (step 2, 2026-12-03, the owner's A after the look-ups): WCAG 2.2 level AA; 4.1.1 Parsing too wherever an app must claim WCAG 2.0 or 2.1. spec.md section 3, rule 14 and the markets' table. Six searches on official sites (EU, US, Canada, Japan, Singapore, W3C), run at the owner's "Look up now".
+- D-50 (step 2, 2026-12-03, the owner's A, A and A): North America is the United States and Canada; the system covers the 28 official languages of the four markets in six scripts; Spanish through the EU's list. spec.md section 3, the languages' table. Five searches on official sites (EU, US, Canada, Singapore, Japan), the owner's A; a read-only check of the Asap files for each Latin-script language's letters (scratchpad latin-letters.mjs): all present but U+202F, a finding for step 6.
+- D-51 (step 2, 2026-12-03, the owner's A): rule 3 holds for every script, the system holding each script's font; one exception, single characters no system font holds, listed in the rule (today U+202F); web fonts served from the app's own site. spec.md section 3, rule 3.
+- Step 2 complete: D-49, D-50, D-51. Checks 9 of 9; held as a tree with its message (section 11 below records it when committed).
 
 ## 5. Files
 - spec/spec.md: v2.
@@ -66,3 +69,5 @@ None.
 
 ## 11. Status and notes
 - 2026-12-03: branch iter-05-spec-v2 created from 002a5c1 (the owner's A). Question 1 of step 2 (the accessibility standard) was asked, then paused when the owner noted that iterations 03, 04 and 05 had no iteration file; this file and the records were written first, in ATS's layout (plan/iterations/47-design-system-repo.md read, the owner's A). At the owner's question, iterations 01 and 02 got records too, from git, pull requests #2 and #3, spec.md's header and the hand-off (the earlier session's transcript not read).
+- Step 1 committed (d51099b, signed, the owner's A): the five iteration files; checks 9 of 9.
+- The owner asked (2026-12-03) to go on through the steps until a commit is needed, with separate commit details for each step: each green step's content is held as a tree (`git write-tree`) with its message in the scratchpad, and committed in order, one signed commit per step, with the owner's yes. Design questions still stop the work until answered.
