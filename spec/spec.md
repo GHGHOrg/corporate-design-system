@@ -54,7 +54,7 @@ The Corporate Design System is the shared look of the apps made here (D-09, D-48
 7. **Touch targets** are at least `space.touch`, whatever the padding (D-15; C3).
 8. **Text follows the platform's font size** up to its largest setting. Nothing is cut off; screens scroll instead (C3).
 9. **Figures use tabular digits**, so amounts line up in columns (D-12).
-10. **One main action per screen** is filled in `gold`; every other action is an outline or text button.
+10. **One main action per screen** is filled in `main-action` (was `gold`, D-56); every other action is an outline or text button.
 11. **Layers are drawn inside the window**: dialogs, menus, pick lists and date pickers sit over `scrim`, never in a separate window (D-18, D-30, D-34).
 12. **One rule for everything disabled**: `opacity.disabled` with a solid outline, for anything that cannot be used yet; assistive technology reads it as unavailable and a note line says why (D-29, D-34).
 13. **The system gives no wording.** Each app writes its own.
@@ -105,7 +105,7 @@ Every role below exists in both themes; where a role is drawn in one theme only,
 | `summary`, `on-summary`, `on-summary-muted` | The summary card, its figures, its labels. | D-07 |
 | `text`, `text-secondary` | Main text; secondary text (labels, notes, secondary lines). | D-07 |
 | `divider` | Lines between rows inside a card. | D-08 |
-| `gold`, `on-gold` | The one main action on a screen, and its text (rule 10). | D-07 |
+| `main-action`, `on-main-action` | The one main action on a screen, and its text (rule 10). Were `gold` and `on-gold`, which stay deprecated until a MAJOR release (D-54; planned, plan/open-items.md steps 4 and 9). | D-07, D-56 |
 | `button-line`, `button-text` | An outline button's line; an outline or text button's text. | D-07 |
 | `button-on-summary-line`, `button-on-summary-text` | An outline button placed on the summary card. | D-30 |
 | `field-line`, `focus` | A text field's outline; a focused field's outline. | D-17 |
@@ -120,7 +120,7 @@ Every role below exists in both themes; where a role is drawn in one theme only,
 | `slice-cash`, `slice-1` to `slice-6` | Slices of a breakdown. `slice-cash` is cash's slice in every breakdown; the others go to the other slices in turn, counted without cash, so an item keeps its color whether cash is shown or not. | D-07, D-41 |
 | `slice-label` | A percentage drawn on a slice. | D-38 |
 | `icon-action`, `icon-chevron`, `icon-band` | The three icon color roles (section 5). | D-46 |
-| `accent` | No recorded role (9). | none |
+| `link` | Text links, always underlined as well (rule 4). Was `accent`, which had no role and stays deprecated until a MAJOR release (D-54; planned, plan/open-items.md steps 4 and 9). At least 4.5:1 on `page`, `card` and `float` in both themes: today 4.55:1 on light `card` and `float`, so a change to those surfaces is checked against it. | D-57 |
 
 ### 4.3 Type
 Families: `font.asap` for text and figures; `font.asap-condensed` for small, dense parts. Weights 400, 500 and 700, each with its italic (D-12). Sizes follow the platform's font size (rule 8). The scale is figure-led: the summary card's big figure is the one large thing on a screen (D-13).
@@ -148,7 +148,7 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
 
 ### 4.5 Elevation and states
 - **Cards have no border.** `shadow.card`, two layers in each theme, lifts them; rows inside a card keep their dividers (D-08). In dark the shadow barely shows and a card stands off the page only faintly (decisions.md, contrast check note).
-- **Pressed**: the `press` layer over the control (D-17).
+- **Pressed**: the `press` layer over the control (D-17); `press` is a color with its own alpha, per theme. `opacity.pressed` is deprecated in its favour (D-58; planned, plan/open-items.md steps 4 and 9).
 - **Disabled**: `opacity.disabled` with a solid outline (rule 12).
 - **Unavailable item** (an item in a list that cannot be picked): dashed outline in `text-secondary`, the item at `opacity.unavailable-lot` (D-18).
 
@@ -169,12 +169,12 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
 ## 7. Components
 
 ### 7.1 Buttons
-- **Kinds** (D-17): filled (`gold`, text `on-gold`; one per screen, rule 10), outline (`button.outline` in `button-line`, text `button-text`), text (`button-text`). Corners `radius.default`.
+- **Kinds** (D-17): filled (`main-action`, text `on-main-action`; one per screen, rule 10), outline (`button.outline` in `button-line`, text `button-text`), text (`button-text`). Corners `radius.default`.
 - **Sizes** (D-17): large (`button.large-height`, `button.large-padding`, Asap 16); medium, the default (`button.medium-height`, `button.medium-padding`, `type.button`); small (`button.small-height`, `button.small-padding`, Asap Condensed 14, with a `space.touch` touch area and 8 free around it, not a token). A text button uses `button.text-padding`.
 - **On the summary card**: an outline button uses `button-on-summary-line` and `button-on-summary-text` (D-30).
 - **Disabled**: rule 12 (D-34).
 - **Icon button**: a `space.touch` square, an `icon.size` icon in `icon-action`, no outline, an accessible label that names the action; disabled at `opacity.disabled` (D-36).
-- **Screen foot** (entry screens, wizard steps): the main action a large full-width gold button; a step back a large outline button under it; cancel a text button (D-31, D-35).
+- **Screen foot** (entry screens, wizard steps): the main action a large full-width filled button; a step back a large outline button under it; cancel a text button (D-31, D-35).
 
 ### 7.2 Fields
 - **Text field, standard** (D-16, D-17): outlined, `field.height`, `field.padding`, outline `field.outline` in `field-line`, label on the outline, a note line under it in `type.note`. Focused: `field.focus-outline` in `focus`.
@@ -189,7 +189,7 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
 
 ### 7.3 Selection controls
 - **Checkbox** (D-18): standard `checkbox.size` with `checkbox.outline` and `type.body`; dense `checkbox.dense-size` with `checkbox.dense-outline` and `type.small`. Corners `radius.checkbox`. Checked: `check` with the mark (`checkbox.mark-size`) in `on-check`. Rows at least `space.touch`.
-- **Radio button** (D-36): `radio.size` circle with `radio.outline`; selected adds a `radio.dot` dot; both in `check`. Rows `space.touch` tall; a default option tagged in `type.one-day`. A choice that only saves applies on tap; a choice with side effects confirms with a gold button and cancel.
+- **Radio button** (D-36): `radio.size` circle with `radio.outline`; selected adds a `radio.dot` dot; both in `check`. Rows `space.touch` tall; a default option tagged in `type.one-day`. A choice that only saves applies on tap; a choice with side effects confirms with a filled button and cancel.
 - **Filter chip** (D-17, D-29): `chip.height` with a `space.touch` area, `chip.padding`, `chip.gap` between chips. Selected: `chip-on` with `on-chip-on` and a check at `chip.check-size`. Disabled: rule 12.
 - **One-at-a-time choice** (D-31): filter chips, the check on the picked one.
 
@@ -216,7 +216,7 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
 
 ### 7.6 Layers
 All are drawn inside the window over `scrim`, on `float` (rule 11).
-- **Dialog** (D-34): `layer.dialog-padding`, `layer.dialog-gap`, `layer.dialog-side`; the title in `type.screen-title`; guidance as a field's note line; actions at the bottom right, cancel a text button and the one main action a medium gold button; no card inside it. A refused field shows on the field. An action that cannot happen is a dialog naming it, with the blocked card inside and a close button only.
+- **Dialog** (D-34): `layer.dialog-padding`, `layer.dialog-gap`, `layer.dialog-side`; the title in `type.screen-title`; guidance as a field's note line; actions at the bottom right, cancel a text button and the one main action a medium filled button; no card inside it. A refused field shows on the field. An action that cannot happen is a dialog naming it, with the blocked card inside and a close button only.
 - **Menu** (D-17, D-30): `layer.menu-width`; items `space.touch` tall with `layer.menu-item-padding`; it opens next to its control.
 - **Choice layer** (a pick field's list): at most `layer.choice-max-width` wide.
 - **Date picker** (D-18): standard (`picker.cell`, `picker.top`, `picker.padding`; cancel and a confirm button) and dense (`picker.dense-cell`, `picker.dense-top`, `picker.dense-padding`; one `space.touch` header row with previous, month, next and close; tapping a day picks it and closes). Days are `space.touch` apart each way; edge to edge on narrow screens. Weekday heads in `type.day-head`; the picked day in `chip-on`.
@@ -226,7 +226,7 @@ All are drawn inside the window over `scrim`, on `float` (rule 11).
   - Text only: 56 tall (not a token).
   - Icon and text: `bar.height`; an `icon.size` icon over the name in `type.tab`, `bar.icon-gap` between. In light, one `bar-pill` pill behind icon and name, the same size on every tab, at least `bar.pill-min-width`, padded by `bar.pill-padding-top`, `bar.pill-padding-side` and `bar.pill-padding-bottom`, growing only when a name at a large font needs it. In dark, a `bar-line` line (`bar.line-width` by `bar.line-height`, `bar.line-gap` from the icon).
   - Icon only: 56 tall (not a token); tab names for assistive technology only.
-  - In every variant: `bar` behind, `bar-label` for tabs, `bar-selected` bold for the selected tab. The light pill is 1.96:1 against the bar, an accepted exception to rule 6: the gold, bold name carries the selection (D-10).
+  - In every variant: `bar` behind, `bar-label` for tabs, `bar-selected` bold for the selected tab. The light pill is 1.96:1 against the bar, an accepted exception to rule 6: the bold name in `bar-selected` carries the selection (D-10).
 - **Tabs inside a screen** (D-17): `type.tab`; the selected tab in `button-text` with a 3 dp line under it (not a token).
 - **Back and menu** on the title band: chevron-left and ellipsis-vertical as icon buttons (7.1).
 
