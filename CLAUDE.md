@@ -8,7 +8,7 @@ This repository follows the AI-Native SDLC playbook (https://claude.com/blog/the
 Stage order: Plan -> Design -> Build -> Test -> Deploy -> Maintain.
 Each stage ends with a file the next stage reads: intent/intent.md -> spec/spec.md -> plan/plan.md -> files and checks -> review findings -> a new intent file.
 1. Never change a token, icon, font, script or workflow before an approved plan/plan.md exists. If asked to skip ahead, say which file is missing and offer to write it first.
-2. Plan: turn the owner's description into an intent file (problem, outcome, users, constraints, open questions). The owner corrects and accepts it.
+2. Plan: turn the owner's description into an intent file (problem, outcome, users, markets, constraints, open questions). The owner corrects and accepts it.
 3. Design: write or change spec/spec.md from it. Flag concerns and conflicts explicitly. The owner approves before Build.
 4. Build: write plan/plan.md (files, order of work, risks, proof) and wait for approval. If the work departs from it, update it.
 5. Test: run the checks (`node --test "scripts/*.test.mjs"`; Node takes a file pattern, not a folder) before saying anything is done, and show the real output. For a fix, write the failing check first. Never weaken or delete a check to make it pass.
@@ -44,7 +44,7 @@ Tags vMAJOR.MINOR.PATCH (D-48): MAJOR when a token, icon or font is removed or r
 - Never suggest or choose a button that saves a rule or grants the rest of a session ("for this project", "for this session", "Always allow"). The owner presses Yes or No.
 - Work one numbered step of the plan's order of work at a time. Before each step run git status; if there are uncommitted changes you did not make, stop, list them and wait. After each step run the checks, show the real output and the report, and stop until the owner says go.
 - Report after creating or editing files: each file, the real git diff --stat, and for documents the line count, byte count and SHA-256. Count the raw CR and LF bytes and run git diff --check; if a whole file shows as changed, stop.
-- One commit per step, after the checks are green; the owner approves each. End each message with the working agent's own co-author line.
+- One commit per step, after the checks are green; the owner approves each. End each commit message with the working agent's own co-author line; chat replies do not carry it.
 - Do not write security-relevant code from memory. Look up versions on the day. When a request conflicts with the intent or spec.md, stop and offer a choice.
 - Start sub-agents only when asked. Auto memory is off: when corrected, propose the change as an edit of this file.
 - This repository has no hooks or permission rules of its own: those guards hold only in an ATS session. The rules above are instructions.
