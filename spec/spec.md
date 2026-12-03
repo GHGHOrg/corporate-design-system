@@ -84,16 +84,17 @@ Each app's own spec checks the law of its markets (intent.md section 4, Markets)
 | Singapore | English, Malay, Mandarin, Tamil | Latin; Simplified Chinese (**[UNVERIFIED]**, standard practice); Tamil |
 | Japan | Japanese (no statute names it; in practice) | Japanese |
 
-Asap covers every letter of the Latin-script languages (D-50), but not U+202F, the narrow no-break space French uses in numbers and before ; : ! ? (section 6). The other five scripts need fonts of their own (section 6).
+Asap covers every letter of the Latin-script languages (D-50), but not U+202F, the narrow no-break space French uses in numbers and before ; : ! ? (section 6). The other five scripts need fonts of their own, named in section 6 (D-67).
 
 ## 4. Tokens
 
 ### 4.1 Files and format
 - tokens/color.light.tokens.json and tokens/color.dark.tokens.json: colors and the card shadow, one file per theme. tokens/base.tokens.json: spacing, radius, sizes, opacity and type, the same in both themes (D-21).
-- W3C design tokens, DTCG 2025.10. A color is an object (`colorSpace` "srgb", `components` 0 to 1, a 6-digit `hex` fallback, optional `alpha`); never a plain hex string. Sizes are px, which an app reads one to one: on Android as dp, and sp for type; on the web as CSS px, and for type (font sizes and line heights) as rem, 16 to 1rem (D-59). So text follows the reader's font setting on both, and layouts let it wrap and scroll (rule 8).
+- W3C design tokens, DTCG 2025.10. A color is an object (`colorSpace` "srgb", `components` 0 to 1, a 6-digit `hex` fallback, optional `alpha`); never a plain hex string. Sizes are px, which an app reads one to one: on Android as dp, and sp for type; on the web as CSS px, and for type (font sizes and line heights) as rem, 16 to 1rem (D-59). Line heights never reach an app as fixed px (D-69). So text follows the reader's font setting on both, and layouts let it wrap and scroll (rule 8).
 - References are `{group.token}`; every reference resolves to a token of the same type. The checks: `node --test "scripts/*.test.mjs"`.
 - **Industry packs** (D-52; planned, plan/open-items.md step 4): one folder per pack under tokens/, holding the same three files as the core (tokens/finance/color.light.tokens.json, color.dark.tokens.json, base.tokens.json). The core's three files keep their paths. A pack's tokens sit under a top group named after it (`finance.color.gain`, `finance.donut.size`), so no name clashes. A pack may refer to core tokens; the core never refers to a pack. The checks run on each pack together with the core. An app takes the core and only its own packs.
 - **Brands: two tiers** (D-53; planned, plan/open-items.md step 4). Each theme file holds a `palette` group with the brand's raw colors under neutral names (`primary-1` to `primary-10`, `action`, tints, `error`, data colors), and every color role in 4.2 is a reference to a palette color in the same file. One brand today; a second brand brings only its own palette files, under tokens/brands/<brand>/, and the roles stay as they are. A role is never renamed for a brand.
+- **Script groups** (D-68; planned, plan/open-items.md step 6). tokens/scripts/ holds one file per script group (english-like, dense, tall), each with the same `type` token names as base.tokens.json; english-like equals base's values. base.tokens.json is unchanged. See 4.3.
 - **Deprecation** (D-54; intent.md section 4, Removals). A token, or a whole group, to be renamed or removed stays for at least one MINOR release with DTCG's `$deprecated` property, as a text naming its replacement and the release that removes it: `"$deprecated": "Use {color.action}. Removed in v2.0.0."`. It keeps its own literal value in its own file, never a reference into a pack; the checks require the replacement to exist with an equal value. Only a MAJOR release removes it. Each tag's release notes list what is deprecated. In Figma, the old variable's description reads "Deprecated: use …" and it is hidden from publishing.
 - **Ready for Figma** (D-55; intent.md section 4, Design tool). (1) Each name segment is lowercase words or digits joined by hyphens, digits always their own segment (`primary-10`, never `primary10`). (2) Groups are separated by dots, which Figma's import turns into "/" folders. (3) Names are unique once normalised, since Figma drops the second of two equal names. (4) Each layer's file pair is one Figma collection with its files as modes: Palette (Light, Dark; one mode per brand later), Core roles (Light, Dark), each pack (Light, Dark); base files have one mode. (5) Every mode holds the same names and types. (6) Composite tokens (`type.*`, `shadow.card`) become text and effect styles. (7) Units: px for sizes, s for durations, sRGB for colors. The checks enforce 1, 3 and 5 (planned, plan/open-items.md step 1).
 
@@ -126,6 +127,35 @@ Every role below exists in both themes; where a role is drawn in one theme only,
 
 ### 4.3 Type
 Families: `font.asap` for text and figures; `font.asap-condensed` for small, dense parts. Weights 400, 500 and 700, each with its italic (D-12). Sizes follow the platform's font size (rule 8). The scale is figure-led: the summary card's big figure is the one large thing on a screen (D-13).
+
+**Script groups** (D-68; planned, plan/open-items.md step 6). Line heights follow Material 3's three script groups: **English-like** (Latin, Greek, Cyrillic), **dense** (Japanese, Simplified Chinese) and **tall** (Tamil).
+- English-like keeps today's type tokens. Dense and tall give each text style its own line height, a fixed px value like every size here (D-59), never a ratio: Figma variables hold numbers only.
+- One file per group in tokens/scripts/ (english-like, dense, tall), each holding every `type` token with its family (the script's fonts, section 6, D-67) and line height. The english-like file equals base.tokens.json's values, and a check proves it. base.tokens.json is unchanged, so an app that reads only the three core files sees nothing: a MINOR release.
+- In Figma, the three files are the three modes of one Script collection, bound to the text styles (4.1, ready for Figma: the same names and types in every mode).
+- A control grows with taller lines, as it does with longer text (rule 15, D-65).
+- The values (D-69), px like every size, rounded to even: dense about 1.5 times the size, tall about 1.7 times. Each `type` token takes the line height of its size.
+
+  | Size | English-like (today) | Dense | Tall |
+  |---|---|---|---|
+  | 12 | 16 | 18 | 20 |
+  | 14 | 20 | 22 | 24 |
+  | 16 | 24 | 26 | 28 |
+  | 22 | 28 | 32 | 36 |
+  | 28 | 36 | 40 | 44 |
+  | 32 | 40 | 46 | 52 |
+
+- Line heights grow with the reader's text size (rule 8): an app sets them in rem on the web and in sp on Android, never in fixed px. Anything drawn to line up with text is sized from the text as laid out (D-69).
+
+**Proportional kana** (D-70; planned, plan/open-items.md step 6). Japanese sets kana and punctuation proportionally (OpenType `palt`) in short display text and at full width in running text.
+- On: `type.screen-title`, `type.big-figure`, `type.big-figure-fallback`, `type.section-heading`, `type.button`, `type.label`, `type.column-head`, `type.tab`, and chips.
+- Off: `type.body`, `type.small`, `type.note`, `type.message`, `type.day-head`, `type.one-day`.
+- Chinese and the other scripts: never.
+- A rule, not a token: DTCG's type tokens have no field for font features. On the web `font-feature-settings: "palt"`; on Android `TextStyle.fontFeatureSettings` in Compose. Glow Sans J has `palt`. Whether Figma's text styles hold it, and the Android string's format, are checked before step 6 is built.
+
+**Line breaking** (D-71; planned, plan/open-items.md step 6).
+- Japanese and Chinese break by strict rules: no small kana, closing bracket or full stop at a line's start, no opening bracket at its end. On the web `line-break: strict`; on Android 13 (API 33) and later the strict line-break style; before that, the platform's default.
+- Short Japanese display text (the "on" styles of Proportional kana above) also wraps by phrase where the platform has it: on the web `word-break: auto-phrase` (with `lang="ja"`); on Android 13 and later the phrase word style. Elsewhere it breaks as usual, which is never an error.
+- An app tests strict and phrase breaking together.
 
 | Token | Use |
 |-------|-----|
@@ -170,6 +200,19 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
 - **Asap** (normal width, variable in width and weight, with its italic) and **Asap Condensed** (400, 500 and 700, each with its italic), from Google Fonts at the commit fonts.json names (D-12).
 - Each file is copied byte for byte; fonts.json records its git blob, and `git hash-object` must match it.
 - Licence: SIL Open Font License 1.1, OFL-asap.txt, which ships with each app.
+- **Script fonts** (D-67; planned, plan/open-items.md step 6), one per script Asap does not hold, each with a condensed width for the places Asap Condensed is used:
+
+  | Script | Text | Condensed |
+  |---|---|---|
+  | Greek, Cyrillic | Fira Sans | Fira Sans Condensed |
+  | Japanese | Glow Sans J, Normal (v0.93) | Glow Sans J Condensed |
+  | Simplified Chinese | Glow Sans SC, Normal (v0.93) | Glow Sans SC Condensed |
+  | Tamil | Noto Sans Tamil | Noto Sans Tamil Condensed |
+
+  - Every font stack starts with Asap (or Asap Condensed), then the script's font: Latin letters, digits and currency signs are Asap in every language.
+  - Weights 400, 500 and 700 (Glow Sans: the files Regular, Book and Bold; its Medium is 600). Italic only where the font has one; a script without italics stays upright.
+  - Files in fonts/scripts/, one folder per script, with their own list (file and git blob, as fonts.json) and licence. fonts.json keeps its 8 entries, so an app's font check is unchanged: a MINOR release. An app carries only its languages' scripts (D-51).
+  - Open concerns: Glow Sans's last release is from 2021, it is not on Google Fonts, and each weight is a static file of about 9 MB; the reserved font names in Fira's and Glow Sans's licences, and what they mean for a web app's cut-down files, are checked before step 6 is built.
 
 ## 7. Components
 
