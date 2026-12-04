@@ -80,6 +80,7 @@ None. Pairs for tokens that do not exist yet (`focus-inverse`) are listed and re
 - Step 8 complete: catalog/component-catalog.html read against spec.md v2 and the token files; findings in section 12 (no file changed but this one). Checks 47 of 47.
 - Steps 2 to 8 committed 2026-12-04 from their held trees, in order, signed, the owner's "commit": 73e6b2a, e34b6d2, 7b2a1b8, 6b53fa8, 7bd0068, d2d03e8, 965cfc2; checks 47 of 47. Not pushed by Claude Code.
 - Step 9 complete: the Android look (the owner's B, then A: no change in ATS; a screenshot of ATS Dev, measured). The stroke scales: 4.24 px at 20 dp against 4.25 expected, 5.01 px at 24 dp against 5.10. Section 12. Checks 47 of 47.
+- Step 10 complete: the review in section 12, four findings (none High). Finding 1 fixed with the owner's yes: spec.md section 3 rule 6, 4.1, 5, 5.1, C5, C10 and section 9 points 6, 7 and 8 name the built checks and the Android result. plan/open-items.md OI-1 set done (the owner's yes), true on main once the pull request merges. Checks 47 of 47.
 
 ## 12. Findings
 **The Component Catalog against spec.md v2** (step 8, 2026-12-04; input to OI-4, which redraws the catalog). The sizes the catalog draws match the base tokens (buttons, fields, chips' height, checkbox, radio, rows, card, band height, bar, dialog, menu, both date pickers; disabled 0.38, pressed 0.1), and its colours match the theme files. Where it differs:
@@ -101,3 +102,16 @@ None. Pairs for tokens that do not exist yet (`focus-inverse`) are listed and re
 The ratio is 0.846 (0.833 if it scales, 1.000 if not); the glyphs measure 35 and 29 px tall against 35.7 and 29.8 expected. **D-83 holds on Android**: the stroke scales with the icon. 16 dp was not measured (no 16 dp icon on that screen); it follows from the same code path. The lasting guard is OI-5's text check of each generated drawable.
 
 9. Low, in spec.md itself. **C5 and section 9 point 7 are out of date**: they say the catalog draws icons at stroke 1.75, but it draws them at 2 in a 24 view box, so the stroke already scales with the icon (D-83); only the checkbox mark differs (finding 7). Correct when spec.md is next edited (the owner's yes), or at OI-4.
+
+**Review against the intent and spec.md** (step 10, 2026-12-04). intent-cr-01 section 2:
+- Outcome 1, met: CI fails when a font file differs from fonts.json, an icon or licence file from `icons/hashes.json`, a contrast pair drops below its minimum, or a token name breaks D-55; each check's tests show the real files passing and a made-up broken file failing with its message (47 tests).
+- Outcome 2, met: `icons/hashes.json` and `icons/meanings.json` exist; D-95's rules run, the pack rules proven on made-up packs.
+- Outcome 3, met: the catalog findings (nine) and the Android look (24 and 20 dp measured; 16 dp follows from the same code path, not measured).
+- Outcome 4, met: no token, icon or font file and neither list changed (`git diff a32a642` on tokens/, fonts/, icons/icons.json, icons/lucide/ and the licence is empty); no release.
+- Constraints: Node's built-in modules only; nothing fetched by a check; blobs computed in Node; the checks take 0.39 s (0.2 s before).
+
+Findings, by severity (none High):
+1. Medium, fixed in step 10 (the owner's yes). **spec.md still called the built parts planned**: section 3 rule 6, 4.1 (the Figma name rules' check), 5 (hashes), 5.1's opening line and section 9 point 8 say "planned, OI-1"; C10 and section 9 point 6 still name Android's stroke scaling as unverified; C5 and section 9 point 7 (catalog finding 9). An edit of spec.md, with the owner's yes.
+2. Low. **CI runs the tests, not the commands**, so the known items (the six icons on their way out, the light pill, the skipped `focus-inverse` pairs) appear in CI's log only as passing tests, not as lines. The tests assert each of them; a step that prints them is optional.
+3. Low. **Two notes for decisions.md's records**: the contrast table's rounding (14.57 and 10.60 against 14.5647 and 10.6053) and D-55's "228 names" against 180. Left as written; this file holds the correction.
+4. Low, handled in step 10 (the owner's yes). **plan/open-items.md OI-1** is set done in this branch, so it is true on main when the pull request merges; the pull request and its merge commit are named in this file's merge record.
