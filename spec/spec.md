@@ -27,26 +27,34 @@
 - [8. Out of scope](#8-out-of-scope)
 - [9. Open design points](#9-open-design-points)
 
-# spec.md (v1, final)
+# spec.md (v2, draft)
 
-Source: v1.0.0: README.md, decisions.md (D-01 to D-48), tokens/, icons/icons.json, fonts/fonts.json. First written 2026-12-02 without an intent file, by the owner's decision. Approved by the owner 2026-12-03.
-Design answers of 2026-12-02: (1) the spec names tokens and their rules, the values stay in the token files; (2) only the system's rules, no app's own choices; (3) README.md becomes a short overview that points here.
-Nothing in this file has been checked against an app. Items marked **[UNVERIFIED]** rest on the records, not on checks done in this session. The Component Catalog drawing (catalog/) was not read for this version.
+Source: intent/intent.md as accepted (79f49b2); decisions.md D-01 to D-97; v1.0.0's tokens/, icons/icons.json and fonts/fonts.json. v1 was written 2026-12-02 without an intent file, by the owner's decision, and approved 2026-12-03; v2 aligns it with intent.md in iteration 05 (plan/iterations/05-spec-v2.md), one Design question at a time.
+Design answers of 2026-12-02, kept: (1) the spec names tokens and their rules, the values stay in the token files; (2) only the system's rules, no app's own choices; (3) README.md becomes a short overview that points here.
+Parts not yet in the files are marked "planned", most with their plan/open-items.md step. Nothing in this file has been checked against an app. Items marked **[UNVERIFIED]** rest on the records or on memory, not on checks done for this version. The Component Catalog drawing (catalog/) was not read for this version.
 
 ## 1. Summary
-The Corporate Design System is the shared look of the apps made here (D-09, D-48). It holds color, type, shape, spacing, icons, fonts and components for a light and a dark theme. Its source of truth is the token files (D-02); this spec says what each token and component is for and the rules it follows. Values live in the token files only. Each rule names the decision it comes from, where one was recorded. An app's own choices (which variant it uses, its wording, its screens) are recorded in the app, not here.
+The Corporate Design System is the shared look of the apps made here (D-09, D-48), on Android and the web (D-59, D-60). It holds color, type, shape, spacing, motion, icons, fonts, components and charts for a light and a dark theme. Its source of truth is the token files (D-02); this spec says what each token and component is for and the rules it follows. Values live in the token files only. Each rule names the decision it comes from.
+- **Layers**: a core every app takes; industry packs, of which an app takes only its own (D-52); and brands, each a palette under the same roles (D-53).
+- **Reach**: WCAG 2.2 AA (D-49); the 28 official languages of the EU, the United States, Canada, Singapore and Japan, in six scripts, with a font for each (D-50, D-67); layouts ready for right-to-left (D-66).
+- **Frameworks**: chart states and highlight (7.9), and icons (5.1), each with a baseline the apps must keep and room for packs and apps to extend.
+- **Outputs**: generators and ready-made outputs at every tag, one version for all (4.7).
+An app's own choices (which variant it uses, its wording, its screens, its extra icons) are recorded in the app, not here.
 
 ## 2. Concerns and conflicts (read first)
 
 | # | Severity | Concern | Handling | Status |
 |---|----------|---------|------------------------------------------|--------|
-| C1 | Medium | **The tokens carry one app's choices.** `bar.height` and the pill tokens are the icon-and-text bar one app picked (D-37); the text-only and icon-only variants have no tokens. The files' `$description`s name that app and cite its spec, and icons.json's "use" names its screens. | This spec describes all three bar variants (7.7) and lists the missing tokens and the app's wording as open points (9). No token changes now. | Approved |
-| C2 | Medium | **Some components serve money screens**: the amount field, ratio, price state, unavailable item, donut, gain and loss figures, the summary card's big figure. | They stay system components, as D-17 to D-46 accepted them, described without app-specific wording (for example "the currency symbol", not "$"). | Approved |
-| C3 | Medium | **Rules taken from one app's spec become the system's** (section 3, rules 4, 6, 7 and 8). | From this version they change here, by change request. A later change in an app's spec that contradicts one is a conflict settled here. | Approved |
-| C4 | Low | **Some sizes exist only in decisions, not as tokens** (for example the slice label threshold of 5%, the small button's 8 free around it, the 3 dp line under a selected tab). | Stated here as values, each marked "not a token", and listed as candidates (9). The one exception to answer (1). | Approved |
-| C5 | Low | **The catalog drawing differs in places**: it still draws icons at stroke 1.75 (decisions.md, Open; D-24). | This spec and the token files win; the catalog is a working drawing, not a source. | Approved |
-| C6 | Low | **The Figma set does not exist** (D-04, D-21, D-23). | Out of scope (8). | Approved |
-| C7 | Low | **Release.** The README rewrite is a PATCH (D-48). | No tag: no token, icon or font changes, so apps see nothing. The spec and README reach a tag with the next release. | Approved |
+| C1 | Medium | **The tokens carry one app's choices.** `bar.height` and the pill tokens are the icon-and-text bar one app picked (D-37); the text-only and icon-only variants have no tokens. The files' `$description`s name that app and cite its spec, and icons.json's "use" names its screens. | This spec describes all three bar variants (7.7); the missing tokens and the app's wording are removed or added in plan/open-items.md step 4 (9). | Approved; planned |
+| C2 | Medium | **Some components serve money screens**: the amount field, ratio, price state, unavailable item, donut, gain and loss figures, the summary card's big figure. | v1 kept them as system components. v2: the finance pack takes `gain`, `loss`, cash's slice and the finance components (D-52, D-76; plan/open-items.md step 4); until then they stay as described, without app wording. | Approved; planned |
+| C3 | Medium | **Rules taken from one app's spec become the system's** (section 3, rules 4, 6, 7 and 8). | They change here, by change request. A later change in an app's spec that contradicts one is a conflict settled here. | Approved |
+| C4 | Low | **Some sizes exist only in decisions, not as tokens** (for example the slice label threshold of 5%, the small button's 8 free around it, the 3 dp line under a selected tab). | Stated here as values, each marked "not a token"; they become tokens in plan/open-items.md step 4 (9). | Approved; planned |
+| C5 | Low | **The catalog drawing differs in places**: it still draws icons at stroke 1.75 (decisions.md, Open; D-24). | This spec and the token files win; the catalog is a working drawing, not a source. Redrawn in plan/open-items.md step 4. | Approved |
+| C6 | Low | **The Figma set does not exist** (D-04, D-21, D-23). | Its groundwork is in scope (D-55: names, collections, modes; Figma notes in 4.3, 4.6, 5.1, 7.9); the set itself waits for the change request that brings Figma in (8). | Approved |
+| C7 | Low | **Release.** spec.md and decisions.md change; no token, icon or font does. | A PATCH by the tag rules (CLAUDE.md section 4); apps see nothing until the planned steps ship. | Approved |
+| C8 | Medium | **The spec runs ahead of the files.** Most of v2 (packs, brands, scripts, motion, charts, the icon framework, outputs) is planned, not built. | Each such part says "planned"; plan/open-items.md is restated against v2 at iteration 05's step 11, so every planned part has its Build step and compatibility check. | Open |
+| C9 | Medium | **Licences not yet checked for some sources**: Glow Sans and Fira's reserved font names (D-67); Carbon's and eBay's motion values (D-73); Material Symbols (Apache 2.0) and Fluent (D-88). | Each is checked before its Build step (9). | Open |
+| C10 | Low | **Facts from memory or forums**, marked **[UNVERIFIED]** where they stand (for example the private-sector accessibility law in some markets, Android's stroke scaling). | Each is confirmed when its part is built, or by a look-up asked first. | Open |
 
 ## 3. System rules
 1. **The system owns every color.** No wallpaper or dynamic color; both themes define the whole palette, so every contrast pair can be checked (D-06).
@@ -372,17 +380,28 @@ Planned (D-75 to D-82); its Build step is added to plan/open-items.md at step 11
   - In Figma, Core roles holds `data/1-highlight` to `data/7-highlight`; the catalog's chart marks have a Role variant (series, context).
 
 ## 8. Out of scope
-- The Figma set (D-04, D-21, D-23) and the spike that writes it.
-- An app's own choices: which bar variant it uses, its tab icons, its number and date formats, its wording, its screens.
-- Platform code: how an app turns the tokens into its theme (for example: Kotlin generator and vector drawables).
+- The Figma set itself (D-04, D-21, D-23) and the spike that writes it; its groundwork is in scope (C6).
+- An app's own choices: which bar variant it uses, its tab icons and other extra icons (5.1), how it formats with the platform's language data (7.9), its chart axes, its motion set override (4.6), its wording, its screens.
+- Component code on any platform; each app builds its components from this spec and the tokens or outputs (4.7).
+- The logo, illustrations, photography and marketing: the brand team's (intent.md section 5). A brand's mark fills the charts' slot (7.9) but is never kept here.
 - How the repository is worked on (CLAUDE.md).
 
 ## 9. Open design points
-1. **Bar variants without tokens** (C1): the text-only and icon-only heights (56).
-2. **App wording in the files** (C1): the token files' `$description`s and icons.json's "use" name one app and its screens.
-3. **Values not in tokens** (C4): the small button's free space (8), the slice label threshold (5%), the tab line (3 dp), the bar heights of 56.
-4. **`accent`** has no recorded role (light: swatch 5; dark: gold). **`opacity.pressed`** and the `press` color's alpha both describe the pressed layer.
+Points still open, and what must be checked before each part is built.
+
+**Carried from v1, with their Build step**
+1. **Bar variants without tokens** (C1): the text-only and icon-only heights (56); plan/open-items.md step 4.
+2. **App wording in the files** (C1): the token files' `$description`s and icons.json's "use" name one app and its screens; step 4.
+3. **Values not in tokens** (C4): the small button's free space (8), the slice label threshold (5%), the tab line (3 dp), the bar heights of 56; step 4.
+4. **`accent`** and **`opacity.pressed`**: settled by D-57 (`link`) and D-58 (`press` stays); their deprecations ship in step 4 and end in step 9.
 5. **Checks on a phone** named by D-13, D-15 and D-18: the big figure at the largest font, the dense field's width with long values. Each app runs them.
 6. **Icon stroke at smaller sizes**: settled by D-83 (scaled). Left for Build: a test render on Android at two sizes, and Material Symbols' matching weight (D-91).
 7. **The catalog's stroke** (C5): redraw at `icon.stroke` when the catalog next changes (D-24).
-8. **Charts, before Build** (7.9): the colour-blindness simulation of `data-1` to `data-7` and their highlights (D-76); whether WCAG 1.4.11 would allow paler context marks when the values are also in the table (**[UNVERIFIED]**; 0.75 is kept until then); the `chart.*` and `opacity.chart-*` names; 0.89 and 0.75 hold only for today's `card`, `text-secondary` and data colors, so the contrast check of plan/open-items.md step 1 covers them.
+
+**Before Build, from v2**
+8. **Charts** (7.9): the colour-blindness simulation of `data-1` to `data-7` and their highlights (D-76); whether WCAG 1.4.11 would allow paler context marks when the values are also in the table (**[UNVERIFIED]**; 0.75 is kept until then); the `chart.*` and `opacity.chart-*` names; 0.89 and 0.75 hold only for today's `card`, `text-secondary` and data colors, so the contrast check of plan/open-items.md step 1 covers them.
+9. **Fonts** (section 6, C9): Glow Sans's age, size and reserved names; Fira's reserved names for web subsets.
+10. **Type settings** (4.3): whether Figma's text styles hold OpenType features (`palt`); the `palt` string's format on Android; Compose's line-break mapping; CLREQ's rule lists (D-70, D-71).
+11. **Motion** (4.6, C9): the licences of Carbon's and eBay's values; `fluid` on a real device; DTCG's ms standard against Figma's import in s (D-72, D-73).
+12. **Icons** (5.1, C9): the licence notices for Material Symbols and Fluent; Material's matching weight; the system names and the core list's new fields at step 9 (D-88, D-91, D-94).
+13. **Outputs** (4.7): the first outputs and their tests, a Build step added to plan/open-items.md at iteration 05's step 11 (D-96).
