@@ -10,6 +10,7 @@
   - [4.4 Shape, spacing and sizes](#44-shape-spacing-and-sizes)
   - [4.5 Elevation and states](#45-elevation-and-states)
   - [4.6 Motion](#46-motion)
+  - [4.7 Outputs and versions](#47-outputs-and-versions)
 - [5. Icons](#5-icons)
   - [5.1 Icon framework](#51-icon-framework)
 - [6. Fonts](#6-fonts)
@@ -211,6 +212,15 @@ Planned, plan/open-items.md step 7 (D-72, D-73, D-74).
 - **Android**: components play the set's durations and curves as timed animations, so Android and the web move alike.
 - **Checks**: every moving component is checked in every set, and once with reduced motion.
 - **Reduced motion**: when the reader asks for less motion (`prefers-reduced-motion` on the web, the system's animation setting on Android), non-essential motion is off or jumps to its end state. Essential motion stays, without movement where it can: a running step still shows that it runs, its loader standing still (D-35).
+
+### 4.7 Outputs and versions
+Planned (D-96, D-97); built under plan/open-items.md, its step added at step 11.
+- **What ships**: the source files (tokens, icons, fonts), the generators (the highlight generator, 7.9; the Figma set's script, D-23; one per output), and ready-made outputs, built by CI at every tag and attached to the release, never committed:
+  - web: CSS custom properties, and JSON for scripts;
+  - Android: resources or Kotlin;
+  - icons: SVG and Android drawables, under their system names (5.1).
+- Each output format has its own tests. An app may use the outputs or run the generators itself; the first app keeps its own Kotlin generator until it chooses to switch.
+- **Versions** (CLAUDE.md section 4): source and outputs share one tag. MAJOR when an existing output's names or structure change, even with no token changed; MINOR for a new output format or field; PATCH for a generator fix that leaves every output byte-identical. CI rebuilds each tag's outputs and checks them against the release.
 
 ## 5. Icons
 - **Lucide**, pinned at 1.72.0 (D-19, D-25, D-47). The SVGs in icons/lucide/ are unchanged from that release, with LICENSE-lucide (ISC, plus MIT for the icons from Feather); both notices ship with each app. icons.json lists each icon with its release file name and the name the drawings use; four were renamed in 1.72.0 (chart-pie, ellipsis, circle-exclamation-point, triangle-exclamation-point). Where a drawing and a release file differ, the release file wins (D-47).

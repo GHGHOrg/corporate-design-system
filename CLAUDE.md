@@ -34,6 +34,7 @@ Start: the setup to v1.0.0 (ATS iteration 47, steps 4 and 5) runs under ATS's CR
 
 ## 4. Versions
 Tags vMAJOR.MINOR.PATCH (D-48): MAJOR when a token, icon or font is removed or renamed, or the file format changes; MINOR when one is added or a value changes; PATCH for README, decisions and catalog only. An app sees a change only when it raises its pinned tag.
+Generated outputs (CSS, JSON, Android, icon drawables) share the tag (D-97): MAJOR when an existing output's names or structure change; MINOR for a new output format or field; PATCH for a generator fix that leaves every output byte-identical. CI rebuilds each tag's outputs and checks them against the release.
 
 ## 5. Working rules
 - Only Claude Code works here until this repository has its own copy of these rules for Copilot (a later change request).
