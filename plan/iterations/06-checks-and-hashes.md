@@ -78,6 +78,8 @@ None. Pairs for tokens that do not exist yet (`focus-inverse`) are listed and re
 - Step 6 complete: scripts/name-check.mjs (D-55 rules 1, 3 and 5, per collection as Figma will hold them: the core's colours and base, each pack, each folder of modes such as tokens/motion/) with its tests, and scripts/name-check-known.json, empty: today's 180 names break none of the rules. Note for the record: D-55 says 228 names were checked on 2026-12-03; the files hold 180 distinct names (48 light, 48 dark, 132 base), so the earlier count was made another way. Checks 47 of 47; `name-check: ok`.
 - Step 7 complete: .github/workflows/check.yml's step named "Checks" and its header naming the five checks; CLAUDE.md section 8 describes the new checks, the command form and what CI still does not check (the owner's yes). Checks 47 of 47.
 - Step 8 complete: catalog/component-catalog.html read against spec.md v2 and the token files; findings in section 12 (no file changed but this one). Checks 47 of 47.
+- Steps 2 to 8 committed 2026-12-04 from their held trees, in order, signed, the owner's "commit": 73e6b2a, e34b6d2, 7b2a1b8, 6b53fa8, 7bd0068, d2d03e8, 965cfc2; checks 47 of 47. Not pushed by Claude Code.
+- Step 9 complete: the Android look (the owner's B, then A: no change in ATS; a screenshot of ATS Dev, measured). The stroke scales: 4.24 px at 20 dp against 4.25 expected, 5.01 px at 24 dp against 5.10. Section 12. Checks 47 of 47.
 
 ## 12. Findings
 **The Component Catalog against spec.md v2** (step 8, 2026-12-04; input to OI-4, which redraws the catalog). The sizes the catalog draws match the base tokens (buttons, fields, chips' height, checkbox, radio, rows, card, band height, bar, dialog, menu, both date pickers; disabled 0.38, pressed 0.1), and its colours match the theme files. Where it differs:
@@ -89,4 +91,13 @@ None. Pairs for tokens that do not exist yet (`focus-inverse`) are listed and re
 6. Low. **`chip.gap` means two things**: the catalog uses 6 between a chip's check and its label and 8 between chips; spec.md 7.3 says `chip.gap` (6) is between chips.
 7. Low. **The checkbox's check mark is drawn at stroke 3** in its 14 box (1.75 as drawn), not `icon.stroke` scaled (2 × 14 / 24 = 1.17, D-83). Either the mark is not an icon and gets its own token, or it follows D-83.
 8. Low. **Sizes with no token**: the dense checkbox's label gap (8; `row.control-gap` is 12), its mark (12), the in-screen tab line's width (56).
+**The stroke on Android** (step 9, 2026-12-04, the owner's B then A; D-83). Read in ATS (E:\GHRepo\ATSAssetSys at e00d07b, read only, nothing changed there): every icon is drawn by `AtsIcon` (ui/theme/Icons.kt) through `painterResource` with only a size, and each drawable is a 24 × 24 viewport at `strokeWidth="2"`. Seen on the owner's phone in the development app ATS Dev (density 408, 2.55 px per dp), one screenshot by `adb shell screencap` and `adb pull` (each command with the owner's yes; the first try came out black, the second held the screen; the copy on the phone removed; the file kept in the session's scratchpad only, SHA-256 4BCFBC44…04BA668, since it shows test data). Measured with a Node script (zlib, no packages), the ink coverage across rows through a 45° arm:
+
+| Icon | Size | Measured stroke | If it scales | If it did not |
+|---|---|---|---|---|
+| chevron-left in the band (`icon-band` on `band`) | 24 dp | 5.01 px | 5.10 px (2 dp) | 5.10 px |
+| chevron-right in a row (`icon-chevron` on `card`) | 20 dp | 4.24 px | 4.25 px (1.67 dp) | 5.10 px |
+
+The ratio is 0.846 (0.833 if it scales, 1.000 if not); the glyphs measure 35 and 29 px tall against 35.7 and 29.8 expected. **D-83 holds on Android**: the stroke scales with the icon. 16 dp was not measured (no 16 dp icon on that screen); it follows from the same code path. The lasting guard is OI-5's text check of each generated drawable.
+
 9. Low, in spec.md itself. **C5 and section 9 point 7 are out of date**: they say the catalog draws icons at stroke 1.75, but it draws them at 2 in a 24 view box, so the stroke already scales with the icon (D-83); only the checkbox mark differs (finding 7). Correct when spec.md is next edited (the owner's yes), or at OI-4.
