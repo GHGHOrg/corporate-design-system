@@ -1,5 +1,6 @@
-# The design system's checks (ATS iteration 47 step 5; decisions.md D-48): the token files' own checks on every
-# pull request, every push to main and every version tag. Node's built-in test runner, no packages.
+# The design system's checks (ATS iteration 47 step 5; decisions.md D-48; iteration 06, plan/open-items.md OI-1): the
+# token, font, icon, contrast and name checks on every pull request, every push to main and every version tag.
+# Node's built-in test runner, no packages.
 name: Checks
 
 on:
@@ -21,5 +22,5 @@ jobs:
           node-version: 26
       - name: Node version
         run: node --version
-      - name: Token checks
+      - name: Checks
         run: node --test "scripts/*.test.mjs"

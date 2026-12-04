@@ -1,0 +1,99 @@
+// The design system's contrast check (spec.md section 3, rules 6 and 14; decisions.md D-57, D-63, D-80, D-82, D-98;
+// intent-cr-01; plan/open-items.md OI-1). Tests every pair scripts/contrast-pairs.json lists against WCAG 2.2's
+// contrast ratio, with the colours read from the token files by name, so a pair follows its tokens. A foreground
+// drawn at an opacity (its own alpha times the pair's opacity) is blended over its background in sRGB first, as
+// browsers draw it. Built-in modules only, no packages.
+//
+// As a command: node scripts/contrast-check.mjs [tokens folder] [pairs file]
+// prints each problem and exits 1 if there is any, else prints the known items (accepted exceptions, pairs waiting
+// for a planned token), then "contrast-check: ok", and exits 0.
+
+import { readFileSync } from "node:fs";
+import { join, dirname, resolve as resolvePath } from "node:path";
+import { fileURLToPath } from "node:url";
+import { readTokens, resolveToken } from "./token-check.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const list = (x) => (Array.isArray(x) ? x : [x]);
+
+// WCAG 2.x relative luminance of an sRGB colour given as components 0..1.
+export function luminance([r, g, b]) {
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+export function ratio(fg, bg) {
+  const [a, b] = [luminance(fg), luminance(bg)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}
+
+// The foreground at alpha a over an opaque background, blended per component in sRGB.
+export const blend = (fg, bg, a) => fg.map((c, i) => c * a + bg[i] * (1 - a));
+
+// A colour token's components and alpha in one theme, or an error text.
+export function colourOf(tokens, name) {
+  const { token, error } = resolveToken(tokens, `color.${name}`);
+  if (error) return { error };
+  if (token.type !== "color" || typeof token.value !== "object") return { error: `color.${name} is not a colour` };
+  return { components: token.value.components, alpha: token.value.alpha ?? 1 };
+}
+
+// Every single test the pairs file asks for: one foreground on one background in one theme.
+export function expand(pairs) {
+  return pairs.flatMap((p) => list(p.fg).flatMap((fg) => list(p.bg).flatMap((bg) => list(p.themes).map((theme) => ({ ...p, fg, bg, theme })))));
+}
+
+// Runs every test. Returns { problems, known, results } where results hold each measured ratio.
+export function checkPairs(themes, pairs) {
+  const problems = [];
+  const known = [];
+  const results = [];
+  for (const t of expand(pairs)) {
+    const at = t.opacity !== undefined ? ` at ${t.opacity}` : "";
+    const what = `${t.theme} ${t.fg}${at} on ${t.bg}`;
+    const tokens = themes[t.theme];
+    if (!tokens) {
+      problems.push(`${what}: no theme ${t.theme}`);
+      continue;
+    }
+    let fgName = t.fg;
+    if (t.planned && !tokens.has(`color.${t.fg}`)) {
+      if (t.today && tokens.has(`color.${t.today}`)) fgName = t.today;
+      else {
+        known.push(`${what}: skipped, ${t.fg} comes at ${t.planned}`);
+        continue;
+      }
+    }
+    const fg = colourOf(tokens, fgName);
+    const bg = colourOf(tokens, t.bg);
+    if (fg.error || bg.error) {
+      problems.push(`${what}: ${fg.error ?? bg.error}`);
+      continue;
+    }
+    const alpha = fg.alpha * (t.opacity ?? 1);
+    const value = ratio(blend(fg.components, bg.components, alpha), bg.components);
+    const shown = `${what}${fgName !== t.fg ? ` (as ${fgName} until ${t.planned})` : ""}`;
+    results.push({ ...t, ratio: value });
+    if (value >= t.min) continue;
+    if (t.exception) known.push(`${shown}: ${value.toFixed(2)}:1, below ${t.min}:1, accepted (${t.exception})`);
+    else problems.push(`${shown}: ${value.toFixed(2)}:1, needs ${t.min}:1 (${t.source})`);
+  }
+  return { problems, known, results };
+}
+
+export const readPairs = (path) => JSON.parse(readFileSync(path, "utf8")).pairs;
+
+export function checkAll(tokensDir, pairsPath) {
+  const { light, dark } = readTokens(tokensDir);
+  return checkPairs({ light, dark }, readPairs(pairsPath));
+}
+
+if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const tokensDir = process.argv[2] ?? join(here, "..", "tokens");
+  const pairsPath = process.argv[3] ?? join(here, "contrast-pairs.json");
+  const { problems, known, results } = checkAll(tokensDir, pairsPath);
+  for (const problem of problems) console.log(`contrast-check: ${problem}`);
+  if (problems.length > 0) process.exit(1);
+  for (const item of known) console.log(`contrast-check: known: ${item}`);
+  console.log(`contrast-check: ok (${results.length} pairs measured)`);
+}

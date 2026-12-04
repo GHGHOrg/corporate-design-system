@@ -1,0 +1,4 @@
+{
+  "about": "Token names known to break a rule of decisions.md D-55, each with the rule and the open item that fixes it (intent-cr-01, open question 5). scripts/name-check.mjs reports them instead of failing, and fails when an entry no longer occurs, so the list only shrinks: to none by the end of plan/open-items.md OI-4. Form of an entry: { \"name\": \"color.example\", \"rule\": 1, \"fix\": \"OI-4\" }. Empty on 2026-12-04: today's 180 names break none of rules 1, 3 and 5.",
+  "known": []
+}
