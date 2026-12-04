@@ -1,6 +1,6 @@
 # plan/iterations/06-checks-and-hashes.md
 
-Stage: Build. Status: In progress: step 2 (approved by the owner 2026-12-04). Agent: Claude Code (CLAUDE.md section 6).
+Stage: Build. Status: Done 2026-12-04: pull request #9 merged into main as 4dc4fcc (merge commit 4dc4fcc4e44de366a3b99dfc9d3570bf433b6aea), approved by msfsgh. No release (intent-cr-01 section 2). Agent: Claude Code (CLAUDE.md section 6).
 Source: intent/intent-cr-01-checks-and-hashes.md (accepted 2026-12-04); plan/open-items.md OI-1; spec.md v2 as on main at a32a642, with D-98's two lines; decisions.md D-01 to D-98; CLAUDE.md as on main at a32a642. Branch iter-06-checks-and-hashes from a32a642.
 
 ## 1. Outcome
@@ -81,6 +81,8 @@ None. Pairs for tokens that do not exist yet (`focus-inverse`) are listed and re
 - Steps 2 to 8 committed 2026-12-04 from their held trees, in order, signed, the owner's "commit": 73e6b2a, e34b6d2, 7b2a1b8, 6b53fa8, 7bd0068, d2d03e8, 965cfc2; checks 47 of 47. Not pushed by Claude Code.
 - Step 9 complete: the Android look (the owner's B, then A: no change in ATS; a screenshot of ATS Dev, measured). The stroke scales: 4.24 px at 20 dp against 4.25 expected, 5.01 px at 24 dp against 5.10. Section 12. Checks 47 of 47.
 - Step 10 complete: the review in section 12, four findings (none High). Finding 1 fixed with the owner's yes: spec.md section 3 rule 6, 4.1, 5, 5.1, C5, C10 and section 9 points 6, 7 and 8 name the built checks and the Android result. plan/open-items.md OI-1 set done (the owner's yes), true on main once the pull request merges. Checks 47 of 47.
+- Steps 9 and 10 committed 2026-12-04 from their held trees, signed, the owner's "commit": c435f49, 903f2fc.
+- 2026-12-04: branch pushed once by Claude Code at the owner's "push once"; pull request #9 created by Claude Code with msfsgh as reviewer. CI on #9: checks (47 of 47 on ubuntu-26.04, Node 26.13.1, so the LF blob hashes hold on Linux), Analyze (actions), Analyze (javascript-typescript) and CodeQL all pass. Approved by msfsgh; merged by the owner at 15:07 UTC as 4dc4fcc. OI-1 done on main.
 
 ## 12. Findings
 **The Component Catalog against spec.md v2** (step 8, 2026-12-04; input to OI-4, which redraws the catalog). The sizes the catalog draws match the base tokens (buttons, fields, chips' height, checkbox, radio, rows, card, band height, bar, dialog, menu, both date pickers; disabled 0.38, pressed 0.1), and its colours match the theme files. Where it differs:
