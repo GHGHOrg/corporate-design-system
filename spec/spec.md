@@ -11,6 +11,7 @@
   - [4.5 Elevation and states](#45-elevation-and-states)
   - [4.6 Motion](#46-motion)
 - [5. Icons](#5-icons)
+  - [5.1 Icon framework](#51-icon-framework)
 - [6. Fonts](#6-fonts)
 - [7. Components](#7-components)
   - [7.1 Buttons](#71-buttons)
@@ -94,7 +95,7 @@ Asap covers every letter of the Latin-script languages (D-50), but not U+202F, t
 - tokens/color.light.tokens.json and tokens/color.dark.tokens.json: colors and the card shadow, one file per theme. tokens/base.tokens.json: spacing, radius, sizes, opacity and type, the same in both themes (D-21).
 - W3C design tokens, DTCG 2025.10. A color is an object (`colorSpace` "srgb", `components` 0 to 1, a 6-digit `hex` fallback, optional `alpha`); never a plain hex string. Sizes are px, which an app reads one to one: on Android as dp, and sp for type; on the web as CSS px, and for type (font sizes and line heights) as rem, 16 to 1rem (D-59). Line heights never reach an app as fixed px (D-69). So text follows the reader's font setting on both, and layouts let it wrap and scroll (rule 8).
 - References are `{group.token}`; every reference resolves to a token of the same type. The checks: `node --test "scripts/*.test.mjs"`.
-- **Industry packs** (D-52; planned, plan/open-items.md step 4): one folder per pack under tokens/, holding the same three files as the core (tokens/finance/color.light.tokens.json, color.dark.tokens.json, base.tokens.json). The core's three files keep their paths. A pack's tokens sit under a top group named after it (`finance.color.gain`, `finance.donut.size`), so no name clashes. A pack may refer to core tokens; the core never refers to a pack. The checks run on each pack together with the core. An app takes the core and only its own packs. A pack names its motion set (4.6, D-74). A pack may bring its own sequential or diverging colour scales; the core holds none (7.9, D-81).
+- **Industry packs** (D-52; planned, plan/open-items.md step 4): one folder per pack under tokens/, holding the same three files as the core (tokens/finance/color.light.tokens.json, color.dark.tokens.json, base.tokens.json). The core's three files keep their paths. A pack's tokens sit under a top group named after it (`finance.color.gain`, `finance.donut.size`), so no name clashes. A pack may refer to core tokens; the core never refers to a pack. The checks run on each pack together with the core. An app takes the core and only its own packs. A pack names its motion set (4.6, D-74). A pack may bring its own sequential or diverging colour scales; the core holds none (7.9, D-81). A pack's icons sit in `icons/<pack>/` (5.1, D-85).
 - **Brands: two tiers** (D-53; planned, plan/open-items.md step 4). Each theme file holds a `palette` group with the brand's raw colors under neutral names (`primary-1` to `primary-10`, `action`, tints, `error`, data colors), and every color role in 4.2 is a reference to a palette color in the same file. One brand today; a second brand brings only its own palette files, under tokens/brands/<brand>/, and the roles stay as they are. A role is never renamed for a brand.
 - **Script groups** (D-68; planned, plan/open-items.md step 6). tokens/scripts/ holds one file per script group (english-like, dense, tall), each with the same `type` token names as base.tokens.json; english-like equals base's values. base.tokens.json is unchanged. See 4.3.
 - **Motion** (D-72, D-73; planned, plan/open-items.md step 7). tokens/motion/ holds seven motion sets, one file each, with the same durations and easing curves. See 4.6.
@@ -213,12 +214,37 @@ Planned, plan/open-items.md step 7 (D-72, D-73, D-74).
 
 ## 5. Icons
 - **Lucide**, pinned at 1.72.0 (D-19, D-25, D-47). The SVGs in icons/lucide/ are unchanged from that release, with LICENSE-lucide (ISC, plus MIT for the icons from Feather); both notices ship with each app. icons.json lists each icon with its release file name and the name the drawings use; four were renamed in 1.72.0 (chart-pie, ellipsis, circle-exclamation-point, triangle-exclamation-point). Where a drawing and a release file differ, the release file wins (D-47).
-- **Stroke** `icon.stroke`, Lucide's own, at every size (D-24). **[UNVERIFIED]** whether the stroke stays at that value when an icon is drawn smaller (decisions.md, Open).
+- **Sources** (D-88): Lucide first; Material Symbols and Fluent only where Lucide has no icon (5.1). Today's core icons are all Lucide.
+- **Stroke** `icon.stroke`, Lucide's own 2 at `icon.size`, scaled with the icon: about 1.67 at `icon.size-small` and 1.33 at `icon.size-dense` (D-24, D-83). Material Symbols and Fluent icons bring their own drawing per size (5.1).
+- **Hashes** (D-84): `icons/hashes.json` holds every icon file and licence with its git blob, as fonts.json does; this repository's CI checks them, nothing downloaded (planned, plan/open-items.md step 1).
 - **Sizes**: `icon.size` by default; `icon.size-small` in standard fields' marks, the notice banner and the warning line; `icon.size-dense` in dense fields' marks.
 - **Colors** (D-46): `icon-action` for action and field icons; `icon-chevron` for chevrons that only show where a row leads or that open it in place; `icon-band` for icons on the title band. Bar icons take `bar-label` and `bar-selected`.
 - **No filled forms**: a selected state shows by color (and the light pill), never by a filled icon (D-19).
 - **Icons a component requires**: circle-alert (refused field, blocked card; D-27); triangle-alert (warning line; D-34); info (notice banner; D-33); circle-check (done heading; D-35); check (selected chip, checkbox, finished step); loader-circle (a running step; turning while it runs, standing still under reduced motion; D-35); calendar (date field); chevron-down and chevron-up (pick field, a row that opens in place; D-42); chevron-right (a row that leads elsewhere); chevron-left (back); ellipsis-vertical (a menu); x (closes the dense date picker); eye and eye-off (show, hide); lock (locked); arrow-up and arrow-down (move up, move down; D-36).
-- Any other icon an app needs is its own pick from Lucide; it joins icons/ by change request here.
+- **Mirroring** (D-66, D-86): in the core, chevron-left and chevron-right mirror in right-to-left; no other core icon does (check marks, slashes, the loader and vertical arrows never). A pack's list marks each of its icons.
+- An icon a pack needs sits in the pack; an icon only one app needs stays in the app, recorded there (D-85). Icons are added under 5.1.
+
+### 5.1 Icon framework
+Planned (D-83 to D-95); the checks and lists are built under plan/open-items.md (step 1 for the check, step 9 for the core list's new fields). One framework for the core and every pack (D-87).
+
+**Tiers** (D-85, D-89, D-93):
+
+| | Core (`icons/`) | Pack (`icons/<pack>/`) | App |
+|---|---|---|---|
+| Holds | Icons core components require | Icons for the industry's own components and screens, never one the core holds | Icons only that app uses, recorded in the app |
+| Admission test | A core component requires it | A pack component or an app in the industry uses it, and the core does not already have it | The app's own |
+| Proposes | Anyone, by a change request here | An app team in the industry, by a change request here | The app |
+| Approves | The owner | The pack's named owner; a new meaning, the owner | The app |
+
+- **Sources** (D-88): only Lucide, Material Symbols and Fluent UI System Icons, each pinned to a release with its licence shipped. Lucide first; Material Symbols where Lucide has no icon; Fluent only where neither has one; a fallback's reason recorded. No custom drawings, no other sets. Material Symbols reach apps as SVGs from the pinned release, never as a hosted font (rule 3).
+- **Admission** (D-89), every tier: (1) real use, a named component or screen needs it now; (2) no icon in its tier or the core has this meaning, or this shape with another meaning; (3) the source order above; (4) the market review below. Then the tier's own test (the table).
+- **One meaning, one icon** (D-90): each icon has a `meaning` from one shared word list and a one-line `use` note. One vocabulary covers the core and every pack: an icon means the same wherever it appears, and a meaning has one icon. A pack keeps its own copy of an icon another pack also uses. The first tier to claim a meaning or an icon sets it.
+- **Use standard** (D-91): shapes unchanged, as released. Lucide at stroke 2, scaled. Material Symbols Outlined, unfilled, no grade, weight matched to Lucide's line (one value, measured in Build), optical size by size (20 for 16 px). Fluent Regular at its drawn sizes; a missing size takes the next larger drawing, noted. Never filled styles (D-19), edits or combined icons; color only through the icon roles; a badge or dot only as a component.
+- **Market review** (D-92): a checklist at admission: gestures; animals and food with cultural weight; religious or national symbols, flags and maps; letters and digits inside an icon; local objects; marks that read differently (○ and × in Japan). An icon that fails is not used; its meaning is shown in words or another icon.
+- **Lifecycle** (D-94): every icon has a stable system name after its meaning, used by apps, drawables and Figma, and mapped to the release file, so an upstream rename is MINOR. A set's release is raised deliberately, one set at a time, when a needed icon requires it or at a yearly review; every used icon is hash-compared and visible changes listed in the release notes. An icon is deprecated, naming its replacement and the removing release (as 4.1, D-54), and removed only at a MAJOR release. The first app's `ic_lucide_*` drawable names move to system names at plan/open-items.md step 9.
+- **Records** (D-95): each icon's entry holds its system name, source set, release, file, hash, meaning, use, mirror, fallback reason, market review date, approver, the release that added it, and any deprecation. The core's icons.json keeps its format until step 9; its new fields sit in a file beside it.
+- **Checks** (D-95): CI fails on a hash mismatch, a missing field, a pack icon the core holds, a meaning or icon clash across tiers, a non-Lucide icon without its reason, and a deprecated icon whose replacement does not exist. Review judges real use, near-synonyms and the market checklist.
+- **Figma** (D-86, D-90): the Figma set's script (D-23) writes each icon component's description (meaning, use, source, whether it mirrors) and a Direction variant for mirroring icons only. Names stay `<set>/<name>`. Icons are resized with "Scale strokes" on, or outlined (D-83).
 
 ## 6. Fonts
 - **Asap** (normal width, variable in width and weight, with its italic) and **Asap Condensed** (400, 500 and 700, each with its italic), from Google Fonts at the commit fonts.json names (D-12).
@@ -347,6 +373,6 @@ Planned (D-75 to D-82); its Build step is added to plan/open-items.md at step 11
 3. **Values not in tokens** (C4): the small button's free space (8), the slice label threshold (5%), the tab line (3 dp), the bar heights of 56.
 4. **`accent`** has no recorded role (light: swatch 5; dark: gold). **`opacity.pressed`** and the `press` color's alpha both describe the pressed layer.
 5. **Checks on a phone** named by D-13, D-15 and D-18: the big figure at the largest font, the dense field's width with long values. Each app runs them.
-6. **Icon stroke at smaller sizes** (5; decisions.md, Open).
+6. **Icon stroke at smaller sizes**: settled by D-83 (scaled). Left for Build: a test render on Android at two sizes, and Material Symbols' matching weight (D-91).
 7. **The catalog's stroke** (C5): redraw at `icon.stroke` when the catalog next changes (D-24).
 8. **Charts, before Build** (7.9): the colour-blindness simulation of `data-1` to `data-7` and their highlights (D-76); whether WCAG 1.4.11 would allow paler context marks when the values are also in the table (**[UNVERIFIED]**; 0.75 is kept until then); the `chart.*` and `opacity.chart-*` names; 0.89 and 0.75 hold only for today's `card`, `text-secondary` and data colors, so the contrast check of plan/open-items.md step 1 covers them.
