@@ -1,6 +1,6 @@
 # plan/iterations/05-spec-v2.md
 
-Stage: Design. Status: In progress: step 7 (steps 1 to 6 committed). Agent: Claude Code (CLAUDE.md section 6).
+Stage: Design. Status: In progress: step 12 (steps 1 to 11 committed). Agent: Claude Code (CLAUDE.md section 6).
 Source: intent/intent.md as accepted (79f49b2; SHA-256 8830B3AE…4847ABD6D); spec/spec.md v1; plan/open-items.md (002a5c1); decisions.md D-01 to D-48; CLAUDE.md as on main at 002a5c1. Branch iter-05-spec-v2 from 002a5c1.
 
 ## 1. Outcome
@@ -120,4 +120,65 @@ None.
 - Steps 2 to 6 committed 2026-12-04 from their held trees, in order, signed, the owner's A: 6293bb4 (step 2), 790ae87 (step 3), 88c1540 (step 4), fbb65b6 (step 5), 38ddfe3 (step 6); checks 9 of 9. Not pushed by Claude Code (CLAUDE.md section 5).
 - Steps 9 and 10 committed 2026-12-04 from their held trees, in order, signed, the owner's "commit steps 9 and 10 first": 9df5348 (step 9), fbc55f4 (step 10); checks 9 of 9. Not pushed by Claude Code.
 - Steps 7 and 8 committed 2026-12-04 from their held trees, in order, signed, the owner's "do some commit now": 27c5cb4 (step 7), 3f4d38a (step 8); checks 9 of 9. Not pushed by Claude Code.
+- Step 11 committed 2026-12-04, signed, the owner's "commit": d184ca5; checks 9 of 9. Not pushed by Claude Code.
+- Step 12 started 2026-12-04: the review in section 12.
 - The owner asked (2026-12-03) to go on through the steps until a commit is needed, with separate commit details for each step: each green step's content is held as a tree (`git write-tree`) with its message in the scratchpad, and committed in order, one signed commit per step, with the owner's yes. Design questions still stop the work until answered.
+
+## 12. Review against intent.md
+Step 12, 2026-12-04: spec.md v2 (as committed at d184ca5) read against intent/intent.md as accepted (79f49b2). Each intent point and the spec section that covers it; "not a spec matter" where the point belongs to CLAUDE.md, README.md or the release review.
+
+| Intent point | spec.md v2 |
+|---|---|
+| 1. The brand fragments | 1; section 3, rules 1 to 13; 4.2 |
+| 1. Every launch pays again for the basics | 1 (layers); 4.1, industry packs; 7; 4.7 |
+| 1. Each market adds legal exposure | section 3, rule 14 and the markets' standards |
+| 1. What is designed is not what ships | 4.1 (source of truth, ready for Figma); 4.7 |
+| 1. The system has outgrown its first home | 1; 4.7, versions; C1, C2 |
+| 2. Outcome 1, one brand, room for a second | 4.1, brands; 4.2 |
+| 2. Outcome 2, faster launches through packs | 4.1, industry packs; 5.1, tiers; 7.9 (pack scales and kinds) |
+| 2. Outcome 3, every market's languages | section 3, the languages' table, rules 3, 15 and 16; 4.3, script groups; 6 |
+| 2. Outcome 4, legal risk and licences | section 3, rule 14; 5; 5.1, sources; 6; C9 |
+| 2. Outcome 5, checks on every change | 4.1 (checks; ready for Figma, points 1, 3, 5); 5, hashes; 5.1, checks; 6; 7.9, the guarantee |
+| 2. Outcome 6, change under control | 4.1, deprecation; 4.7, versions; 5.1, lifecycle |
+| 2. Outcome 7, no drift between apps | 1; 4.7 |
+| 2. Outcome 8, ready for Figma | 4.1, ready for Figma; Figma notes in 4.3, 4.6, 5.1, 7.9; C6 |
+| 2. Outcome 9, README for people who do not read code | not a spec matter: README.md, plan/open-items.md step 3 (open) |
+| 2. Done means | 4.7 (CI at every tag); C7 |
+| 2. Working means 1, 2, 4 | not a spec matter: the release review |
+| 2. Working means 3 | section 3, rule 14 |
+| 3. Users | 1; 4.7 (developers, apps); 5.1, roles; 8 (the owner and the agent, through CLAUDE.md) |
+| 4. Format | 4.1 |
+| 4. Platform-neutral | 1; 4.1 (units); 4.4, window widths; 4.5, focus and hover; 4.7; 7.7, rail; 8 |
+| 4. Design tool | 4.1, ready for Figma; C6 |
+| 4. Reach | 1; 4.6; 7.9; 8. Image frames: none (finding 3) |
+| 4. Brands | 4.1, brands; 4.2 (`main-action`, D-56) |
+| 4. Industries | 4.1, industry packs; 4.2; C2 |
+| 4. Languages | section 3, the languages' table, rules 3, 15 and 16; 4.3; 6 |
+| 4. Accessibility | section 3, rule 14 |
+| 4. Markets | section 3, the markets' standards and languages |
+| 4. App-neutral | section 3, rule 13; 8; C1 |
+| 4. Sources kept unchanged | 5; 5.1, use standard; 6 |
+| 4. Licences | 5; 5.1, sources; 6; C9 |
+| 4. Versions | 4.7; C7 |
+| 4. Removals | 4.1, deprecation and release notes; 5.1, lifecycle |
+| 4. Public repository; Checks; How work is done | not a spec matter: CLAUDE.md sections 5 and 8 |
+| 4. Who contributes | 5.1, roles (who proposes and approves); the route is README.md's, plan/open-items.md step 3 |
+| 5. Not in scope | 8 |
+| 6. Open question 1, Figma | C6; 8 |
+| 6. Open question 2, platforms | 4.1 (units); 4.4; 4.5; 7.7 |
+| 6. Open question 3, further apps | C1; section 9, point 2 |
+| 6. Open question 4, who may ask | 5.1, roles; README.md, plan/open-items.md step 3 |
+| 6. Open question 5, outcome 5's gap | 5, hashes; 5.1, checks; 6 |
+| 6. Open question 6, markets | section 3, the markets' tables |
+
+Every point has a place, in spec.md or named elsewhere; one part of a point has none (finding 3).
+
+**Findings, by severity** (none High):
+1. Medium. **Stale pointers to "step 11"** in spec.md: 4.7 ("its step added at step 11"), 7.9 ("its Build step is added … at step 11") and section 9, point 13. Step 11 is done: outputs are plan/open-items.md step 5, charts step 7. A Build reader would look for a step that is not named.
+2. Medium. **The release rule for a spec-only change reads three ways.** spec.md C7 says "a PATCH by the tag rules"; CLAUDE.md section 4's PATCH line names "README, decisions and catalog only", not spec.md; plan/open-items.md and this file's section 3 say no tag of its own. plan/open-items.md step 2 already plans to add spec.md to CLAUDE.md's PATCH line.
+3. Low. **Image frames** (intent.md section 4, Reach: "image frames to the packs that need them") have no place in spec.md.
+4. Low. **Platforms named.** spec.md section 1 names Android and the web; intent.md names phones, tablets, desktop and the web. Tablets are covered by the window widths (4.4), desktop by the web; a native desktop or iOS app has no units rule in 4.1.
+5. Low, outside this iteration (section 3). **intent.md is behind the decisions**: open question 5's "for example in icons.json" (now `icons/hashes.json`, D-84); Industries' "a MAJOR release" (MINOR with deprecation, then MAJOR, D-54); Industries' `slice-cash` (now `data-7` and `finance.color.cash`, D-76); Design tool's [UNVERIFIED] native import (confirmed live, D-54); Removals' [UNVERIFIED] `$deprecated` (settled, D-54). Corrected when the intent is next edited, with the owner's yes.
+6. Low, outside this iteration (section 3). **README.md** still describes v1 (outcome 9, open question 4's route): plan/open-items.md step 3.
+
+**Handling** (the owner's A, 2026-12-04): findings 1 to 4 fixed in step 12. spec.md 4.7, 7.9 and section 9 point 13 name plan/open-items.md steps 5 and 7; C7 reads PATCH-level with no tag of its own; CLAUDE.md section 4's PATCH line names spec.md, and plan/open-items.md step 2 records it; 4.1 gains the image frames line (packs) and the line on other platforms' units. Findings 5 and 6 stay as recorded.
