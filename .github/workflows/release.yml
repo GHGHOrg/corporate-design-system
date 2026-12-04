@@ -1,0 +1,64 @@
+# The script fonts on each release (decisions.md D-99; spec.md section 6; iteration 07, plan/open-items.md OI-6).
+# The fonts are never committed: at a v* tag CI downloads them from the pinned sources the lists in fonts/scripts/
+# name, checks every file by git blob, and attaches them to the tag's release (creating a draft release if the owner
+# has not made one yet). A pull request that changes this workflow, its scripts or the lists runs the same download
+# and check as a dry run, with read-only permissions and no upload. Node's built-in modules only, no packages.
+name: Release fonts
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/fetch-script-fonts.mjs"
+      - "scripts/zip.mjs"
+      - "scripts/font-check.mjs"
+      - "scripts/blob.mjs"
+      - "fonts/scripts/**"
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Fetch the script fonts
+        run: node scripts/fetch-script-fonts.mjs --out release-fonts
+      - name: Check them by git blob
+        run: node scripts/font-check.mjs --files release-fonts
+      - name: List what a tag would attach
+        run: ls -l release-fonts
+
+  attach:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Fetch the script fonts
+        run: node scripts/fetch-script-fonts.mjs --out release-fonts
+      - name: Check them by git blob
+        run: node scripts/font-check.mjs --files release-fonts
+      - name: Attach them to the tag's release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "Draft made by the Release fonts workflow; the owner writes the notes and publishes it."
+          fi
+          gh release upload "$TAG" release-fonts/* --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name'

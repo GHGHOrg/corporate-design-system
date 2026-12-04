@@ -1,9 +1,13 @@
-// The design system's checks on its font files (decisions.md D-12; spec.md section 6; intent-cr-01; plan/open-items.md
-// OI-1). Each font list (fonts/fonts.json, and later one per script under fonts/scripts/) names its files with their
-// git blobs; nothing is fetched. Built-in modules only, no packages.
+// The design system's checks on its font files (decisions.md D-12, D-99; spec.md section 6; intent-cr-01, intent-cr-02;
+// plan/open-items.md OI-1, OI-6). Each font list names its files with their git blobs; nothing is fetched.
+// - fonts/fonts.json (Asap): the files are committed beside it and each must match its blob.
+// - fonts/scripts/<script>/fonts.json: the files live on the release, never committed (D-99). Each entry names its
+//   url (and inZip for a file taken from a zip); given a folder of downloaded files (--files), each must match its
+//   blob there.
+// Built-in modules only, no packages.
 //
-// As a command: node scripts/font-check.mjs [fonts folder]   (default: fonts/ next to scripts/)
-// prints each problem and exits 1 if there is any, else prints "font-check: ok" and exits 0.
+// As a command: node scripts/font-check.mjs [fonts folder] [--files <folder of downloaded script fonts>]
+// (default: fonts/ next to scripts/) prints each problem and exits 1 if there is any, else prints "font-check: ok".
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname, relative, resolve as resolvePath } from "node:path";
@@ -25,6 +29,33 @@ export function findLists(dir) {
 }
 
 export const readList = (folder) => JSON.parse(readFileSync(join(folder, "fonts.json"), "utf8"));
+
+// A list whose files live on the release (D-99): every entry names a url.
+export const isReleaseList = (list) => Array.isArray(list.fonts) && list.fonts.length > 0 && list.fonts.every((f) => typeof f.url === "string");
+
+// 1b. A release list (D-99): each entry has file, gitBlob and an https url; no file of its own is committed beside it;
+// given the downloaded files, each must match its blob.
+export function checkReleaseList(folder, list, label, filesDir = null) {
+  const problems = [];
+  for (const font of list.fonts) {
+    const who = `${label} ${typeof font.file === "string" ? font.file : "an entry"}`;
+    if (typeof font.file !== "string" || typeof font.gitBlob !== "string" || !/^[0-9a-f]{40}$/.test(font.gitBlob)) {
+      problems.push(`${who}: needs a file and a 40-digit gitBlob`);
+      continue;
+    }
+    if (!/^https:\/\//.test(font.url)) problems.push(`${who}: its url is not https`);
+    if (font.inZip !== undefined && (typeof font.inZip !== "string" || !/\.zip$/.test(font.url))) problems.push(`${who}: inZip needs a .zip url`);
+    if (filesDir) {
+      const path = join(filesDir, font.file);
+      if (!existsSync(path)) problems.push(`${who}: not among the downloaded files`);
+      else if (gitBlobOfFile(path) !== font.gitBlob) problems.push(`${who}: downloaded file's git blob ${gitBlobOfFile(path)}, fonts.json says ${font.gitBlob}`);
+    }
+  }
+  for (const name of readdirSync(folder)) {
+    if (/\.(ttf|otf|woff2?)$/i.test(name)) problems.push(`${label}/${name} is committed; script fonts live on the release (D-99)`);
+  }
+  return problems;
+}
 
 // 1. Every listed file exists and its git blob equals the one the list records.
 export function checkListed(folder, list, label) {
@@ -61,19 +92,24 @@ export function checkLicence(folder, list, label) {
   return existsSync(join(folder, file)) ? [] : [`${label}/${file}, the licence fonts.json names, is missing`];
 }
 
-export function checkAll(dir) {
+export function checkAll(dir, filesDir = null) {
   const lists = findLists(dir);
   if (lists.length === 0) return [`no fonts.json in ${dir}`];
   return lists.flatMap((folder) => {
     const label = relative(dirname(dir), folder).replace(/\\/g, "/");
     const list = readList(folder);
-    return [...checkListed(folder, list, label), ...checkUnlisted(folder, list, label), ...checkLicence(folder, list, label)];
+    const files = isReleaseList(list) ? checkReleaseList(folder, list, label, filesDir) : [...checkListed(folder, list, label), ...checkUnlisted(folder, list, label)];
+    return [...files, ...checkLicence(folder, list, label)];
   });
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const dir = resolvePath(process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "fonts"));
-  const problems = checkAll(dir);
+  const args = process.argv.slice(2);
+  const at = args.indexOf("--files");
+  const filesDir = at >= 0 ? resolvePath(args[at + 1]) : null;
+  const rest = at >= 0 ? args.filter((_, i) => i !== at && i !== at + 1) : args;
+  const dir = resolvePath(rest[0] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "fonts"));
+  const problems = checkAll(dir, filesDir);
   for (const problem of problems) console.log(`font-check: ${problem}`);
   if (problems.length > 0) process.exit(1);
   console.log("font-check: ok");

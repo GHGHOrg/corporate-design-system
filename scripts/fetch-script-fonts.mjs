@@ -1,0 +1,88 @@
+// Fetches the script fonts the release lists name (decisions.md D-99; spec.md section 6) into one flat folder, so the
+// release workflow and a person get the same files. Each url is downloaded once (Node's built-in fetch); a file inside
+// a zip is taken out with scripts/zip.mjs; nothing else is written. The files are then checked by blob with
+// `node scripts/font-check.mjs --files <folder>`. Never run by the pull request checks.
+//
+// As a command: node scripts/fetch-script-fonts.mjs --out <folder> [--cache <folder>]... [fonts folder]
+// --cache: a folder (searched with its sub-folders) holding files already downloaded, found by the url's file name;
+// a url found there is not downloaded.
+
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { join, dirname, resolve as resolvePath } from "node:path";
+import { fileURLToPath } from "node:url";
+import { findLists, readList, isReleaseList } from "./font-check.mjs";
+import { readZip } from "./zip.mjs";
+
+// Every entry of every release list, each file once (Greek and Cyrillic share Fira's).
+export function wanted(fontsDir) {
+  const byFile = new Map();
+  for (const folder of findLists(fontsDir)) {
+    const list = readList(folder);
+    if (!isReleaseList(list)) continue;
+    for (const f of list.fonts) {
+      const seen = byFile.get(f.file);
+      if (seen && (seen.url !== f.url || seen.gitBlob !== f.gitBlob || seen.inZip !== f.inZip)) throw new Error(`${f.file} is listed twice with different sources`);
+      byFile.set(f.file, f);
+    }
+  }
+  return [...byFile.values()];
+}
+
+const fileNameOf = (url) => decodeURIComponent(new URL(url).pathname.split("/").pop());
+
+function findInCache(caches, name) {
+  for (const dir of caches) {
+    const stack = [dir];
+    while (stack.length) {
+      const d = stack.pop();
+      for (const n of readdirSync(d)) {
+        const p = join(d, n);
+        if (statSync(p).isDirectory()) stack.push(p);
+        else if (n === name) return p;
+      }
+    }
+  }
+  return null;
+}
+
+export async function fetchAll(fontsDir, outDir, { caches = [], get = fetch, log = () => {} } = {}) {
+  mkdirSync(outDir, { recursive: true });
+  const entries = wanted(fontsDir);
+  const byUrl = new Map();
+  for (const e of entries) byUrl.set(e.url, [...(byUrl.get(e.url) ?? []), e]);
+  for (const [url, group] of byUrl) {
+    if (!url.startsWith("https://")) throw new Error(`${url}: only https is fetched`);
+    const cached = findInCache(caches, fileNameOf(url));
+    let bytes;
+    if (cached) {
+      bytes = readFileSync(cached);
+      log(`cache ${fileNameOf(url)}`);
+    } else {
+      const res = await get(url, { redirect: "follow" });
+      if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+      bytes = Buffer.from(await res.arrayBuffer());
+      log(`fetched ${url} (${bytes.length} bytes)`);
+    }
+    const zip = group.some((e) => e.inZip) ? readZip(bytes) : null;
+    for (const e of group) writeFileSync(join(outDir, e.file), e.inZip ? zip.data(e.inZip) : bytes);
+  }
+  return entries.map((e) => e.file);
+}
+
+if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const take = (flag) => {
+    const out = [];
+    for (let i = args.indexOf(flag); i >= 0; i = args.indexOf(flag)) out.push(resolvePath(args.splice(i, 2)[1]));
+    return out;
+  };
+  const [outDir] = take("--out");
+  const caches = take("--cache");
+  if (!outDir) {
+    console.log("fetch-script-fonts: --out <folder> is required");
+    process.exit(1);
+  }
+  const fontsDir = resolvePath(args[0] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "fonts"));
+  const files = await fetchAll(fontsDir, outDir, { caches, log: (m) => console.log(`fetch-script-fonts: ${m}`) });
+  console.log(`fetch-script-fonts: ${files.length} files in ${outDir}${existsSync(outDir) ? "" : " (missing)"}`);
+}
