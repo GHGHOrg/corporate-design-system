@@ -24,8 +24,12 @@ test("the real token files pass every rule, with nothing on the known list", () 
   assert.deepEqual(readKnown(knownPath), []);
 });
 
-test("the real files form the core's two collections", () => {
-  assert.deepEqual(readCollections(tokensDir).map((c) => [c.label, Object.keys(c.modes)]), [["core colours", ["light", "dark"]], ["core base", ["base"]]]);
+test("the real files form the core's two collections and the Script collection's six modes (D-101)", () => {
+  assert.deepEqual(readCollections(tokensDir).map((c) => [c.label, Object.keys(c.modes)]), [
+    ["core colours", ["light", "dark"]],
+    ["core base", ["base"]],
+    ["scripts", ["cyrillic", "greek", "japanese", "latin", "simplified-chinese", "tamil"]],
+  ]);
 });
 
 test("rule 1 fails on capitals, underscores, digits joined to letters and empty segments", () => {
