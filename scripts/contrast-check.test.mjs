@@ -1,0 +1,124 @@
+// Tests of scripts/contrast-check.mjs (intent-cr-01; plan/open-items.md OI-1): the real token files pass every pair
+// in scripts/contrast-pairs.json, the measured values match decisions.md, D-80 and D-82, and each failure is shown
+// on made-up tokens.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { collect, readTokens } from "./token-check.mjs";
+import { luminance, ratio, blend, checkPairs, checkAll, readPairs } from "./contrast-check.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const tokensDir = join(here, "..", "tokens");
+const pairsPath = join(here, "contrast-pairs.json");
+
+const hex = (h, alpha) => {
+  const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  return { $value: { colorSpace: "srgb", components: c, hex: h, ...(alpha !== undefined ? { alpha } : {}) } };
+};
+const theme = (colors) => collect({ color: { $type: "color", ...colors } });
+const find = (results, theme, fg, bg, opacity) => results.find((r) => r.theme === theme && r.fg === fg && r.bg === bg && r.opacity === opacity);
+
+test("luminance, ratio and blend follow WCAG 2 and sRGB blending", () => {
+  assert.equal(ratio([0, 0, 0], [1, 1, 1]), 21);
+  assert.equal(ratio([1, 1, 1], [1, 1, 1]), 1);
+  assert.equal(luminance([1, 1, 1]), 1);
+  assert.equal(ratio([0x77 / 255, 0x77 / 255, 0x77 / 255], [1, 1, 1]).toFixed(2), "4.48");
+  assert.deepEqual(blend([0, 0, 0], [1, 1, 1], 0.25), [0.75, 0.75, 0.75]);
+});
+
+test("the real token files pass every pair", () => {
+  const { problems } = checkAll(tokensDir, pairsPath);
+  assert.deepEqual(problems, []);
+});
+
+test("the measured values match decisions.md's contrast check, D-57, D-80 and D-82", () => {
+  const { results } = checkAll(tokensDir, pairsPath);
+  const at = (...args) => find(results, ...args).ratio.toFixed(2);
+  assert.equal(at("light", "text", "card"), "13.92");
+  // decisions.md's record (2026-11-26) shows 14.57 and, for dark bar-selected on bar, 10.60; the exact values are
+  // 14.5647 and 10.6053, so the record differs by rounding only.
+  assert.equal(at("dark", "text", "page"), "14.56");
+  assert.equal(at("dark", "bar-selected", "bar"), "10.61");
+  assert.equal(at("light", "link", "card"), "4.55");
+  assert.equal(at("light", "slice-6", "card"), "4.74");
+  assert.equal(at("dark", "slice-cash", "card"), "7.85");
+  assert.equal(at("light", "text-secondary", "card", 0.89), "4.54");
+  assert.equal(at("dark", "text-secondary", "card", 0.89), "6.80");
+  assert.equal(at("light", "slice-6", "card", 0.75), "3.03");
+  assert.equal(at("light", "slice-2", "card", 0.75), "3.10");
+});
+
+test("0.89 and 0.75 are the lowest opacities that pass on today's tokens (D-80, D-82)", () => {
+  const { light, dark } = readTokens(tokensDir);
+  const pairs = (opacity, fg, min) => [{ fg, bg: "card", themes: ["light", "dark"], min, opacity, source: "test" }];
+  const slices = ["slice-cash", "slice-1", "slice-2", "slice-3", "slice-4", "slice-5", "slice-6"];
+  assert.deepEqual(checkPairs({ light, dark }, pairs(0.89, "text-secondary", 4.5)).problems, []);
+  assert.match(checkPairs({ light, dark }, pairs(0.88, "text-secondary", 4.5)).problems.join("\n"), /light text-secondary at 0\.88 on card: 4\.4\d:1, needs 4\.5:1/);
+  assert.deepEqual(checkPairs({ light, dark }, pairs(0.75, slices, 3)).problems, []);
+  assert.match(checkPairs({ light, dark }, pairs(0.74, slices, 3)).problems.join("\n"), /light slice-6 at 0\.74 on card: 2\.9\d:1, needs 3:1/);
+});
+
+test("a pair below its minimum fails, naming the ratio and the source", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#999999") }) };
+  const { problems } = checkPairs(themes, [{ fg: "text", bg: "card", themes: ["light"], min: 4.5, source: "rule 6" }]);
+  assert.deepEqual(problems, ["light text on card: 2.85:1, needs 4.5:1 (rule 6)"]);
+});
+
+test("a foreground's own alpha counts, times the pair's opacity", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), ink: hex("#000000", 0.5) }) };
+  const half = checkPairs(themes, [{ fg: "ink", bg: "card", themes: ["light"], min: 3, source: "test" }]);
+  const quarter = checkPairs(themes, [{ fg: "ink", bg: "card", themes: ["light"], min: 3, opacity: 0.5, source: "test" }]);
+  assert.ok(half.results[0].ratio > quarter.results[0].ratio);
+  assert.equal(quarter.results[0].ratio.toFixed(2), ratio(blend([0, 0, 0], [1, 1, 1], 0.25), [1, 1, 1]).toFixed(2));
+});
+
+test("an accepted exception is reported, not failed", () => {
+  const themes = { light: theme({ bar: hex("#0A1A36"), "bar-pill": hex("#1C4F6C") }) };
+  const { problems, known } = checkPairs(themes, [{ fg: "bar-pill", bg: "bar", themes: ["light"], min: 3, source: "test", exception: "D-10" }]);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(known, ["light bar-pill on bar: 1.96:1, below 3:1, accepted (D-10)"]);
+});
+
+test("a planned token is skipped until it exists, or measured as its stand-in; a missing token that is not planned fails", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), accent: hex("#376A9E") }) };
+  const run = (pair) => checkPairs(themes, [{ bg: "card", themes: ["light"], min: 3, source: "test", ...pair }]);
+  assert.deepEqual(run({ fg: "focus-inverse", planned: "OI-4" }).known, ["light focus-inverse on card: skipped, focus-inverse comes at OI-4"]);
+  const standIn = run({ fg: "link", planned: "OI-4", today: "accent" });
+  assert.deepEqual(standIn.problems, []);
+  assert.equal(standIn.results.length, 1);
+  assert.deepEqual(run({ fg: "ghost" }).problems, ["light ghost on card: token color.ghost does not exist"]);
+});
+
+test("every pair in the file names a source and a minimum of 3 or 4.5", () => {
+  for (const pair of readPairs(pairsPath)) {
+    assert.ok(typeof pair.source === "string" && pair.source !== "", JSON.stringify(pair));
+    assert.ok([3, 4.5].includes(pair.min), JSON.stringify(pair));
+  }
+});
+
+test("the command exits 1 and names the problem on broken tokens, 0 on the real ones", () => {
+  const script = join(here, "contrast-check.mjs");
+  const ok = spawnSync(process.execPath, [script, tokensDir, pairsPath], { encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /contrast-check: known: light bar-pill on bar: 1\.96:1/);
+  assert.match(ok.stdout, /contrast-check: ok \(\d+ pairs measured\)/);
+
+  const dir = mkdtempSync(join(tmpdir(), "contrast-check-"));
+  try {
+    const colours = (text) => ({ color: { $type: "color", card: hex("#FFFFFF"), text: hex(text) } });
+    writeFileSync(join(dir, "color.light.tokens.json"), JSON.stringify(colours("#999999")));
+    writeFileSync(join(dir, "color.dark.tokens.json"), JSON.stringify(colours("#000000")));
+    writeFileSync(join(dir, "base.tokens.json"), "{}");
+    writeFileSync(join(dir, "pairs.json"), JSON.stringify({ pairs: [{ fg: "text", bg: "card", themes: ["light", "dark"], min: 4.5, source: "rule 6" }] }));
+    const bad = spawnSync(process.execPath, [script, dir, join(dir, "pairs.json")], { encoding: "utf8" });
+    assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+    assert.match(bad.stdout, /contrast-check: light text on card: 2\.85:1, needs 4\.5:1 \(rule 6\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
