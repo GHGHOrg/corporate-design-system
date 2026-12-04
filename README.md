@@ -49,7 +49,7 @@ The system covers the 28 official languages of the EU, the United States, Canada
 | Tamil | Tamil (Singapore) | Noto Sans Tamil | [fonts/scripts/tamil](fonts/scripts/tamil/fonts.json) |
 
 - **Asap always comes first**, so Latin letters, digits and currency signs look the same in every language.
-- **Getting the fonts:** Asap's files are in [fonts/](fonts/). The other scripts' fonts are attached to each release on GitHub, not kept in the folders; each list names its files, and the release page of your version has them. They are large for Japanese and Chinese (about 9 MB a file).
+- **Getting the fonts:** Asap's files are in [fonts/](fonts/). The other scripts' fonts are attached to each release on GitHub, not kept in the folders; each list names its files, and the release page of your version has them. They are large for Japanese and Chinese (about 9 MB a file). The Tamil file appears on the release as `NotoSansTamil.wdth.wght.ttf`: GitHub turns the brackets and comma of its own name into dots.
 - **Each script has its own text settings** in [tokens/scripts/](tokens/scripts/): the font stacks and the line heights. Japanese and Chinese lines sit a little further apart, and Tamil further still, so their taller letters never touch ([spec 4.3](spec/spec.md#43-type)).
 - **On the web**, serve the fonts from your own site, never from a font service, and only the scripts a page uses. You may cut a font down to the characters a page needs: none of today's fonts forbids that.
 - **Japanese** sets short display text a little tighter and breaks lines by strict rules ([spec 4.3](spec/spec.md#43-type)).

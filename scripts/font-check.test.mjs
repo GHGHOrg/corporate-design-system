@@ -126,6 +126,14 @@ test("check 1b: a release list passes without its files, and fails on a committe
     assert.match(problems, /x A\.ttf: needs a file and a 40-digit gitBlob/);
     assert.match(problems, /x B\.ttf: its url is not https/);
     assert.match(problems, /x C\.otf: inZip needs a \.zip url/);
+    const names = checkReleaseList(join(dir, "downloaded"), { fonts: [
+      { file: "T[a,b].ttf", gitBlob: "0".repeat(40), url: "https://x/T.ttf" },
+      { file: "U[a].ttf", asset: "U[a].ttf", gitBlob: "0".repeat(40), url: "https://x/U.ttf" },
+      { file: "V[a].ttf", asset: "V.a.ttf", gitBlob: "0".repeat(40), url: "https://x/V.ttf" },
+    ] }, "y").join("\n");
+    assert.match(names, /y T\[a,b\]\.ttf: GitHub renames this file on a release; give it an asset name/);
+    assert.match(names, /y U\[a\]\.ttf: its asset name holds characters GitHub changes/);
+    assert.doesNotMatch(names, /y V\[a\]\.ttf/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

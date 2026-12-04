@@ -1,8 +1,11 @@
 # The script fonts on each release (decisions.md D-99; spec.md section 6; iteration 07, plan/open-items.md OI-6).
 # The fonts are never committed: at a v* tag CI downloads them from the pinned sources the lists in fonts/scripts/
 # name, checks every file by git blob, and attaches them to the tag's release (creating a draft release if the owner
-# has not made one yet). A pull request that changes this workflow, its scripts or the lists runs the same download
-# and check as a dry run, with read-only permissions and no upload. Node's built-in modules only, no packages.
+# has not made one yet) with scripts/attach-release.mjs, which then checks the release holds every listed font.
+# A pull request that changes this workflow, its scripts or the lists rehearses the same upload against a throwaway
+# draft release that is deleted at the end (the rehearsal job), so a tag never runs an upload path untried; a pull
+# request from a fork, which gets no write permission, runs the read-only dry run instead.
+# Node's built-in modules only, no packages; gh is the runner's own.
 name: Release fonts
 
 on:
@@ -12,6 +15,7 @@ on:
     paths:
       - ".github/workflows/release.yml"
       - "scripts/fetch-script-fonts.mjs"
+      - "scripts/attach-release.mjs"
       - "scripts/zip.mjs"
       - "scripts/font-check.mjs"
       - "scripts/blob.mjs"
@@ -21,30 +25,10 @@ permissions:
   contents: read
 
 jobs:
-  dry-run:
-    if: github.event_name == 'pull_request'
+  rehearsal:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-      - name: Fetch the script fonts
-        run: node scripts/fetch-script-fonts.mjs --out release-fonts
-      - name: Check them by git blob
-        run: node scripts/font-check.mjs --files release-fonts
-      - name: List what a tag would attach, and each name as gh would be given it
-        run: |
-          ls -l release-fonts
-          # gh release upload reads each argument as a glob pattern; [ ] * ? and \ are escaped so a name matches
-          # only itself (NotoSansTamil[wdth,wght].ttf failed unescaped at v1.1.0).
-          for f in release-fonts/*; do printf '%s\n' "$f" | sed 's/[][*?\\]/\\&/g'; done
-
-  attach:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-26.04
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
@@ -56,19 +40,47 @@ jobs:
         run: node scripts/fetch-script-fonts.mjs --out release-fonts
       - name: Check them by git blob
         run: node scripts/font-check.mjs --files release-fonts
-      - name: Attach them to the tag's release
+      - name: Rehearse the upload on a throwaway draft release, then delete it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: rehearsal-pr${{ github.event.pull_request.number }}-run${{ github.run_id }}-${{ github.run_attempt }}
+        run: node scripts/attach-release.mjs --rehearsal --tag "$TAG" --files release-fonts
+
+  dry-run:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Fetch the script fonts
+        run: node scripts/fetch-script-fonts.mjs --out release-fonts
+      - name: Check them by git blob
+        run: node scripts/font-check.mjs --files release-fonts
+      - name: Stage them under their release names
+        run: node scripts/attach-release.mjs --stage-only --files release-fonts
+
+  attach:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Fetch the script fonts
+        run: node scripts/fetch-script-fonts.mjs --out release-fonts
+      - name: Check them by git blob
+        run: node scripts/font-check.mjs --files release-fonts
+      - name: Attach them to the tag's release and check it holds every listed font
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: |
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
-            gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "Draft made by the Release fonts workflow; the owner writes the notes and publishes it."
-          fi
-          # gh release upload reads each argument as a glob pattern: escape [ ] * ? and \ so a name matches only
-          # itself (NotoSansTamil[wdth,wght].ttf failed unescaped at v1.1.0).
-          for f in release-fonts/*; do
-            gh release upload "$TAG" "$(printf '%s' "$f" | sed 's/[][*?\\]/\\&/g')" --clobber
-          done
-          gh release view "$TAG" --json assets --jq '.assets[].name' | tee release-assets.txt
-      - name: Check the release holds every listed font
-        run: node scripts/fetch-script-fonts.mjs --check-assets release-assets.txt
+        run: node scripts/attach-release.mjs --tag "$TAG" --files release-fonts

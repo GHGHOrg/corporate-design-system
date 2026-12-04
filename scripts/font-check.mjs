@@ -45,6 +45,11 @@ export function checkReleaseList(folder, list, label, filesDir = null) {
     }
     if (!/^https:\/\//.test(font.url)) problems.push(`${who}: its url is not https`);
     if (font.inZip !== undefined && (typeof font.inZip !== "string" || !/\.zip$/.test(font.url))) problems.push(`${who}: inZip needs a .zip url`);
+    // GitHub keeps only letters, digits, . - and _ in an asset's name (it turned [ , ] into dots at v1.1.1), so a
+    // file named otherwise names its asset, and the asset name holds only those characters.
+    const safe = /^[A-Za-z0-9._-]+$/;
+    if (!safe.test(font.file) && font.asset === undefined) problems.push(`${who}: GitHub renames this file on a release; give it an asset name`);
+    if (font.asset !== undefined && (typeof font.asset !== "string" || !safe.test(font.asset))) problems.push(`${who}: its asset name holds characters GitHub changes`);
     if (filesDir) {
       const path = join(filesDir, font.file);
       if (!existsSync(path)) problems.push(`${who}: not among the downloaded files`);
