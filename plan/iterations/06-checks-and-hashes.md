@@ -1,0 +1,71 @@
+# plan/iterations/06-checks-and-hashes.md
+
+Stage: Build. Status: In progress: step 2 (approved by the owner 2026-12-04). Agent: Claude Code (CLAUDE.md section 6).
+Source: intent/intent-cr-01-checks-and-hashes.md (accepted 2026-12-04); plan/open-items.md OI-1; spec.md v2 as on main at a32a642, with D-98's two lines; decisions.md D-01 to D-98; CLAUDE.md as on main at a32a642. Branch iter-06-checks-and-hashes from a32a642.
+
+## 1. Outcome
+OI-1 done: CI checks the fonts, the icons, contrast and token names, each with tests that the real files pass and a made-up broken file fails with its message; `icons/hashes.json` and the core's meanings file exist; two findings recorded for OI-4 and D-83. No token, icon or font file changes; no release (intent section 2).
+
+## 2. Refs
+- intent/intent-cr-01-checks-and-hashes.md: sections 2, 5 and 7 (answers 1 to 5).
+- spec.md: section 3 rule 6; 4.1 (ready for Figma, points 1, 3, 5); 5 (hashes); 5.1 (records, checks); 6; section 9 points 6 and 8.
+- decisions.md: D-55, D-57, D-63, D-80, D-82, D-83, D-84, D-85, D-89, D-90, D-95, D-98; the contrast check for D-07 and D-08.
+- CLAUDE.md sections 5, 7 and 8 (the checks' pattern; blobs; line endings).
+
+## 3. Out of scope
+- Any change to a token, icon or font file, to icons.json or fonts.json (intent section 6).
+- Fixing what the checks or findings find: that goes to OI-4, on the known lists.
+- The icons' system names and the core list's new fields in icons.json (OI-9); the outputs (OI-5).
+
+## 4. Design decisions
+- D-98 (2026-12-04, the owner's A and A): the `leaving` status for the six first-app icons; the contrast pairs in scripts/contrast-pairs.json. spec.md section 3 rule 6 and 5.1, Records.
+- Answers recorded in the intent, not design decisions: one iteration (question 1); the Android look done once in ATS (question 4); the name check's known list (question 5).
+
+## 5. Files
+- scripts/blob.mjs: `gitBlob(bytes)`, git's blob hash in Node (SHA-1 of `blob <size>\0` + content); text files hashed with CRLF turned to LF, as git stores them (.gitattributes: `* text=auto`, `*.ttf binary`).
+- scripts/font-check.mjs and font-check.test.mjs: every file fonts.json lists exists and matches its `gitBlob`; no .ttf in fonts/ is unlisted; OFL-asap.txt is present.
+- icons/hashes.json (D-84): every file under icons/ (24 SVGs, LICENSE-lucide) with its git blob.
+- icons/meanings.json (D-90, D-95, D-98): one entry per icon in icons.json: `file`, `meaning`, `use` (system wording, no app's), `mirror`, `source` and `release`, and `leaving` for the six.
+- scripts/icon-check.mjs and icon-check.test.mjs: the hashes; the meanings file against icons.json (the same icons); D-95's rules over the core and every `icons/<pack>/` (none today; shown with made-up packs in the tests).
+- scripts/contrast-pairs.json and scripts/contrast-check.mjs, contrast-check.test.mjs: WCAG 2 relative luminance; a pair's foreground composited at its opacity over its background; colours read from the token files by name.
+- scripts/name-check.mjs, name-check.test.mjs and its known list (in the check's data file): D-55 rules 1, 3 and 5.
+- .github/workflows/check.yml: the step "Token checks" renamed "Checks"; it already runs every `scripts/*.test.mjs`.
+- CLAUDE.md section 8: the new checks listed, as section 8 describes token-check today (the owner's yes asked at that step).
+- This file (findings in section 12).
+
+## 6. Order of work
+Each step: git status first, the checks and the report after, then a stop; one commit per step with the owner's yes.
+1. The intent, D-98, spec.md's two lines and this file.
+2. scripts/blob.mjs and the font check.
+3. `icons/hashes.json` and the hash part of the icon check.
+4. `icons/meanings.json` and D-95's rules in the icon check (questions 1 and 2 of section 10 asked here).
+5. The contrast check and scripts/contrast-pairs.json: decisions.md's 54 pairs by token name, `link` on `page`, `card` and `float`, both focus rings (planned tokens: their pairs listed, skipped until OI-4 adds the tokens, and reported as skipped), the chart message at 0.89 and the chart context at 0.75 for `data-1` to `data-7` (`slice-*` today).
+6. The name check and its known list.
+7. The workflow step's name and CLAUDE.md section 8.
+8. Finding: the Component Catalog read against spec.md v2; the differences listed in section 12, as input to OI-4.
+9. Finding: the Android look in ATS (the owner's yes before reading or working outside this repository); the result in section 12.
+10. Review against the intent and spec.md; findings by severity; the pull request drafted.
+
+## 7. Stubs
+None. Pairs for tokens that do not exist yet (`focus-inverse`) are listed and reported as skipped, not stubbed.
+
+## 8. Risks
+1. **Line endings change a text file's hash.** The working copy is CRLF, git stores LF. Mitigation: hash text as LF, as `git hash-object` does here; each hash in hashes.json compared once with `git hash-object` at step 3.
+2. **Figma's name normalisation is not documented** (D-55, rule 3). Mitigation: the check normalises by lowercasing and treating `.`, `/`, `-`, `_` and spaces as one separator; stricter than Figma, if anything.
+3. **Contrast with alpha.** `press`, `scrim` and the chart opacities blend over a surface. Mitigation: alpha compositing in sRGB before luminance, as browsers draw; the 0.89 and 0.75 values recomputed and compared with D-80 and D-82.
+4. **decisions.md's table names hex values, not tokens.** Mitigation: each pair mapped to its tokens by value at step 5, and any pair that maps to no token listed in the report.
+5. **The checks slow down.** Mitigation: Node only, no network; the run time shown at each step (today about 0.2 s).
+
+## 9. Proof
+- `node --test "scripts/*.test.mjs"` green, with a test per check that the real files pass and a made-up broken file fails with its message.
+- Each blob in hashes.json and fonts.json equal to `git hash-object` of its file.
+- 0.89 and 0.75 reproduced by the contrast check.
+- CI green on the pull request; `git diff --check` clean; line endings kept.
+
+## 10. Decisions needed from you
+0. This file.
+1. At step 4: which D-95 fields the 24 core icons must have now (all, or `file`, `meaning`, `use`, `mirror`, `source`, `release` now and the rest at OI-9).
+2. At step 4: the market review (D-92) of the 24 core icons, never run: run it now, or record it as not yet run for each and report it as known.
+
+## 11. Status and notes
+- 2026-12-04: branch iter-06-checks-and-hashes created from a32a642 (the owner's yes). Intent accepted after questions 1 to 5; D-98 and spec.md's two lines written (the owner's yes); spec.md's header names D-01 to D-98 (the owner's yes). This plan approved (the owner's "yes to all").
