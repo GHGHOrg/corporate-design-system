@@ -1,6 +1,6 @@
 # plan/iterations/05-spec-v2.md
 
-Stage: Design. Status: In progress: step 12 (steps 1 to 11 committed). Agent: Claude Code (CLAUDE.md section 6).
+Stage: Design. Status: Done 2026-12-04: pull request #6 merged into main as caf15b1 (merge commit caf15b121f09a1e098181cc145e767f20c9b8ca4), approved by msfsgh. No tag (spec.md C7). Agent: Claude Code (CLAUDE.md section 6).
 Source: intent/intent.md as accepted (79f49b2; SHA-256 8830B3AE…4847ABD6D); spec/spec.md v1; plan/open-items.md (002a5c1); decisions.md D-01 to D-48; CLAUDE.md as on main at 002a5c1. Branch iter-05-spec-v2 from 002a5c1.
 
 ## 1. Outcome
@@ -121,7 +121,8 @@ None.
 - Steps 9 and 10 committed 2026-12-04 from their held trees, in order, signed, the owner's "commit steps 9 and 10 first": 9df5348 (step 9), fbc55f4 (step 10); checks 9 of 9. Not pushed by Claude Code.
 - Steps 7 and 8 committed 2026-12-04 from their held trees, in order, signed, the owner's "do some commit now": 27c5cb4 (step 7), 3f4d38a (step 8); checks 9 of 9. Not pushed by Claude Code.
 - Step 11 committed 2026-12-04, signed, the owner's "commit": d184ca5; checks 9 of 9. Not pushed by Claude Code.
-- Step 12 started 2026-12-04: the review in section 12.
+- Step 12 committed 2026-12-04, signed, the owner's "commit": 3643c60 (the review in section 12, findings 1 to 4 fixed); checks 9 of 9.
+- 2026-12-04: branch pushed once by Claude Code at the owner's "push once" (an exception to CLAUDE.md section 5, for this push only); pull request #6 created by Claude Code with msfsgh as reviewer. CI on #6: checks, Analyze (actions), Analyze (javascript-typescript) and CodeQL all pass. Approved by msfsgh; merged by the owner at 09:18 UTC as caf15b1. No tag: spec and decisions only, riding with the next tag (spec.md C7).
 - The owner asked (2026-12-03) to go on through the steps until a commit is needed, with separate commit details for each step: each green step's content is held as a tree (`git write-tree`) with its message in the scratchpad, and committed in order, one signed commit per step, with the owner's yes. Design questions still stop the work until answered.
 
 ## 12. Review against intent.md
