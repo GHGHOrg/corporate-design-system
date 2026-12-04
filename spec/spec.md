@@ -29,7 +29,7 @@
 
 # spec.md (v2, draft)
 
-Source: intent/intent.md as accepted (79f49b2); decisions.md D-01 to D-98; v1.0.0's tokens/, icons/icons.json and fonts/fonts.json. v1 was written 2026-12-02 without an intent file, by the owner's decision, and approved 2026-12-03; v2 aligns it with intent.md in iteration 05 (plan/iterations/05-spec-v2.md), one Design question at a time.
+Source: intent/intent.md as accepted (79f49b2); decisions.md D-01 to D-101; v1.0.0's tokens/, icons/icons.json and fonts/fonts.json. v1 was written 2026-12-02 without an intent file, by the owner's decision, and approved 2026-12-03; v2 aligns it with intent.md in iteration 05 (plan/iterations/05-spec-v2.md), one Design question at a time.
 Design answers of 2026-12-02, kept: (1) the spec names tokens and their rules, the values stay in the token files; (2) only the system's rules, no app's own choices; (3) README.md becomes a short overview that points here.
 Parts not yet in the files are marked "planned", most with their plan/open-items.md step. Nothing in this file has been checked against an app. Items marked **[UNVERIFIED]** rest on the records or on memory, not on checks done for this version. The Component Catalog drawing (catalog/) was not read for this version.
 
@@ -53,13 +53,13 @@ An app's own choices (which variant it uses, its wording, its screens, its extra
 | C6 | Low | **The Figma set does not exist** (D-04, D-21, D-23). | Its groundwork is in scope (D-55: names, collections, modes; Figma notes in 4.3, 4.6, 5.1, 7.9); the set itself waits for the change request that brings Figma in (8). | Approved |
 | C7 | Low | **Release.** spec.md and decisions.md change; no token, icon or font does. | PATCH-level by the tag rules (CLAUDE.md section 4), with no tag of its own: it rides with the next tag. Apps see nothing until the planned steps ship. | Approved |
 | C8 | Medium | **The spec runs ahead of the files.** Most of v2 (packs, brands, scripts, motion, charts, the icon framework, outputs) is planned, not built. | Each such part says "planned"; plan/open-items.md is restated against v2 at iteration 05's step 11, so every planned part has its Build step and compatibility check. | Open |
-| C9 | Medium | **Licences not yet checked for some sources**: Glow Sans and Fira's reserved font names (D-67); Carbon's and eBay's motion values (D-73); Material Symbols (Apache 2.0) and Fluent (D-88). | Each is checked before its Build step (9). | Open |
+| C9 | Medium | **Licences not yet checked for some sources**: the licence inside Glow Sans's release files (D-67, D-100); Carbon's and eBay's motion values (D-73); Material Symbols (Apache 2.0) and Fluent (D-88). | Each is checked before its Build step (9). | Open |
 | C10 | Low | **Facts from memory or forums**, marked **[UNVERIFIED]** where they stand (for example the private-sector accessibility law in some markets). | Each is confirmed when its part is built, or by a look-up asked first. | Open |
 
 ## 3. System rules
 1. **The system owns every color.** No wallpaper or dynamic color; both themes define the whole palette, so every contrast pair can be checked (D-06).
 2. **Two themes, the same tokens.** Light and dark hold the same tokens of the same types (D-04); scripts/token-check.mjs checks it.
-3. **Never a system font.** The system bundles Asap and Asap Condensed (D-11, D-12; section 6). Every script the system covers is drawn in a font the system holds: Asap leads, and each other script's font is chosen to sit beside it (D-51; planned, plan/open-items.md OI-6). One exception: a single character none of the system's fonts holds may come from the platform's fallback font, and only the characters listed here: U+202F, the narrow no-break space (D-50). A web app serves the fonts from its own site, never from a third-party font service (D-51).
+3. **Never a system font.** The system bundles Asap and Asap Condensed (D-11, D-12; section 6). Every script the system covers is drawn in a font the system holds: Asap leads, and each other script's font is chosen to sit beside it (D-51; planned, plan/open-items.md OI-6). One exception: a single character none of the system's fonts holds may come from the platform's fallback font, and only the characters listed here: U+202F, the narrow no-break space (D-50). A web app serves the fonts from its own site, never from a third-party font service (D-51). A font whose licence reserves its name (today Fira) is served whole, unchanged or as WOFF with its data untouched; other fonts may be cut down to the characters a page uses (D-100).
 4. **Color never carries meaning alone.** A sign, a word or a symbol always goes with it (C3).
 5. **Green and red mean gain and loss only**, always with the sign. Zero is never colored. A slice is never `gain` or `loss` colored. Errors are bronze (`error`), never red (D-16); a done heading is never green (D-35).
 6. **Contrast.** Text at least 4.5:1; large text, control outlines and graphics at least 3:1; in both themes (C3). One accepted exception: the light bar's selected pill (D-10, 7.7). The checked pairs are listed in scripts/contrast-pairs.json and tested by CI on every change (D-98; scripts/contrast-check.mjs); decisions.md's "Contrast check for D-07 and D-08" holds their first measurement.
@@ -106,7 +106,7 @@ Asap covers every letter of the Latin-script languages (D-50), but not U+202F, t
 - References are `{group.token}`; every reference resolves to a token of the same type. The checks: `node --test "scripts/*.test.mjs"`.
 - **Industry packs** (D-52; planned, plan/open-items.md OI-4): one folder per pack under tokens/, holding the same three files as the core (tokens/finance/color.light.tokens.json, color.dark.tokens.json, base.tokens.json). The core's three files keep their paths. A pack's tokens sit under a top group named after it (`finance.color.gain`, `finance.donut.size`), so no name clashes. A pack may refer to core tokens; the core never refers to a pack. The checks run on each pack together with the core. An app takes the core and only its own packs. A pack names its motion set (4.6, D-74). A pack may bring its own sequential or diverging colour scales; the core holds none (7.9, D-81). A pack's icons sit in `icons/<pack>/` (5.1, D-85). Image frames belong to the packs that need them (intent.md section 4, Reach).
 - **Brands: two tiers** (D-53; planned, plan/open-items.md OI-4). Each theme file holds a `palette` group with the brand's raw colors under neutral names (`primary-1` to `primary-10`, `action`, tints, `error`, data colors), and every color role in 4.2 is a reference to a palette color in the same file. One brand today; a second brand brings only its own palette files, under tokens/brands/<brand>/, and the roles stay as they are. A role is never renamed for a brand.
-- **Script groups** (D-68; planned, plan/open-items.md OI-6). tokens/scripts/ holds one file per script group (english-like, dense, tall), each with the same `type` token names as base.tokens.json; english-like equals base's values. base.tokens.json is unchanged. See 4.3.
+- **Scripts** (D-68, D-101; planned, plan/open-items.md OI-6). tokens/scripts/ holds one file per script (latin, greek, cyrillic, japanese, simplified-chinese, tamil), each with the same `type` token names as base.tokens.json; latin equals base's values. base.tokens.json is unchanged. See 4.3.
 - **Motion** (D-72, D-73; planned, plan/open-items.md OI-7). tokens/motion/ holds seven motion sets, one file each, with the same durations and easing curves. See 4.6.
 - **Deprecation** (D-54; intent.md section 4, Removals). A token, or a whole group, to be renamed or removed stays for at least one MINOR release with DTCG's `$deprecated` property, as a text naming its replacement and the release that removes it: `"$deprecated": "Use {color.action}. Removed in v2.0.0."`. It keeps its own literal value in its own file, never a reference into a pack; the checks require the replacement to exist with an equal value. Only a MAJOR release removes it. Each tag's release notes list what is deprecated. In Figma, the old variable's description reads "Deprecated: use …" and it is hidden from publishing.
 - **Ready for Figma** (D-55; intent.md section 4, Design tool). (1) Each name segment is lowercase words or digits joined by hyphens, digits always their own segment (`primary-10`, never `primary10`). (2) Groups are separated by dots, which Figma's import turns into "/" folders. (3) Names are unique once normalised, since Figma drops the second of two equal names. (4) Each layer's file pair is one Figma collection with its files as modes: Palette (Light, Dark; one mode per brand later), Core roles (Light, Dark), each pack (Light, Dark); base files have one mode. (5) Every mode holds the same names and types. (6) Composite tokens (`type.*`, `shadow.card`) become text and effect styles. (7) Units: px for sizes, s for durations, sRGB for colors. The checks enforce 1, 3 and 5 (scripts/name-check.mjs).
@@ -144,8 +144,8 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
 
 **Script groups** (D-68; planned, plan/open-items.md OI-6). Line heights follow Material 3's three script groups: **English-like** (Latin, Greek, Cyrillic), **dense** (Japanese, Simplified Chinese) and **tall** (Tamil).
 - English-like keeps today's type tokens. Dense and tall give each text style its own line height, a fixed px value like every size here (D-59), never a ratio: Figma variables hold numbers only.
-- One file per group in tokens/scripts/ (english-like, dense, tall), each holding every `type` token with its family (the script's fonts, section 6, D-67) and line height. The english-like file equals base.tokens.json's values, and a check proves it. base.tokens.json is unchanged, so an app that reads only the three core files sees nothing: a MINOR release.
-- In Figma, the three files are the three modes of one Script collection, bound to the text styles (4.1, ready for Figma: the same names and types in every mode).
+- One file per script in tokens/scripts/ (latin, greek, cyrillic, japanese, simplified-chinese, tamil), each holding every `type` token with its script's font stacks (Asap first, then the script's font; section 6, D-67) and its group's line heights (D-101). The latin file equals base.tokens.json's values, scripts in one group share their line heights, and checks prove both. base.tokens.json is unchanged, so an app that reads only the three core files sees nothing: a MINOR release.
+- In Figma, the six files are the six modes of one Script collection, bound to the text styles (4.1, ready for Figma: the same names and types in every mode).
 - A control grows with taller lines, as it does with longer text (rule 15, D-65).
 - The values (D-69), px like every size, rounded to even: dense about 1.5 times the size, tall about 1.7 times. Each `type` token takes the line height of its size.
 
@@ -164,7 +164,7 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
 - On: `type.screen-title`, `type.big-figure`, `type.big-figure-fallback`, `type.section-heading`, `type.button`, `type.label`, `type.column-head`, `type.tab`, and chips.
 - Off: `type.body`, `type.small`, `type.note`, `type.message`, `type.day-head`, `type.one-day`.
 - Chinese and the other scripts: never.
-- A rule, not a token: DTCG's type tokens have no field for font features. On the web `font-feature-settings: "palt"`; on Android `TextStyle.fontFeatureSettings` in Compose. Glow Sans J has `palt`. Whether Figma's text styles hold it, and the Android string's format, are checked before OI-6 is built.
+- A rule, not a token: DTCG's type tokens have no field for font features. On the web `font-feature-settings: "palt"`; on Android `TextStyle.fontFeatureSettings` in Compose. Glow Sans J has `palt`. The Android string is in CSS `font-feature-settings` form (`"palt"`; **[UNVERIFIED]**, confirmed on a device by the first app that sets Japanese); whether Figma's text styles keep it is open (section 9, point 10).
 
 **Line breaking** (D-71; planned, plan/open-items.md OI-6).
 - Japanese and Chinese break by strict rules: no small kana, closing bracket or full stop at a line's start, no opening bracket at its end. On the web `line-break: strict`; on Android 13 (API 33) and later the strict line-break style; before that, the platform's default.
@@ -268,19 +268,19 @@ The check (scripts/icon-check.mjs) and the core's records (icons/meanings.json) 
 - **Asap** (normal width, variable in width and weight, with its italic) and **Asap Condensed** (400, 500 and 700, each with its italic), from Google Fonts at the commit fonts.json names (D-12).
 - Each file is copied byte for byte; fonts.json records its git blob, and `git hash-object` must match it.
 - Licence: SIL Open Font License 1.1, OFL-asap.txt, which ships with each app.
-- **Script fonts** (D-67; planned, plan/open-items.md OI-6), one per script Asap does not hold, each with a condensed width for the places Asap Condensed is used:
+- **Script fonts** (D-67, D-99; planned, plan/open-items.md OI-6), one per script Asap does not hold, each with a condensed width for the places Asap Condensed is used:
 
   | Script | Text | Condensed |
   |---|---|---|
   | Greek, Cyrillic | Fira Sans | Fira Sans Condensed |
   | Japanese | Glow Sans J, Normal (v0.93) | Glow Sans J Condensed |
   | Simplified Chinese | Glow Sans SC, Normal (v0.93) | Glow Sans SC Condensed |
-  | Tamil | Noto Sans Tamil | Noto Sans Tamil Condensed |
+  | Tamil | Noto Sans Tamil | Noto Sans Tamil, its width axis (one variable file) |
 
   - Every font stack starts with Asap (or Asap Condensed), then the script's font: Latin letters, digits and currency signs are Asap in every language.
   - Weights 400, 500 and 700 (Glow Sans: the files Regular, Book and Bold; its Medium is 600). Italic only where the font has one; a script without italics stays upright.
-  - Files in fonts/scripts/, one folder per script, with their own list (file and git blob, as fonts.json) and licence. fonts.json keeps its 8 entries, so an app's font check is unchanged: a MINOR release. An app carries only its languages' scripts (D-51).
-  - Open concerns: Glow Sans's last release is from 2021, it is not on Google Fonts, and each weight is a static file of about 9 MB; the reserved font names in Fira's and Glow Sans's licences, and what they mean for a web app's cut-down files, are checked before OI-6 is built.
+  - Lists in fonts/scripts/, one folder per script (greek, cyrillic, japanese, simplified-chinese, tamil), each with its fonts.json (file, git blob, pinned source) and licence; Greek and Cyrillic both list Fira. The files are attached to each release, downloaded by CI from the pinned source and checked against the lists, never committed (D-99). fonts.json keeps its 8 entries, so an app's font check is unchanged: a MINOR release. An app carries only its languages' scripts (D-51).
+  - Open concerns: Glow Sans's last release is v0.93 (2021), its repository has been archived since 2023, it is not on Google Fonts, and each weight is a static file of about 9 MB (D-99 keeps them out of the repository). Reserved names: Fira reserves "Fira" (D-100); Glow Sans and Noto reserve none, as far as known, and the licence inside Glow Sans's release files is read before Build.
 
 ## 7. Components
 
@@ -400,8 +400,8 @@ Points still open, and what must be checked before each part is built.
 
 **Before Build, from v2**
 8. **Charts** (7.9): the colour-blindness simulation of `data-1` to `data-7` and their highlights (D-76); whether WCAG 1.4.11 would allow paler context marks when the values are also in the table (**[UNVERIFIED]**; 0.75 is kept until then); the `chart.*` and `opacity.chart-*` names; 0.89 and 0.75 hold only for today's `card`, `text-secondary` and data colors, so the contrast check (scripts/contrast-check.mjs) covers them.
-9. **Fonts** (section 6, C9): Glow Sans's age, size and reserved names; Fira's reserved names for web subsets.
-10. **Type settings** (4.3): whether Figma's text styles hold OpenType features (`palt`); the `palt` string's format on Android; Compose's line-break mapping; CLREQ's rule lists (D-70, D-71).
+9. **Fonts** (section 6, C9): placement and reserved names settled by D-99 and D-100; left for Build: the licence inside Glow Sans's release files, Noto Sans Tamil's width range.
+10. **Type settings** (4.3; D-70, D-71): looked up 2026-12-05. Android's strict line-break style (API 33) and phrase word style exist and combine (confirmed); Compose's names for them and the `palt` string's form are **[UNVERIFIED]**, confirmed on a device by the first app that sets Japanese or Chinese. Whether Figma's text styles keep `palt` is **[UNVERIFIED]**; Figma's plugin API reads OpenType features but cannot write them (forum, 2026), so the Figma set's script (D-23) may not set it: tested when Figma arrives (OI-8). CLREQ's rule lists are left to the platforms' strict rules.
 11. **Motion** (4.6, C9): the licences of Carbon's and eBay's values; `fluid` on a real device; DTCG's ms standard against Figma's import in s (D-72, D-73).
 12. **Icons** (5.1, C9): the licence notices for Material Symbols and Fluent; Material's matching weight; the system names and the core list's new fields at OI-9 (D-88, D-91, D-94).
 13. **Outputs** (4.7): the first outputs and their tests, built in plan/open-items.md OI-5 (D-96).
