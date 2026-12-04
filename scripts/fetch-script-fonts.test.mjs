@@ -120,18 +120,29 @@ test("fetchAll uses a cache folder instead of downloading, and stops on a failed
     writeFileSync(join(cache, "Plain.ttf"), font(7));
     await fetchAll(fonts, join(dir, "out"), { get, caches: [join(dir, "cache")] });
     assert.deepEqual(asked, []);
-    const missing = async () => new Response("", { status: 404 });
-    await assert.rejects(fetchAll(fonts, join(dir, "out2"), { get: missing }), /HTTP 404/);
+    let tries = 0;
+    const missing = async () => {
+      tries++;
+      return new Response("", { status: 404 });
+    };
+    await assert.rejects(fetchAll(fonts, join(dir, "out2"), { get: missing, wait: async () => {} }), /HTTP 404/);
+    assert.equal(tries, 3, "a failing url is tried three times");
+    let flaky = 0;
+    const once = async (url) => (url.endsWith("Plain.ttf") && flaky++ === 0 ? new Response("", { status: 502 }) : get(url));
+    await fetchAll(fonts, join(dir, "out3"), { get: once, wait: async () => {} });
+    assert.deepEqual(readdirSync(join(dir, "out3")).sort(), ["J-Bold.otf", "J-Regular.otf", "Plain.ttf"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("missingAssets names each listed font a release lacks, by exact name, brackets included", () => {
+test("missingAssets names each listed font a release lacks, by its asset name where GitHub renames it", () => {
   const fontsDir = join(import.meta.dirname, "..", "fonts");
-  const all = wanted(fontsDir).map((f) => f.file);
-  assert.deepEqual(missingAssets(fontsDir, all), []);
-  assert.deepEqual(missingAssets(fontsDir, [...all.filter((n) => !n.startsWith("NotoSansTamil")), "NotoSansTamil.wdth.wght.ttf"]), ["NotoSansTamil[wdth,wght].ttf"]);
+  // The asset names v1.1.1's release held (gh release view v1.1.1): GitHub turned [ , ] into dots.
+  const v111 = wanted(fontsDir).map((f) => f.file.replace(/[[\],]/g, ".").replace(/\.\.+/g, "."));
+  assert.ok(v111.includes("NotoSansTamil.wdth.wght.ttf"));
+  assert.deepEqual(missingAssets(fontsDir, v111), []);
+  assert.deepEqual(missingAssets(fontsDir, v111.filter((n) => !n.startsWith("NotoSansTamil"))), ["NotoSansTamil.wdth.wght.ttf"]);
   assert.equal(missingAssets(fontsDir, ["", "  "]).length, 25);
 });
 

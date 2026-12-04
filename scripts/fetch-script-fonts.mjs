@@ -47,7 +47,7 @@ function findInCache(caches, name) {
   return null;
 }
 
-export async function fetchAll(fontsDir, outDir, { caches = [], get = fetch, log = () => {} } = {}) {
+export async function fetchAll(fontsDir, outDir, { caches = [], get = fetch, log = () => {}, tries = 3, wait = (n) => new Promise((r) => setTimeout(r, 5000 * n)) } = {}) {
   mkdirSync(outDir, { recursive: true });
   const entries = wanted(fontsDir);
   const byUrl = new Map();
@@ -60,9 +60,19 @@ export async function fetchAll(fontsDir, outDir, { caches = [], get = fetch, log
       bytes = readFileSync(cached);
       log(`cache ${fileNameOf(url)}`);
     } else {
-      const res = await get(url, { redirect: "follow" });
-      if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-      bytes = Buffer.from(await res.arrayBuffer());
+      // Up to 3 tries per url, so one network hiccup does not fail a release.
+      for (let n = 1; ; n++) {
+        try {
+          const res = await get(url, { redirect: "follow", signal: AbortSignal.timeout(180_000) });
+          if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+          bytes = Buffer.from(await res.arrayBuffer());
+          break;
+        } catch (e) {
+          if (n >= tries) throw e;
+          log(`${url}: try ${n} failed (${e.message}); trying again`);
+          await wait(n);
+        }
+      }
       log(`fetched ${url} (${bytes.length} bytes)`);
     }
     const zip = group.some((e) => e.inZip) ? readZip(bytes) : null;
@@ -71,10 +81,11 @@ export async function fetchAll(fontsDir, outDir, { caches = [], get = fetch, log
   return entries.map((e) => e.file);
 }
 
-// The listed fonts a release lacks, given its asset names (the release workflow's last step).
+// The listed fonts a release lacks, given its asset names (the release workflow's last step): each font under its
+// asset name where it has one (GitHub's name for it on the release), else its file name.
 export function missingAssets(fontsDir, assetNames) {
   const have = new Set(assetNames.map((n) => n.trim()).filter(Boolean));
-  return wanted(fontsDir).map((f) => f.file).filter((file) => !have.has(file));
+  return wanted(fontsDir).map((f) => f.asset ?? f.file).filter((name) => !have.has(name));
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
