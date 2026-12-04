@@ -9,6 +9,7 @@
   - [4.3 Type](#43-type)
   - [4.4 Shape, spacing and sizes](#44-shape-spacing-and-sizes)
   - [4.5 Elevation and states](#45-elevation-and-states)
+  - [4.6 Motion](#46-motion)
 - [5. Icons](#5-icons)
 - [6. Fonts](#6-fonts)
 - [7. Components](#7-components)
@@ -20,6 +21,7 @@
   - [7.6 Layers](#76-layers)
   - [7.7 Navigation](#77-navigation)
   - [7.8 Data display](#78-data-display)
+  - [7.9 Charts](#79-charts)
 - [8. Out of scope](#8-out-of-scope)
 - [9. Open design points](#9-open-design-points)
 
@@ -92,9 +94,10 @@ Asap covers every letter of the Latin-script languages (D-50), but not U+202F, t
 - tokens/color.light.tokens.json and tokens/color.dark.tokens.json: colors and the card shadow, one file per theme. tokens/base.tokens.json: spacing, radius, sizes, opacity and type, the same in both themes (D-21).
 - W3C design tokens, DTCG 2025.10. A color is an object (`colorSpace` "srgb", `components` 0 to 1, a 6-digit `hex` fallback, optional `alpha`); never a plain hex string. Sizes are px, which an app reads one to one: on Android as dp, and sp for type; on the web as CSS px, and for type (font sizes and line heights) as rem, 16 to 1rem (D-59). Line heights never reach an app as fixed px (D-69). So text follows the reader's font setting on both, and layouts let it wrap and scroll (rule 8).
 - References are `{group.token}`; every reference resolves to a token of the same type. The checks: `node --test "scripts/*.test.mjs"`.
-- **Industry packs** (D-52; planned, plan/open-items.md step 4): one folder per pack under tokens/, holding the same three files as the core (tokens/finance/color.light.tokens.json, color.dark.tokens.json, base.tokens.json). The core's three files keep their paths. A pack's tokens sit under a top group named after it (`finance.color.gain`, `finance.donut.size`), so no name clashes. A pack may refer to core tokens; the core never refers to a pack. The checks run on each pack together with the core. An app takes the core and only its own packs.
+- **Industry packs** (D-52; planned, plan/open-items.md step 4): one folder per pack under tokens/, holding the same three files as the core (tokens/finance/color.light.tokens.json, color.dark.tokens.json, base.tokens.json). The core's three files keep their paths. A pack's tokens sit under a top group named after it (`finance.color.gain`, `finance.donut.size`), so no name clashes. A pack may refer to core tokens; the core never refers to a pack. The checks run on each pack together with the core. An app takes the core and only its own packs. A pack names its motion set (4.6, D-74). A pack may bring its own sequential or diverging colour scales; the core holds none (7.9, D-81).
 - **Brands: two tiers** (D-53; planned, plan/open-items.md step 4). Each theme file holds a `palette` group with the brand's raw colors under neutral names (`primary-1` to `primary-10`, `action`, tints, `error`, data colors), and every color role in 4.2 is a reference to a palette color in the same file. One brand today; a second brand brings only its own palette files, under tokens/brands/<brand>/, and the roles stay as they are. A role is never renamed for a brand.
 - **Script groups** (D-68; planned, plan/open-items.md step 6). tokens/scripts/ holds one file per script group (english-like, dense, tall), each with the same `type` token names as base.tokens.json; english-like equals base's values. base.tokens.json is unchanged. See 4.3.
+- **Motion** (D-72, D-73; planned, plan/open-items.md step 7). tokens/motion/ holds seven motion sets, one file each, with the same durations and easing curves. See 4.6.
 - **Deprecation** (D-54; intent.md section 4, Removals). A token, or a whole group, to be renamed or removed stays for at least one MINOR release with DTCG's `$deprecated` property, as a text naming its replacement and the release that removes it: `"$deprecated": "Use {color.action}. Removed in v2.0.0."`. It keeps its own literal value in its own file, never a reference into a pack; the checks require the replacement to exist with an equal value. Only a MAJOR release removes it. Each tag's release notes list what is deprecated. In Figma, the old variable's description reads "Deprecated: use …" and it is hidden from publishing.
 - **Ready for Figma** (D-55; intent.md section 4, Design tool). (1) Each name segment is lowercase words or digits joined by hyphens, digits always their own segment (`primary-10`, never `primary10`). (2) Groups are separated by dots, which Figma's import turns into "/" folders. (3) Names are unique once normalised, since Figma drops the second of two equal names. (4) Each layer's file pair is one Figma collection with its files as modes: Palette (Light, Dark; one mode per brand later), Core roles (Light, Dark), each pack (Light, Dark); base files have one mode. (5) Every mode holds the same names and types. (6) Composite tokens (`type.*`, `shadow.card`) become text and effect styles. (7) Units: px for sizes, s for durations, sRGB for colors. The checks enforce 1, 3 and 5 (planned, plan/open-items.md step 1).
 
@@ -120,7 +123,8 @@ Every role below exists in both themes; where a role is drawn in one theme only,
 | `gain-on-summary`, `loss-on-summary` | Replace `gain` and `loss` on the summary card only. | D-07 |
 | `error` | A refused field (its outline, mark and message) and the blocked card; nothing else (rule 5). | D-16, D-27 |
 | `press`, `scrim` | The layer over a pressed control; the shade behind a layer (rule 11). | D-17 |
-| `slice-cash`, `slice-1` to `slice-6` | Slices of a breakdown. `slice-cash` is cash's slice in every breakdown; the others go to the other slices in turn, counted without cash, so an item keeps its color whether cash is shown or not. | D-07, D-41 |
+| `data-1` to `data-7` | Chart series and slices, in turn (7.9). At most 7 in one chart. Were `slice-1` to `slice-6` and `slice-cash` (now `data-7`), which stay deprecated until a MAJOR release (D-54; planned, plan/open-items.md steps 4 and 9). Cash's slice is the finance pack's `finance.color.cash`, a reference to `data-7`, counted apart from the others, so an item keeps its color whether cash is shown or not. | D-07, D-41, D-76 |
+| `data-1-highlight` to `data-7-highlight` | A highlighted series (7.9). Never written by hand: the generator works each out from its data color. | D-82 |
 | `slice-label` | A percentage drawn on a slice. | D-38 |
 | `icon-action`, `icon-chevron`, `icon-band` | The three icon color roles (section 5). | D-46 |
 | `link` | Text links, always underlined as well (rule 4). Was `accent`, which had no role and stays deprecated until a MAJOR release (D-54; planned, plan/open-items.md steps 4 and 9). At least 4.5:1 on `page`, `card` and `float` in both themes: today 4.55:1 on light `card` and `float`, so a change to those surfaces is checked against it. | D-57 |
@@ -177,7 +181,7 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
 - **Corners**: `radius.default` for cards, buttons and the selected tab's pill; `radius.checkbox` for checkboxes only, so a checkbox never reads as a radio button (D-14, D-18).
 - **Spacing**: `space.margin` (screen sides), `space.gap` (between cards), `space.inset` (inside a card and its rows), `space.touch` (rule 7), `card.gap` (between lines inside a card). Tight, so more rows fit (D-15).
 - **Window widths** (D-60; planned, plan/open-items.md step 4): Material 3's five width breakpoints, the same on Android (dp) and the web (CSS px): compact below `breakpoint.medium` (600), medium to `breakpoint.expanded` (840), expanded to `breakpoint.large` (1200), large to `breakpoint.extra-large` (1600), extra-large above. A window, not a device, is measured. Compact height (below 480) counts on Android and, as this system's own rule, on the web. From expanded up, content beside the rail is centred and capped (D-62): up to `layout.max-width` (1040) with up to two columns in expanded and large; up to `layout.max-width-wide` (1600) with up to three columns in extra-large, which every 4K screen reaches. A column is at least 360 and at most 516, `space.gap` between; the summary card and full-width items span all columns. A web app uses these breakpoints, not its framework's defaults.
-- **Component sizes** are grouped by component: `button.*`, `field.*`, `chip.*`, `checkbox.*`, `radio.*`, `row.*`, `layer.*`, `band.*`, `picker.*`, `donut.*`, `bar.*`, `icon.*`. Section 7 names each where it is used.
+- **Component sizes** are grouped by component: `button.*`, `field.*`, `chip.*`, `checkbox.*`, `radio.*`, `row.*`, `layer.*`, `band.*`, `picker.*`, `donut.*`, `chart.*`, `bar.*`, `icon.*`. Section 7 names each where it is used.
 
 ### 4.5 Elevation and states
 - **Cards have no border.** `shadow.card`, two layers in each theme, lifts them; rows inside a card keep their dividers (D-08). In dark the shadow barely shows and a card stands off the page only faintly (decisions.md, contrast check note).
@@ -186,6 +190,26 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
 - **Pressed**: the `press` layer over the control (D-17); `press` is a color with its own alpha, per theme. `opacity.pressed` is deprecated in its favour (D-58; planned, plan/open-items.md steps 4 and 9).
 - **Disabled**: `opacity.disabled` with a solid outline (rule 12).
 - **Unavailable item** (an item in a list that cannot be picked): dashed outline in `text-secondary`, the item at `opacity.unavailable-lot` (D-18).
+
+### 4.6 Motion
+Planned, plan/open-items.md step 7 (D-72, D-73, D-74).
+- **Tokens**: `duration.short`, `duration.medium` and `duration.long` (DTCG `duration`, in s, the unit Figma's import takes; D-54), and `easing.standard`, `easing.enter` and `easing.exit` (DTCG `cubicBezier`). Short is for leaving and small changes in place, medium for entering, long for large changes of layout; enter for what appears, exit for what leaves, standard for the rest. `duration.loop` (D-80) times repeating motion, such as a chart's loading shimmer (7.9): 5 × the set's `duration.long` (brisk 1.5, steady 2.0, crisp 1.665, calm 2.0, soft 2.5, fluid 2.5, expressive 3.5), with `easing.standard`.
+- **Sets** (D-73): seven, each a file in tokens/motion/ (`brisk.tokens.json` and so on) with the same seven tokens, and each a mode of Figma's Motion collection. The default is **brisk**. An app that reads only the three core files sees nothing: a MINOR release.
+
+  | Set | short · medium · long (s) | standard · enter · exit |
+  |---|---|---|
+  | brisk (default) | 0.1 · 0.2 · 0.3 | (0.2, 0, 0, 1) · (0.05, 0.7, 0.1, 1) · (0.3, 0, 0.8, 0.15) |
+  | steady | 0.11 · 0.24 · 0.4 | (0.2, 0, 0.38, 0.9) · (0, 0, 0.38, 0.9) · (0.2, 0, 1, 0.9) |
+  | crisp | 0.167 · 0.25 · 0.333 | (0.3, 0, 0, 1) · (0, 0, 0, 1) · (1, 0, 1, 1) |
+  | calm | 0.15 · 0.25 · 0.4 | as brisk |
+  | soft | 0.167 · 0.333 · 0.5 | (0.3, 0, 0, 1) · (0, 0, 0.7, 1) · (0.3, 0, 1, 1) |
+  | fluid | 0.25 · 0.35 · 0.5 | (0.25, 0.1, 0.25, 1) · (0.2, 0.8, 0.3, 1) · (0.4, 0, 0.8, 0.4) |
+  | expressive | 0.24 · 0.4 · 0.7 | (0.4, 0.14, 0.3, 1) · (0, 0, 0.3, 1) · (0.4, 0.14, 1, 1) |
+
+- **Who chooses** (D-74): an industry pack names its set; with no pack, or none named, brisk. An app may override its pack's set, recorded in the app with its reason (CLAUDE.md section 3). `expressive` is for named moments only (onboarding, a launch); everyday components stay on the chosen set.
+- **Android**: components play the set's durations and curves as timed animations, so Android and the web move alike.
+- **Checks**: every moving component is checked in every set, and once with reduced motion.
+- **Reduced motion**: when the reader asks for less motion (`prefers-reduced-motion` on the web, the system's animation setting on Android), non-essential motion is off or jumps to its end state. Essential motion stays, without movement where it can: a running step still shows that it runs, its loader standing still (D-35).
 
 ## 5. Icons
 - **Lucide**, pinned at 1.72.0 (D-19, D-25, D-47). The SVGs in icons/lucide/ are unchanged from that release, with LICENSE-lucide (ISC, plus MIT for the icons from Feather); both notices ship with each app. icons.json lists each icon with its release file name and the name the drawings use; four were renamed in 1.72.0 (chart-pie, ellipsis, circle-exclamation-point, triangle-exclamation-point). Where a drawing and a release file differ, the release file wins (D-47).
@@ -286,6 +310,31 @@ All are drawn inside the window over `scrim`, on `float` (rule 11).
 - **Donut** (D-38, D-41): `donut.size` across, a `donut.ring` ring, `donut.gap-degrees` between slices; slice colors as in 4.2. A slice of 5% or more (not a token) is labelled in Asap Condensed 12 medium in `slice-label`. A single slice of 100% is a full ring with no gap. Its rows are `space.touch` tall with a round `donut.swatch` swatch; a slice under 5% shows its percentage after the amount; every row names its slice.
 - **Comparison table** (D-35): two right-aligned number columns under `type.column-head` heads, labels in `text-secondary`.
 
+### 7.9 Charts
+Planned (D-75 to D-82); its Build step is added to plan/open-items.md at step 11. The `chart.*` and `opacity.chart-*` names below are proposed here and settled in Build.
+- **Kinds** (D-75): bar (with stacked and 100% stacked), line (with area), donut (at most 5 slices, values shown; 7.8), sparkline and tree map (part to whole with many items or a hierarchy). Each kind's purpose is stated with it. Every other kind (scatter, maps, heatmaps, funnels) belongs to a pack.
+- **Colors** (D-76): `data-1` to `data-7` in turn (4.2); at most 7 in one chart. Each mark at least 3:1 against its background; neighbours separated by a gap or a stroke in the background color; never color alone (rule 4). A colour-blindness simulation of the set is run before Build.
+- **Accessibility** (D-77): every chart has a title and a one-sentence summary of what it shows, which assistive technology reads as its description. Its data is also a table, reached through a Chart / Table switch: up to about 30 rows in place, more paged or downloaded. The switch's text is smaller than the chart's title, its touch area `space.touch` (rule 7). Names sit next to the data or in a legend beside it; meaningful marks and gridlines reach 3:1.
+- **Numbers and axes** (D-78): numbers, percentages, currency, compact forms and dates come from the platform's language data (`Intl` on the web, ICU on Android), never typed by hand. Axis rules (starting at zero, gridline count, where the unit goes, a legend or names beside the data) are the app's, recorded in the app.
+- **Color scales** (D-81): the core holds no sequential or diverging scale. A pack that needs one brings it, with values per theme, its darkest step at least 3:1, never color alone, and the colour-blindness simulation. An app that reads several packs uses one pack's scale for all its charts, recorded in the app.
+- **States** (D-79, D-80): Empty, Loading, Missing data, Error and Right-to-left.
+  - Every state has a baseline defined here. An app MUST use it, MAY extend it (its own text, actions, an icon) and MUST NOT change it.
+  - The message is a slot the app fills with its own words (rule 13): `text-secondary`, medium weight, at `opacity.chart-message` (0.89, the lowest that keeps 4.5:1 on `card` in both themes).
+  - The brand mark: a slot for the brand's own mark, centred in the plot area, `chart.mark-height` (0.12) of the plot area's shorter side tall, its aspect ratio kept, at `opacity.chart-mark` (0.13) of `text-secondary`. The mark comes from the brand, never from this system. It is decorative: hidden from assistive technology, with no contrast requirement (WCAG 1.4.3, logotypes). The message sits under it.
+  - States with no chart (Empty, Loading, Error) show the mark and no Chart / Table switch. Missing data and Right-to-left show the chart and never the mark.
+  - **Empty**: the plot area keeps its size and holds only the mark and the message. An app may add the time axis as its own extension.
+  - **Loading**: the mark with a shimmer cut to its outline (a band of `text-secondary` up to `opacity.chart-shimmer`, 0.3, passing over it once per `duration.loop`), the message under it, no chart shapes. Under reduced motion the mark stands still (4.6).
+  - **Missing data**: a gap is never drawn as zero; a line breaks, a bar is absent and its label stays. In the table, a missing cell holds the app's words for "no data" in `text-secondary` at `opacity.chart-message`, regular weight, in the condensed font, italic where the script's font has one (section 6), never a faked slant.
+  - **Error**: two forms, the app choosing which fits. One that can be retried: the mark, circle-alert in `error` (D-16, D-27), the message and a Retry button. One that cannot: the same without a button. An app may add its own actions (for example "Request access").
+  - **Right-to-left**: mirrored by rule 16 (D-66): time runs from the right, the value axis on the start side, names beside the data on the other side; numbers keep their own order.
+- **Highlight** (D-82): one series, picked by the app or the reader, stands out; the others recede.
+  - The highlighted series keeps its own color, boosted: `data-N-highlight` (4.2). The boost, in HSV: saturation × 1.5; value × 0.5 in light and × 1.5 in dark, toward more contrast; each capped at 100%. The generator works it out from the data colors in use, the core's or a brand's, pack's or app's; nobody writes a highlight value by hand.
+  - The other series keep their own colors at `opacity.chart-context` (0.75, the lowest at which `data-1` to `data-7` keep 3:1 on `card` in both themes).
+  - Lines: `chart.line-highlight` (3.5) for the highlight, `chart.line-context` (1.5) for the others, `chart.line` (2) for all with nothing highlighted. A `chart.halo` (4) in `card` on each side of the highlight. The highlight's name bold in `text`, the others' regular in `text-secondary`.
+  - With nothing highlighted, every series shows its own color.
+  - **The guarantee**: this system ships the generator, a check and test vectors. The check recalculates every `data-N-highlight` from its data color, and tests each faded color at `opacity.chart-context` for 3:1 on the app's real colors; it fails on any mismatch. An app MUST run the check in its CI. An app that works highlights out at runtime (colors the reader picks) tests its code against the vectors.
+  - In Figma, Core roles holds `data/1-highlight` to `data/7-highlight`; the catalog's chart marks have a Role variant (series, context).
+
 ## 8. Out of scope
 - The Figma set (D-04, D-21, D-23) and the spike that writes it.
 - An app's own choices: which bar variant it uses, its tab icons, its number and date formats, its wording, its screens.
@@ -300,3 +349,4 @@ All are drawn inside the window over `scrim`, on `float` (rule 11).
 5. **Checks on a phone** named by D-13, D-15 and D-18: the big figure at the largest font, the dense field's width with long values. Each app runs them.
 6. **Icon stroke at smaller sizes** (5; decisions.md, Open).
 7. **The catalog's stroke** (C5): redraw at `icon.stroke` when the catalog next changes (D-24).
+8. **Charts, before Build** (7.9): the colour-blindness simulation of `data-1` to `data-7` and their highlights (D-76); whether WCAG 1.4.11 would allow paler context marks when the values are also in the table (**[UNVERIFIED]**; 0.75 is kept until then); the `chart.*` and `opacity.chart-*` names; 0.89 and 0.75 hold only for today's `card`, `text-secondary` and data colors, so the contrast check of plan/open-items.md step 1 covers them.
