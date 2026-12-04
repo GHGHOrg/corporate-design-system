@@ -1,52 +1,105 @@
 # Corporate Design System
 
-The Corporate Design System is the shared look of our apps: one set of colors, fonts, icons, sizes and building blocks, so every app looks and behaves like part of the same family.
+The Corporate Design System is the shared look of our apps: one set of colors, fonts, icons, sizes and building blocks, so every app looks and behaves like part of the same company, on phones, tablets, desktop and the web, in every language we sell in.
 
-This page is for anyone who applies the system to an app, whether a new one or an existing one. You don't need to read code to use it. The detail sits in [spec/spec.md](spec/spec.md), which this page points to throughout.
+This page is for anyone who applies the system to an app, new or existing. You don't need to read code to use it. The detail sits in [spec/spec.md](spec/spec.md), which this page points to throughout. Where this page says **planned**, the spec describes it but the files don't hold it yet.
 
 ## What the system gives you
 
 | Part | What it is | Details |
 | --- | --- | --- |
-| Colors | Navy, with gold for the main action. A light theme and a dark theme, each complete. The app follows the phone's light or dark setting. | [spec 4.2](spec/spec.md#42-color-roles) |
-| Fonts | Asap for text and figures, Asap Condensed for small, dense parts. Both come with the system. | [spec 4.3](spec/spec.md#43-type), [spec 6](spec/spec.md#6-fonts) |
-| Shape and spacing | One corner rounding for cards and buttons, and tight spacing so more fits on a screen. | [spec 4.4](spec/spec.md#44-shape-spacing-and-sizes) |
-| Icons | Line icons from Lucide, a free icon set. | [spec 5](spec/spec.md#5-icons) |
-| Components | The building blocks: buttons, fields, checkboxes, rows, cards, dialogs, menus, the bottom bar, charts. | [spec 7](spec/spec.md#7-components) |
+| Colors | Navy, with gold for the one main action on a screen. A light theme and a dark theme, each complete. The app follows the device's light or dark setting. | [spec 4.2](spec/spec.md#42-color-roles) |
+| Fonts | Asap for text and figures, Asap Condensed for small, dense parts, and one font for each script Asap doesn't cover (see [Languages and their fonts](#languages-and-their-fonts)). | [spec 4.3](spec/spec.md#43-type), [spec 6](spec/spec.md#6-fonts) |
+| Shape and spacing | One corner rounding for cards and buttons, tight spacing so more fits, and window widths for phone, tablet and desktop layouts. | [spec 4.4](spec/spec.md#44-shape-spacing-and-sizes) |
+| Focus, hover and pressed | One focus ring for keyboard users, a hover layer for mouse users, a pressed layer for touch (the focus and hover tokens are planned). | [spec 4.5](spec/spec.md#45-elevation-and-states) |
+| Motion | How long things take to move and how they ease, in sets an industry can choose from (planned). | [spec 4.6](spec/spec.md#46-motion) |
+| Icons | Line icons, from Lucide first, and from Material Symbols or Fluent only where Lucide has none. Each icon has one meaning. | [spec 5](spec/spec.md#5-icons), [spec 5.1](spec/spec.md#51-icon-framework) |
+| Components | The building blocks: buttons, fields, checkboxes, rows, cards, dialogs, menus, the bottom bar and the side rail, charts. | [spec 7](spec/spec.md#7-components) |
 
-To see the components, open [catalog/component-catalog.html](catalog/component-catalog.html) in a web browser. It shows each component in both themes. It is a working drawing, so where it differs from the spec, the spec is right.
+To see the components, open [catalog/component-catalog.html](catalog/component-catalog.html) in a web browser. It shows each component in both themes. It is a working drawing, older than the spec, so where they differ the spec is right.
+
+## Layers: core, packs and brands
+
+- **The core** is what every app takes: the colors, fonts, icons, components and rules on this page.
+- **Industry packs** add what one industry needs and others don't, such as gain and loss figures for finance. An app takes only its own industry's pack. The finance pack is planned; today its parts still sit in the core ([spec 4.1](spec/spec.md#41-files-and-format)).
+- **Brands**: there is one brand today. A second brand would bring its own palette under the same color roles, so apps don't change (planned).
+
+## Platforms
+
+The system works the same on every platform; only the units differ ([spec 4.1](spec/spec.md#41-files-and-format)).
+
+- **Android phones and tablets:** sizes are read as dp, and text sizes as sp, so text follows the reader's font size setting.
+- **The web, on any screen:** sizes are CSS px; text sizes and line heights are rem (16 px is 1 rem), so text follows the browser's setting too.
+- **Narrow and wide screens:** a phone held upright gets the bottom bar; a wider window gets the same tabs in a side rail, with content centred and capped in width. The breakpoints are the same on Android and the web ([spec 4.4](spec/spec.md#44-shape-spacing-and-sizes), [spec 7.7](spec/spec.md#77-navigation); their tokens are planned).
+- **Mouse and keyboard:** everything can be reached and used by keyboard, with a visible focus ring, and shows a light hover layer under the mouse ([spec 4.5](spec/spec.md#45-elevation-and-states)).
+
+Another platform, such as an iPhone app or a desktop app that isn't a web page, needs its units added to the spec first: ask for a change (see [Asking for a change](#asking-for-a-change)).
+
+## Languages and their fonts
+
+The system covers the 28 official languages of the EU, the United States, Canada, Singapore and Japan, in six scripts ([spec 3](spec/spec.md#3-system-rules), the languages' table). Each app chooses its own launch languages and carries only the fonts those languages need.
+
+| Script | Languages | Font after Asap | Fonts list |
+| --- | --- | --- | --- |
+| Latin | English, French, German, Spanish, Malay and the other EU languages written in Latin letters | Asap alone | [fonts/fonts.json](fonts/fonts.json) |
+| Greek | Greek | Fira Sans and Fira Sans Condensed | [fonts/scripts/greek](fonts/scripts/greek/fonts.json) |
+| Cyrillic | Bulgarian | Fira Sans and Fira Sans Condensed | [fonts/scripts/cyrillic](fonts/scripts/cyrillic/fonts.json) |
+| Japanese | Japanese | Glow Sans J, Normal and Condensed | [fonts/scripts/japanese](fonts/scripts/japanese/fonts.json) |
+| Simplified Chinese | Mandarin (Singapore) | Glow Sans SC, Normal and Condensed | [fonts/scripts/simplified-chinese](fonts/scripts/simplified-chinese/fonts.json) |
+| Tamil | Tamil (Singapore) | Noto Sans Tamil | [fonts/scripts/tamil](fonts/scripts/tamil/fonts.json) |
+
+- **Asap always comes first**, so Latin letters, digits and currency signs look the same in every language.
+- **Getting the fonts:** Asap's files are in [fonts/](fonts/). The other scripts' fonts are attached to each release on GitHub, not kept in the folders; each list names its files, and the release page of your version has them. They are large for Japanese and Chinese (about 9 MB a file).
+- **Each script has its own text settings** in [tokens/scripts/](tokens/scripts/): the font stacks and the line heights. Japanese and Chinese lines sit a little further apart, and Tamil further still, so their taller letters never touch ([spec 4.3](spec/spec.md#43-type)).
+- **On the web**, serve the fonts from your own site, never from a font service, and only the scripts a page uses. You may cut a font down to the characters a page needs: none of today's fonts forbids that.
+- **Japanese** sets short display text a little tighter and breaks lines by strict rules ([spec 4.3](spec/spec.md#43-type)).
+- **Right to left:** no market needs it today, but every layout is written so it can mirror ([spec 3](spec/spec.md#3-system-rules), rule 16).
 
 ## Rules every app follows
 
 The spec gives the full list ([spec 3](spec/spec.md#3-system-rules)). In short:
 
-1. **Use the system's colors only.** Don't take colors from the phone's wallpaper, and don't add your own.
+1. **Use the system's colors only.** Don't take colors from the device's wallpaper, and don't add your own.
 2. **Never rely on color alone.** A sign, a word or an icon always goes with it, so people who can't tell colors apart still get the meaning.
 3. **Green and red mean gain and loss, nothing else.** Errors are bronze, never red.
 4. **One main action per screen** gets the gold button. Every other action is a plain outline or text button.
-5. **Text must be easy to read** in both themes. The system's color pairs were chosen and checked for this.
+5. **Text must be easy to read** in both themes. The system's color pairs are checked for this on every change.
 6. **Everything people tap is big enough for a finger**, however small it looks.
-7. **Text grows with the phone's font size setting.** Nothing gets cut off; the screen scrolls instead.
-8. **Use the system's fonts**, never the phone's own.
-9. **Dialogs and menus open inside the app's window**, over a shaded background.
-10. **Anything that can't be used yet looks faded the same way everywhere**, and a short note says why.
+7. **Text grows with the reader's font size setting.** Nothing gets cut off; the screen scrolls instead.
+8. **Text is never cut short, in any language.** No "…": labels wrap to two lines, and the app shortens its own wording if needed.
+9. **Use the system's fonts**, never the device's own, for every script.
+10. **Dialogs and menus open inside the app's window**, over a shaded background.
+11. **Anything that can't be used yet looks faded the same way everywhere**, and a short note says why.
+12. **The accessibility standard is WCAG 2.2, level AA**, in both themes and on every platform. It is what an audit checks in every market we sell in.
 
 ## What each app decides for itself
 
 The system doesn't decide these, so each app records its own choices:
 
-- **The wording.** The system gives no text. Each app writes its own labels, messages and titles.
+- **The wording.** The system gives no text. Each app writes its own labels, messages and titles, in each of its languages.
+- **Its languages and markets**, and so which script fonts it carries.
 - **The bottom bar style:** text only, icons with text, or icons only ([spec 7.7](spec/spec.md#77-navigation)).
-- **Extra icons** beyond the ones the components need, picked from Lucide.
-- **Number and date formats**, and the screens themselves.
+- **Extra icons** beyond the ones the components need, from the same icon sets.
+- **Its charts' axes**, and how it formats numbers and dates with the platform's own language data.
+- **The screens themselves.**
 
 ## Applying it to an app
 
-1. **Pick a version.** Each release has a version number, such as v1.0.0. The app uses one version and keeps it until it chooses to move up (see [Versions](#versions)).
-2. **Hand the developers the token files.** These hold every color, size and font setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)). The developers turn them into the app's theme.
-3. **Include the fonts and icons, with their licences** (see [Licences](#licences)).
+1. **Pick a version.** Each release has a version number, such as v1.1.0. The app uses one version and keeps it until it chooses to move up (see [Versions](#versions)).
+2. **Hand the developers the token files** in [tokens/](tokens/): every color, size and text setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)), plus the files in [tokens/scripts/](tokens/scripts/) for each script the app uses. The developers turn them into the app's theme. Ready-made versions for each platform are planned ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
+3. **Include the fonts and icons, with their licences**: Asap, the script fonts for the app's languages, and the icons (see [Licences](#licences)).
 4. **Build screens from the components** in [spec 7](spec/spec.md#7-components), and make the app's own choices listed above.
-5. **Check on a real phone**, in both themes and at the largest font size. In particular, check that the large figure on a summary card and the narrow fields still fit ([spec 9](spec/spec.md#9-open-design-points), point 5).
+5. **Run the checks below** on each platform the app ships on.
+
+## Checks each app runs
+
+On each platform the app ships on, in both themes:
+
+- **At the largest font size:** the large figure on a summary card and the narrow fields still fit, and nothing is cut off ([spec 9](spec/spec.md#9-open-design-points), point 5).
+- **With long text:** in a pseudo-locale that makes every word longer (Android's en-XA; on the web a generated one), labels wrap rather than cut ([spec 3](spec/spec.md#3-system-rules), rule 15).
+- **Mirrored:** once in right-to-left (Android's ar-XB; on the web `dir="rtl"`), the layout mirrors and nothing overlaps (rule 16).
+- **By keyboard, on the web:** every control can be reached, its focus ring shows, and nothing hides behind a sticky bar.
+- **In each language the app ships,** with the real translations, before that language goes out.
 
 ## Where things are
 
@@ -54,10 +107,13 @@ The system doesn't decide these, so each app records its own choices:
 | --- | --- |
 | [spec/spec.md](spec/spec.md) | The full description: every rule, color role, text style and component. |
 | [tokens/](tokens/) | The exact values. This is the source of truth: if anything else disagrees, these files win. |
-| [icons/](icons/) | The icons, their licence, and a list of which icon is used for what. |
-| [fonts/](fonts/) | The font files and their licence. |
+| [tokens/scripts/](tokens/scripts/) | The text settings for each script: font stacks and line heights. |
+| [fonts/](fonts/) | Asap's files and licence. |
+| [fonts/scripts/](fonts/scripts/) | One folder per script: the list of its font files and their licence. The files themselves are on each release. |
+| [icons/](icons/) | The icons, their licence, the list of icons, and each icon's meaning and checks. |
 | [catalog/](catalog/) | The component drawing. |
 | [decisions.md](decisions.md) | Why each choice was made, numbered D-01 onward. The spec cites these numbers. |
+| [scripts/](scripts/) | The automatic checks run on every change: the token files, the fonts, the icons, contrast and names. |
 
 ## Versions
 
@@ -65,19 +121,29 @@ A new version is released only through this repository. The version number tells
 
 | Change | Example | What it means for an app moving up to it |
 | --- | --- | --- |
-| Last number (v1.0.**1**) | Wording in this page, the spec or the drawing | Nothing changes in the app. |
-| Middle number (v1.**1**.0) | A color or size changed, or something new added | The app's look may change. Check the screens. |
+| Last number (v1.1.**1**) | Wording in this page, the spec or the drawing | Nothing changes in the app. |
+| Middle number (v1.**2**.0) | A color or size changed, or something new added, such as a script's fonts | The app's look may change. Check the screens. |
 | First number (v**2**.0.0) | Something removed or renamed | The developers have work to do before the app builds again. |
 
-An app sees a change only when it moves up to the new version.
+An app sees a change only when it moves up to the new version. Anything to be removed is first marked as on its way out for at least one middle-number release, so an app can move across before it goes. Each release has notes saying what changed and what an app must do.
 
 ## Licences
 
-The fonts and icons are free to use, but their licence notices must ship with every app, for example on its About screen:
+The fonts and icons are free to use, but their licence notices must ship with every app that uses them, for example on its About screen:
 
 - Asap and Asap Condensed: SIL Open Font License 1.1 ([fonts/OFL-asap.txt](fonts/OFL-asap.txt)).
+- Fira Sans and Fira Sans Condensed (Greek, Cyrillic): SIL Open Font License 1.1 ([fonts/scripts/greek/OFL.txt](fonts/scripts/greek/OFL.txt)).
+- Glow Sans J and SC (Japanese, Simplified Chinese): SIL Open Font License 1.1 ([fonts/scripts/japanese/OFL.txt](fonts/scripts/japanese/OFL.txt)).
+- Noto Sans Tamil: SIL Open Font License 1.1 ([fonts/scripts/tamil/OFL.txt](fonts/scripts/tamil/OFL.txt)).
 - Lucide icons: ISC, plus MIT for the icons that came from Feather ([icons/LICENSE-lucide](icons/LICENSE-lucide)).
+
+An app ships the notices of the fonts it carries.
 
 ## Asking for a change
 
-If the system doesn't cover something your app needs, such as a new component, an icon or a color, ask for a change here rather than working around it in the app. Things still undecided are listed in [spec 9](spec/spec.md#9-open-design-points).
+If the system doesn't cover something your app needs, such as a new component, an icon, a color or another platform, ask for a change rather than working around it in the app. Two ways:
+
+- **Open an issue** on this repository on GitHub, saying what your app needs and why.
+- **Or send a message to the owner** of the system.
+
+The owner decides either way. An accepted request is written up as a change request and goes through design, build and review before it reaches a release. Things still undecided are listed in [spec 9](spec/spec.md#9-open-design-points).
