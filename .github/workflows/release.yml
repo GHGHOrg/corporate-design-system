@@ -35,8 +35,12 @@ jobs:
         run: node scripts/fetch-script-fonts.mjs --out release-fonts
       - name: Check them by git blob
         run: node scripts/font-check.mjs --files release-fonts
-      - name: List what a tag would attach
-        run: ls -l release-fonts
+      - name: List what a tag would attach, and each name as gh would be given it
+        run: |
+          ls -l release-fonts
+          # gh release upload reads each argument as a glob pattern; [ ] * ? and \ are escaped so a name matches
+          # only itself (NotoSansTamil[wdth,wght].ttf failed unescaped at v1.1.0).
+          for f in release-fonts/*; do printf '%s\n' "$f" | sed 's/[][*?\\]/\\&/g'; done
 
   attach:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -60,5 +64,11 @@ jobs:
           if ! gh release view "$TAG" > /dev/null 2>&1; then
             gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "Draft made by the Release fonts workflow; the owner writes the notes and publishes it."
           fi
-          gh release upload "$TAG" release-fonts/* --clobber
-          gh release view "$TAG" --json assets --jq '.assets[].name'
+          # gh release upload reads each argument as a glob pattern: escape [ ] * ? and \ so a name matches only
+          # itself (NotoSansTamil[wdth,wght].ttf failed unescaped at v1.1.0).
+          for f in release-fonts/*; do
+            gh release upload "$TAG" "$(printf '%s' "$f" | sed 's/[][*?\\]/\\&/g')" --clobber
+          done
+          gh release view "$TAG" --json assets --jq '.assets[].name' | tee release-assets.txt
+      - name: Check the release holds every listed font
+        run: node scripts/fetch-script-fonts.mjs --check-assets release-assets.txt

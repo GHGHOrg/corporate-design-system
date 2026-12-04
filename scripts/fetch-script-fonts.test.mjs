@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { deflateRawSync } from "node:zlib";
 import { gitBlob } from "./blob.mjs";
 import { readZip } from "./zip.mjs";
-import { wanted, fetchAll } from "./fetch-script-fonts.mjs";
+import { wanted, fetchAll, missingAssets } from "./fetch-script-fonts.mjs";
 import { checkAll } from "./font-check.mjs";
 
 // Builds a zip in memory: each entry stored (0), deflated (8) or with another method number.
@@ -125,6 +125,14 @@ test("fetchAll uses a cache folder instead of downloading, and stops on a failed
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("missingAssets names each listed font a release lacks, by exact name, brackets included", () => {
+  const fontsDir = join(import.meta.dirname, "..", "fonts");
+  const all = wanted(fontsDir).map((f) => f.file);
+  assert.deepEqual(missingAssets(fontsDir, all), []);
+  assert.deepEqual(missingAssets(fontsDir, [...all.filter((n) => !n.startsWith("NotoSansTamil")), "NotoSansTamil.wdth.wght.ttf"]), ["NotoSansTamil[wdth,wght].ttf"]);
+  assert.equal(missingAssets(fontsDir, ["", "  "]).length, 25);
 });
 
 test("a file listed twice with different sources is refused", () => {

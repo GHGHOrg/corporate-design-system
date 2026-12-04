@@ -6,6 +6,8 @@
 // As a command: node scripts/fetch-script-fonts.mjs --out <folder> [--cache <folder>]... [fonts folder]
 // --cache: a folder (searched with its sub-folders) holding files already downloaded, found by the url's file name;
 // a url found there is not downloaded.
+// Or: node scripts/fetch-script-fonts.mjs --check-assets <file> [fonts folder]
+// reads a release's asset names, one per line, and exits 1 naming each listed font the release lacks.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
@@ -69,8 +71,25 @@ export async function fetchAll(fontsDir, outDir, { caches = [], get = fetch, log
   return entries.map((e) => e.file);
 }
 
+// The listed fonts a release lacks, given its asset names (the release workflow's last step).
+export function missingAssets(fontsDir, assetNames) {
+  const have = new Set(assetNames.map((n) => n.trim()).filter(Boolean));
+  return wanted(fontsDir).map((f) => f.file).filter((file) => !have.has(file));
+}
+
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
+  const check = args.indexOf("--check-assets");
+  if (check >= 0) {
+    const names = readFileSync(args[check + 1], "utf8").split(/\r?\n/);
+    const rest = args.filter((_, i) => i !== check && i !== check + 1);
+    const fontsDir = resolvePath(rest[0] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "fonts"));
+    const missing = missingAssets(fontsDir, names);
+    for (const file of missing) console.log(`fetch-script-fonts: the release lacks ${file}`);
+    if (missing.length > 0) process.exit(1);
+    console.log(`fetch-script-fonts: the release holds all ${wanted(fontsDir).length} listed fonts`);
+    process.exit(0);
+  }
   const take = (flag) => {
     const out = [];
     for (let i = args.indexOf(flag); i >= 0; i = args.indexOf(flag)) out.push(resolvePath(args.splice(i, 2)[1]));
