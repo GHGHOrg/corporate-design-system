@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { gitBlob, isText } from "./blob.mjs";
-import { checkAll, checkListed, checkUnlisted, checkLicence } from "./font-check.mjs";
+import { checkAll, checkListed, checkUnlisted, checkLicence, checkReleaseList, isReleaseList, findLists, readList } from "./font-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fontsDir = join(here, "..", "fonts");
@@ -81,6 +81,64 @@ test("a script's own list under fonts/scripts/ is checked too", () => {
     const problems = checkAll(fonts);
     assert.ok(problems.includes("fonts/scripts/tamil/Tamil.ttf is listed but missing"), problems.join("\n"));
     assert.ok(problems.includes("fonts/scripts/tamil/OFL.txt, the licence fonts.json names, is missing"), problems.join("\n"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the real script lists are release lists for the five scripts, each with a licence and no committed font", () => {
+  const scripts = findLists(fontsDir).filter((f) => f !== fontsDir).map((f) => f.split(/[\\/]/).pop()).sort();
+  assert.deepEqual(scripts, ["cyrillic", "greek", "japanese", "simplified-chinese", "tamil"]);
+  for (const name of scripts) {
+    const folder = join(fontsDir, "scripts", name);
+    const list = readList(folder);
+    assert.ok(isReleaseList(list), `${name} is not a release list`);
+    assert.deepEqual(checkReleaseList(folder, list, `fonts/scripts/${name}`), []);
+  }
+  assert.ok(!isReleaseList(readList(fontsDir)), "Asap's list must stay a committed list");
+});
+
+// A made-up release list (D-99): the fonts are not committed; a folder of downloaded files is checked by blob.
+function makeReleaseFolder() {
+  const dir = mkdtempSync(join(tmpdir(), "font-check-release-"));
+  const fonts = join(dir, "fonts");
+  const script = join(fonts, "scripts", "tamil");
+  mkdirSync(script, { recursive: true });
+  writeFileSync(join(fonts, "Fake-Regular.ttf"), fakeFont);
+  writeFileSync(join(fonts, "OFL-fake.txt"), "licence\n");
+  writeFileSync(join(fonts, "fonts.json"), JSON.stringify({ licence: "OFL-fake.txt", fonts: [{ file: "Fake-Regular.ttf", gitBlob: gitBlob(fakeFont) }] }));
+  writeFileSync(join(script, "OFL.txt"), "licence\n");
+  const list = { licence: "OFL.txt, SIL OFL 1.1", fonts: [{ file: "Tamil.ttf", gitBlob: gitBlob(fakeFont), url: "https://example.org/Tamil.ttf" }] };
+  writeFileSync(join(script, "fonts.json"), JSON.stringify(list));
+  const files = join(dir, "downloaded");
+  mkdirSync(files);
+  return { dir, fonts, script, list, files };
+}
+
+test("check 1b: a release list passes without its files, and fails on a committed font or a bad entry", () => {
+  const { dir, fonts, script, list } = makeReleaseFolder();
+  try {
+    assert.deepEqual(checkAll(fonts), []);
+    writeFileSync(join(script, "Tamil.ttf"), fakeFont);
+    assert.deepEqual(checkReleaseList(script, list, "fonts/scripts/tamil"), ["fonts/scripts/tamil/Tamil.ttf is committed; script fonts live on the release (D-99)"]);
+    const bad = { fonts: [{ file: "A.ttf", gitBlob: "abc", url: "https://x/A.ttf" }, { file: "B.ttf", gitBlob: "0".repeat(40), url: "http://x/B.ttf" }, { file: "C.otf", gitBlob: "0".repeat(40), url: "https://x/C.otf", inZip: "C.otf" }] };
+    const problems = checkReleaseList(join(dir, "downloaded"), bad, "x").join("\n");
+    assert.match(problems, /x A\.ttf: needs a file and a 40-digit gitBlob/);
+    assert.match(problems, /x B\.ttf: its url is not https/);
+    assert.match(problems, /x C\.otf: inZip needs a \.zip url/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("check 1b with --files: each downloaded file must match its blob", () => {
+  const { dir, fonts, files } = makeReleaseFolder();
+  try {
+    assert.deepEqual(checkAll(fonts, files), ["fonts/scripts/tamil Tamil.ttf: not among the downloaded files"]);
+    writeFileSync(join(files, "Tamil.ttf"), fakeFont);
+    assert.deepEqual(checkAll(fonts, files), []);
+    writeFileSync(join(files, "Tamil.ttf"), Buffer.from([0, 9, 9]));
+    assert.match(checkAll(fonts, files).join("\n"), /Tamil\.ttf: downloaded file's git blob [0-9a-f]{40}, fonts\.json says [0-9a-f]{40}/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
