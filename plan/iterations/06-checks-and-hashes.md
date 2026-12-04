@@ -69,3 +69,6 @@ None. Pairs for tokens that do not exist yet (`focus-inverse`) are listed and re
 
 ## 11. Status and notes
 - 2026-12-04: branch iter-06-checks-and-hashes created from a32a642 (the owner's yes). Intent accepted after questions 1 to 5; D-98 and spec.md's two lines written (the owner's yes); spec.md's header names D-01 to D-98 (the owner's yes). This plan approved (the owner's "yes to all").
+- Step 1 committed 2026-12-04, signed, the owner's "commit step 1": ca15d6c; checks 9 of 9.
+- The owner asked (2026-12-04) to go on through the steps until a commit is needed, with separate commit details for each step: each green step is held as a tree (`git write-tree`) with its message in the scratchpad, and committed in order, one signed commit per step, with the owner's yes.
+- Step 2 complete: scripts/blob.mjs (git's blob hash, CRLF text hashed as LF), scripts/font-check.mjs (listed files and their blobs, unlisted font files, the licence; script lists under fonts/scripts/ too) and its tests. Checks 16 of 16; `font-check: ok`.
