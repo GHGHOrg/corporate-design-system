@@ -82,8 +82,29 @@ None.
 - Step 5 complete: .github/workflows/release.yml (the owner's A, 2026-12-05): read-only by default; the `dry-run` job on pull requests that touch the workflow, its scripts or the lists (fetch, check by blob, list; no upload); the `attach` job on `v*` tags only, the one job with `contents: write` (fetch, check, a draft release if none exists, `gh release upload --clobber`, list the assets). Same actions as check.yml (checkout@v7, setup-node@v7, Node 26, ubuntu-26.04). Its proof is the dry run on the pull request; the asset name of `NotoSansTamil[wdth,wght].ttf` is read from the first tag's release (**[UNVERIFIED]** whether GitHub keeps the brackets). Checks 55 of 55.
 - Step 6 complete: tokens/scripts/latin, greek, cyrillic, japanese, simplified-chinese and tamil `.tokens.json`, written by a scratchpad script from base.tokens.json: each holds `font.text` and `font.condensed` (Asap first, then the script's font under its own family name read from the files: Fira Sans and Fira Sans Condensed, Glow Sans J or SC Normal and Condensed, Noto Sans Tamil, drawn at width 75 in the condensed stack, CSS's `condensed`) and all 14 `type` tokens with base's sizes and weights and the group's line heights (D-69). scripts/script-check.mjs and its tests: the six files present; latin equals base once references are followed; sizes and weights unchanged; one set of line heights per group; every stack starts with Asap; references resolve. The name check reads the folder as Figma's Script collection with six modes (its test of the real collections names the new one). Checks 63 of 63; token-check, script-check and name-check ok.
 - Step 7 complete: README.md rewritten for v2 (intent answer 5), approved by the owner as a whole: platforms, layers, languages and their fonts, rules (12), what each app decides, applying it, the checks each app runs, where things are, versions, licences (the script fonts' too), asking for a change (an issue or a message to the owner). 149 lines; 56 links, each path and spec anchor checked by a script. Checks 63 of 63.
+- Step 8 complete: spec.md's script parts no longer say planned (rule 3, 4.1, 4.3's three headings, section 6, C8) and CLAUDE.md sections 3 and 8 name the script files, checks and release workflow (the owner's yes); plan/open-items.md OI-3 and OI-6 set done, true on main once the pull request merges; the v1.1.0 release notes drafted in section 12. Checks 63 of 63.
 
 ## 12. Findings
+
+**Release notes for v1.1.0** (draft, step 8; the owner edits them in the GitHub release the workflow attaches the fonts to):
+
+> **v1.1.0: every language's fonts, and the system beyond phones**
+>
+> **What's new**
+> - **Fonts for every script we sell in.** Greek and Cyrillic (Fira Sans), Japanese and Simplified Chinese (Glow Sans J and SC), Tamil (Noto Sans Tamil), each with a condensed width. The files are attached to this release; fonts/scripts/ lists each one with its source and hash, and its licence.
+> - **Text settings per script** in tokens/scripts/: font stacks (Asap first) and line heights for Latin, Greek, Cyrillic, Japanese, Simplified Chinese and Tamil.
+> - **README.md rewritten** for phones, tablets, desktop and the web: platforms, languages and their fonts, the checks each app runs, and how to ask for a change.
+> - **spec.md v2**: WCAG 2.2 AA as the accessibility standard, the markets and their 28 languages, layouts beyond phones (window widths, the side rail, focus and hover), the icon framework, chart rules and more (decisions.md D-49 to D-101). Most of it is described ahead of its tokens; each such part says "planned".
+> - **More automatic checks**: the fonts, the icons (icons/hashes.json, icons/meanings.json), contrast, token names and the script files.
+>
+> **What an app must do**
+> - Nothing, to keep building: no token, icon or font was renamed or removed, and fonts/fonts.json, icons/icons.json and the three core token files are unchanged.
+> - To ship a language with a script other than Latin: take that script's file in tokens/scripts/, download its fonts from this release, and ship its OFL.txt with the app.
+>
+> **Coming**
+> - Six of the first app's icons are on their way out of the core (wallet, briefcase and chart-pie to the finance pack; settings, ellipsis and plus to the app), at a later MINOR and MAJOR release (decisions.md D-98).
+
+**Findings**
 **The sources** (step 2, 2026-12-05; listings by `gh`, 21 files downloaded into the session's scratchpad with the owner's yes, read by Node scripts there; nothing written to the repository but this file):
 - **Pinned places.** google/fonts at 5026800 (Asap's commit) holds ofl/firasans, ofl/firasanscondensed (18 files each, Thin to Black with italics) and ofl/notosanstamil; Glow Sans v0.93 (published 2021-09-10) holds 15 zips (J, SC, TC in five widths) and md5-v0.93.txt. Every downloaded file's size equals the listing; every Fira and Noto file's git blob equals the blob GitHub lists; each Glow Sans zip's MD5 is in md5-v0.93.txt.
 - **Fira Sans and Fira Sans Condensed** 4.203: Regular, Medium, Bold and their italics at OS/2 weights 400, 500, 700; all 69 modern Greek letters (with tonos and dialytika) and all 64 Cyrillic А to я. Copyright "2012-2016, The Mozilla Foundation and Telefonica S.A."; OFL 1.1. **Its OFL.txt at this commit declares no Reserved Font Name**: its copyright line reads "Copyright (c) 2012-2015, The Mozilla Foundation and Telefonica S.A." with no "with Reserved Font Name" clause, unlike the copy Font Squirrel shows (which D-100 relied on).
