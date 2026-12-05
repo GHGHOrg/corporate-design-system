@@ -1,5 +1,35 @@
 # Spike: the ten-year picture
 
+**Contents**
+1. [The starting point: v1.1.2](#1-the-starting-point-v112)
+2. [The owner's statements](#2-the-owners-statements)
+3. [Constraints](#3-constraints)
+   - [The five dimensions](#the-five-dimensions)
+4. [What the constraints mean for the system](#4-what-the-constraints-mean-for-the-system)
+5. [Open points](#5-open-points)
+6. [The system's elements: defined or inherited](#6-the-systems-elements-defined-or-inherited)
+   - [6.1 Colour](#61-colour)
+   - [6.2 Type](#62-type)
+   - [6.3 Shape](#63-shape)
+   - [6.4 Space and layout](#64-space-and-layout)
+   - [6.5 Elevation and states](#65-elevation-and-states)
+   - [6.6 Motion](#66-motion)
+   - [6.7 Icons](#67-icons)
+   - [6.8 Components](#68-components)
+   - [6.9 Charts](#69-charts)
+   - [6.10 Language and content](#610-language-and-content)
+   - [6.11 Rules and checks](#611-rules-and-checks)
+   - [6.12 Outside the system](#612-outside-the-system)
+   - [6.13 Delivery](#613-delivery)
+7. [Teams and roles](#7-teams-and-roles)
+   - [7.1 The council](#71-the-council)
+   - [7.2 The core team](#72-the-core-team)
+   - [7.3 Pack owner](#73-pack-owner)
+   - [7.4 Brand steward](#74-brand-steward)
+   - [7.5 Market contact](#75-market-contact)
+   - [7.6 How a change travels](#76-how-a-change-travels)
+   - [7.7 What keeps it light](#77-what-keeps-it-light)
+
 Status: open, started 2026-12-05. Branch spike-ten-year-picture, from main at 3ad0a1f; never merged, its pull request a draft closed unmerged. No iteration number (the owner, 2026-12-05).
 Question: how will the current release, v1.1.2, be applied to the group's apps and web sites over the next ten years, and what must the system become for that?
 Method: the owner shares the end picture; the agent sets each point against what v1.1.2 delivers and what spec.md v2 plans. Nothing but this note changes on this branch. Its findings end in a new intent file (CLAUDE.md section 1, rule 7), or in nothing.
@@ -104,7 +134,8 @@ Stated: the owner said it. Derived: it follows from what was said.
 
 Removed 2026-12-05, each covered by a later constraint; their numbers are not reused: L4, every product belongs to an industry (by L21); L9, brands are designated by someone with authority (by L23, which names the subsidiary); L14, a product shows the same brand in every market (by L36).
 
-**The five dimensions.** An example, not the group's real names: each box sits inside exactly one larger box; the markets sit outside, and each app is offered in one or more of them.
+### The five dimensions
+An example, not the group's real names: each box sits inside exactly one larger box; the markets sit outside, and each app is offered in one or more of them.
 
 ```mermaid
 flowchart LR
@@ -211,7 +242,7 @@ Superseded in part, and kept as the record of the question: what a brand may do 
 ## 6. The system's elements: defined or inherited
 Each element in two levels, where v1.1.2 and spec.md v2 put it today, and where this spike's constraints put it. Read from one app under one brand: "defined in X" means layer X sets it; "inherited from X" means the brand and the app take it unchanged from X. The layers: core, pack, brand, market, app.
 
-**6.1 Colour**
+### 6.1 Colour
 | Part | Today | From this spike |
 |---|---|---|
 | Palette | Brand tier, planned (D-53) | Names inherited from core (L39). Values defined in core, the enterprise's colours (S20); inherited from core or defined in pack, per pack (S21); inherited from pack, redefinable in brand (S22, L37) |
@@ -222,7 +253,7 @@ Each element in two levels, where v1.1.2 and spec.md v2 put it today, and where 
 | Sequential and diverging scales | Pack (D-81) | Defined in pack; values redefinable in brand (L24) |
 | Light and dark | Every layer (D-04) | Rule inherited from core (L25); both themes in every layer that defines values |
 
-**6.2 Type**
+### 6.2 Type
 | Part | Today | From this spike |
 |---|---|---|
 | Typefaces | Core (rule 3) | Defined in core, as a set (S24, S25); the pack may name a default and narrow the set (S31); the brand keeps the default or chooses within what its pack allows (L44) |
@@ -231,34 +262,34 @@ Each element in two levels, where v1.1.2 and spec.md v2 put it today, and where 
 | Line heights per script | tokens/scripts/ (D-101) | Inherited from core; which ones, inherited from market (L31) |
 | Type rules: tabular digits, palt, line breaking | Core (D-12, D-70, D-71) | Inherited from core (L25) |
 
-**6.3 Shape**
+### 6.3 Shape
 | Part | Today | From this spike |
 |---|---|---|
 | Corners | Core | Defined in core, as a set of styles (L42); the pack names a default (S30); inherited by the brand from core or its pack (S29) |
 | Outline widths | Core | Inherited from core |
 
-**6.4 Space and layout**
+### 6.4 Space and layout
 | Part | Today | From this spike |
 |---|---|---|
 | Spacing | Core | Inherited from core (L25) |
 | Window widths, columns, rail | Core, planned (D-60 to D-62) | Inherited from core (L25) |
 | Component sizes | Core; finance's to the pack | Inherited from core, or from pack for industry components (L25) |
 
-**6.5 Elevation and states**
+### 6.5 Elevation and states
 | Part | Today | From this spike |
 |---|---|---|
 | Card shadow | Core, per theme (D-08) | Inherited from core, its colours included (S26, L40) |
 | Opacities | Core | Inherited from core (L25) |
 | Focus ring, hover | Core, planned (D-63) | Widths inherited from core; colours inherited from palette |
 
-**6.6 Motion**
+### 6.6 Motion
 | Part | Today | From this spike |
 |---|---|---|
 | Durations and easings | Seven sets, planned (D-72, D-73) | Defined in core only; never in a pack or a brand (S28, S30) |
 | Which set is used | The pack names it (D-74) | Inherited by the brand from core or from its pack (S28) |
 | Reduced motion | Core rule | Inherited from core (L25) |
 
-**6.7 Icons**
+### 6.7 Icons
 | Part | Today | From this spike |
 |---|---|---|
 | Core icons | Core | Inherited from core (L25) |
@@ -267,14 +298,14 @@ Each element in two levels, where v1.1.2 and spec.md v2 put it today, and where 
 | Size, stroke, mirroring | Core (D-83, D-86) | Inherited from core (L25) |
 | Icon colour roles | Core (D-46) | Names inherited from core; values inherited from palette |
 
-**6.8 Components**
+### 6.8 Components
 | Part | Today | From this spike |
 |---|---|---|
 | Basic: buttons, fields, selection, rows, surfaces, messages, layers, navigation | Core | Inherited from core (L25) |
 | Industry: amount field, ratio, price state, donut, gain and loss | Core; finance pack planned (C2) | Inherited from pack (L21, L31) |
 | Variant choice, for example the bar variant | App | Defined in app, among the variants inherited from core (L25) |
 
-**6.9 Charts**
+### 6.9 Charts
 | Part | Today | From this spike |
 |---|---|---|
 | Kinds | Core and pack (D-75) | Inherited from core and pack (L25) |
@@ -282,7 +313,7 @@ Each element in two levels, where v1.1.2 and spec.md v2 put it today, and where 
 | Axes and number formats | App (D-78) | Axes defined in app; formats inherited from market, chosen while the app runs (section 4) |
 | Brand mark slot | Filled by the brand | Slot inherited from core; mark defined in brand, held outside the system (L15) |
 
-**6.10 Language and content**
+### 6.10 Language and content
 | Part | Today | From this spike |
 |---|---|---|
 | Language and script coverage | Core, 28 languages (D-50) | Defined in core; an app's share inherited from market (L31, L32); a brand in reserve covers all (L26) |
@@ -290,19 +321,19 @@ Each element in two levels, where v1.1.2 and spec.md v2 put it today, and where 
 | Wording | App (rule 13) | Defined in app |
 | Market laws | The app's own spec | Inherited from market, through the app's plan (L31, L32) |
 
-**6.11 Rules and checks**
+### 6.11 Rules and checks
 | Part | Today | From this spike |
 |---|---|---|
 | System rules 1 to 16 | Core; rule 5 to the pack | Inherited from core (L25); rule 5 inherited from pack (L16) |
 | WCAG 2.2 AA | Core (D-49) | Inherited from core |
 | Contrast checks | Core and packs (D-98) | Defined in core; run for every pack and brand palette in both themes, brands in reserve included (L37, L19) |
 
-**6.12 Outside the system**
+### 6.12 Outside the system
 | Part | Today | From this spike |
 |---|---|---|
 | Logo, illustration, photography, marketing | The brand team (intent.md section 5) | Defined by the brand's subsidiary, outside the system (L23) |
 
-**6.13 Delivery**
+### 6.13 Delivery
 | Part | Today | From this spike |
 |---|---|---|
 | Releases | One tag for everything (D-97) | Defined in core: one release holds every pack and brand (L19); an app inherits from core, its pack, its brand and its markets (L31) |
@@ -312,7 +343,8 @@ Accepted 2026-12-05 (S33). One standing team, the core team; every other role is
 Each role also has a **mental model**: guidance for the people who hold it, added 2026-12-05 at the owner's request. It is a way of thinking, not a rule: a picture of the role, the questions to ask before deciding, the habit to resist, and the conflict it is most likely to meet, with how to settle it. Where it and a rule seem to differ, the rule wins.
 What S33 accepted: the roles, what each does and decides, the council's decision rule, and how a change travels (7.6). Added after S33 by the agent, for the owner's review: the yearly rotation of a disputed seat (7.1), the core team's growth (7.2), each role's time, and the mental models with their potential conflicts.
 
-**7.1 The council** (S32, L45)
+### 7.1 The council
+(S32, L45)
 - **Purpose:** owns the core; settles what every industry and brand shares.
 - **Members:** the core team's lead, who chairs it, and one member per industry, who is also that industry's pack owner (7.3). An industry's subsidiaries choose their member together; if they cannot agree, the seat rotates among them each year. A new industry adds one seat (L48).
 - **Decides:** every core change: the sets (typefaces with their script fonts, corner styles, motion sets), type sizes, components, core icons, the rules and the accessibility standard, a new market or script, the enterprise's palette (S20); MAJOR releases; disputes between packs.
@@ -325,7 +357,8 @@ What S33 accepted: the roles, what each does and decides, the council's decision
   - Resist: voting for your own industry's wish as if it were everyone's. A need only your industry has belongs in your pack.
   - Potential conflict: two industries want opposite things from the core. First ask whether either need fits in its own pack; the rules (contrast, accessibility, never colour alone) are not traded in a vote; failing consensus, the majority decides and the chair breaks a tie, with the reasons recorded in decisions.md.
 
-**7.2 The core team** (the only standing team; L46)
+### 7.2 The core team
+(the only standing team; L46)
 - **Purpose:** keeps the system working: the only team that edits the repository.
 - **Size:** three people to start, growing only with the number of packs: about one person per three packs beyond the first two.
 - **Lead designer** (the council's chair): owns the core's look and its sets; turns change requests into intent files and spec changes; reviews every pack's and brand's values against the rules; plans releases; chairs the council and breaks its ties.
@@ -350,7 +383,8 @@ What S33 accepted: the roles, what each does and decides, the council's decision
   - Resist: "it looks fine to me". Measure it, or ask the market contact.
   - Potential conflict: a brand steward's colour fails contrast, or a pack owner's default typeface lacks a good pairing for a script. The rules are not negotiable (spec.md rules 6 and 14); offer the nearest value that passes, and let the steward or owner choose among them.
 
-**7.3 Pack owner** (one per industry; L48)
+### 7.3 Pack owner
+(one per industry; L48)
 - **Purpose:** speaks for one industry; keeps its pack fitting all its brands.
 - **Who:** the industry's council member, chosen by the industry's subsidiaries (7.1), with a named backup from another subsidiary in the same industry where there is one.
 - **Decides:** the pack's palette values (inherited or its own, S21); the defaults it names (typeface, corner style, motion set) and its narrowed typeface set (S30, S31); its industry components, icons and rules (for example rule 5 in finance); whether a pack icon is admitted (spec.md 5.1).
@@ -362,7 +396,8 @@ What S33 accepted: the roles, what each does and decides, the council's decision
   - Resist: narrowing the typeface set or naming defaults to fit one brand. A brand can choose for itself (L44).
   - Potential conflict: you come from one of the industry's subsidiaries, and decide for the others too (L3). When a pack decision favours your own subsidiary's brands, ask your backup, from another subsidiary, to review it first; if the subsidiaries lose trust, the seat rotates (7.1).
 
-**7.4 Brand steward** (one per subsidiary, for all its brands)
+### 7.4 Brand steward
+(one per subsidiary, for all its brands)
 - **Purpose:** keeps the subsidiary's brands right in the system.
 - **Who:** named by the subsidiary from its existing brand team; the person who already decides the brand (L23).
 - **Decides:** its brands' palette values (S22); each brand's typeface choice within what its pack allows (L44); whether a brand keeps its pack's defaults; a new brand's entry, including one held in reserve (S12), before the first app that needs it is built (L30).
@@ -374,7 +409,8 @@ What S33 accepted: the roles, what each does and decides, the council's decision
   - Resist: asking for a component, a font or a shape only your brand would have. The brand's difference lives in its values, not in new parts.
   - Potential conflict: the brand's own guidelines, made for print or marketing, name a colour that fails contrast on screen or a typeface the core does not hold (S24). On screen the system's rules win; a typeface the brand needs is a request to the council to add it to the core's set, for every brand.
 
-**7.5 Market contact** (one per market)
+### 7.5 Market contact
+(one per market)
 - **Purpose:** confirms the market's facts the system relies on.
 - **Who:** a named person from the enterprise's existing legal or localisation function; no new team.
 - **Does:** confirms once a year, and whenever a law changes, the market's accessibility law and standard and its official languages and scripts; answers the specialist's questions.
@@ -386,7 +422,9 @@ What S33 accepted: the roles, what each does and decides, the council's decision
   - Resist: guessing. "I don't know yet, I'll find out by …" is a good answer.
   - Potential conflict: two sources disagree (an EU rule and a member state's, a law and its draft revision), or a cautious reading delays an app's launch. Report both with their sources; the specialist records them, and the stricter one applies until the council decides (section 4: an app meets the strictest law among its markets).
 
-**7.6 How a change travels** (L46, L47)
+### 7.6 How a change travels
+(L46, L47)
+
 | Change | Raised by | Made and checked by | Approved by | Council |
 |---|---|---|---|---|
 | A brand's palette values, its typeface choice | Brand steward | Core team | Brand steward | No |
@@ -396,7 +434,7 @@ What S33 accepted: the roles, what each does and decides, the council's decision
 
 Apps are not a role in the system: each app's team applies its pin, records its own choices in the app, and raises change requests like anyone else.
 
-**7.7 What keeps it light**
+### 7.7 What keeps it light
 - One standing team; every other role is a part-time duty in a team that already exists.
 - The pack owner and the council member are one person.
 - Most changes (brand and pack values) never reach the council; the core team's checks keep them safe.
