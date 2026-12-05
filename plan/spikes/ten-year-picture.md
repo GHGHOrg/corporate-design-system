@@ -24,6 +24,7 @@ Inputs: the v1.1.2 release (read on GitHub 2026-12-05); intent/intent.md; spec/s
 - S11. A brand can have several products or services.
 - S12. A brand may have no product or service (one held in reserve).
 - S13. A subsidiary operates in exactly one industry.
+- S14. A brand may change its colours, typeface, corner shape and motion feel; layout, components, icons and the rules stay shared (the owner's B, 2026-12-05, answering the held question, section 5).
 
 S1 to S4 were the owner's opening statements; S5 to S8 the owner's answers, 2026-12-05, to the agent's first open points 3, 4, 5 and 8; S9 to S11 the owner's answer to open point O3 (section 5), S12 to O7 and S13 to O1, the same day. S1's "one or more subsidiaries may operate in a single industry" is read as several subsidiaries sharing one industry (L3).
 
@@ -55,6 +56,9 @@ Stated: the owner said it. Derived: it follows from what was said.
 | L21 | A product's industry is its brand's industry, so every product belongs to exactly one industry. | Derived, L4, L8, L16, by the same reading as L20 |
 | L22 | A subsidiary's brands and products are all in its industry. | Derived, S13, L15, L20, L21 |
 | L23 | A subsidiary designates its brands: it creates them and assigns each of its products to one of them. The enterprise has no stated role over brands. | Derived, S4, S9, L9, L20 |
+| L24 | A brand may change colours, typeface, corner shape and motion feel, for the core's roles and its own pack's only. | Stated, S14; L16 |
+| L25 | Layout, components, icons and the rules are the same for every brand. | Stated, S14 |
+| L26 | A brand's typeface holds Latin and sits beside the system's script fonts, or the brand brings its own font for every script; a brand in reserve must cover every market's scripts either way. | Derived, S14, L19 |
 
 ## 4. What the constraints mean for the system
 - **A brand is fixed when the app is built** (L8, L14). An app takes one brand's values, as it takes its packs; no switching between brands while it runs.
@@ -66,6 +70,7 @@ Stated: the owner said it. Derived: it follows from what was said.
 - **A brand can exist before any app uses it** (L17, L19). Its values may be held and checked here with no app to try them on, and in no market, so the checks cannot lean on an app; a brand in reserve is checked against the core's own rules and every market's languages.
 - **Brand values come from the subsidiaries** (L15, L23). Each subsidiary decides its brands; this repository's owner still decides what enters the system (intent.md section 3). With several subsidiaries each bringing brands, intent.md section 4's "central, for now" contributor model meets its revisit trigger (a second team) early.
 - **A brand has an owner** (L15): its subsidiary. Who may change a brand's values is a question for the contributor model (intent.md section 4, Who contributes).
+- **What a brand is** (L24 to L26): colours, a typeface, a corner shape and a motion feel, per pack; what the group shares is layout, components, icons and rules. Conflicts for the intent file this spike may lead to: spec.md rule 3 (the system's fonts only; a brand's typeface enters the system, or the rule changes); decisions.md D-53 (a brand is a palette only); D-74 (a pack names the motion set; a brand's motion feel overrides it); intent.md section 2, outcome 1 ("the same colors, type, icons and behaviour in every app" becomes the same layout, components, icons, behaviour and rules).
 
 ## 5. Open points
 Numbered O1 on and never renumbered; an answered point stays, struck out, with its answer.
@@ -77,5 +82,10 @@ Numbered O1 on and never renumbered; an answered point stays, struck out, with i
 - ~~O6. Must a product's industry be its brand's industry?~~ Answered 2026-12-05 by the owner: it follows from L8, as O5 does (L21). So choosing the brand chooses the pack.
 - ~~O7. Can a brand have no product (one held in reserve)?~~ Answered 2026-12-05 by the owner: yes (S12, L17).
 
-Held until the owner has shared the rest of the end picture:
-- **What a brand may change** [Plan]: A, colours only (D-53 as planned); B, colours, typeface, corner shape and motion feel (rewrites spec.md rule 3, widens D-53); C, anything but the shared rules. Leaning B.
+Held until the owner has shared the rest of the end picture; answered 2026-12-05 by the owner: B (S14, L24 to L26).
+- ~~**What a brand may change** [Plan].~~ Updated 2026-12-05 with L15 to L23. What every option now shares: a brand changes the core's roles and its own pack's roles only (L16); its subsidiary decides it, and this repository's owner decides whether it enters (L23); it is fixed when the app is built, so an app carries one brand's values and nothing to switch (L14); a brand in reserve has no market yet, so it must be ready for every market's languages (L19).
+  - A, colours only (D-53 as planned, but per pack, L16). The least each subsidiary must hand in and the owner must review; every brand shares Asap, Lucide, shapes and motion. Many subsidiaries' brands told apart by colour alone.
+  - B, colours, typeface, corner shape and motion feel. A brand's typeface must hold Latin as Asap does and sit beside the system's script fonts, or bring its own for every script, since a brand in reserve may meet any market (L19); rewrites spec.md rule 3. A brand's motion feel overrides its pack's set (D-74), as an app may today. Widens D-53.
+  - C, anything but the shared rules. Each subsidiary nearly runs its own system on the shared skeleton; the most for the owner to review, and the most drift between brands.
+  - A conflict for the intent file this spike may lead to: intent.md section 2, outcome 1, promises customers "the same colors, type, icons and behaviour in every app". With brands owned and decided by subsidiaries (L23), what stays the same across the group can no longer be the look; under A it is everything but colour, under B the layout, components, icons and rules, under C the rules only.
+  - Leaning B: brands with real character, while the components, icons and rules stay shared and checked once.
