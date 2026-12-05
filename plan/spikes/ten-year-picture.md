@@ -60,6 +60,59 @@ Stated: the owner said it. Derived: it follows from what was said.
 | L25 | Layout, components, icons and the rules are the same for every brand. | Stated, S14 |
 | L26 | A brand's typeface holds Latin and sits beside the system's script fonts, or the brand brings its own font for every script; a brand in reserve must cover every market's scripts either way. | Derived, S14, L19 |
 
+**The five dimensions.** An example, not the group's real names: each box sits inside exactly one larger box; the markets sit outside, and each app is offered in one or more of them.
+
+```mermaid
+flowchart LR
+  subgraph ENT["The enterprise (the MNC)"]
+    subgraph IND["Industry: Finance"]
+      subgraph SA["Subsidiary A"]
+        subgraph BX["Brand X"]
+          P1["App 1"]
+          P2["App 2"]
+        end
+        subgraph BY["Brand Y, held in reserve"]
+          NONE["no app yet"]
+        end
+      end
+      subgraph SB["Subsidiary B"]
+        subgraph BZ["Brand Z"]
+          P3["App 3"]
+        end
+      end
+    end
+    subgraph IND2["Industry: Retail"]
+      subgraph SC["Subsidiary C"]
+        subgraph BW["Brand W"]
+          P4["App 4"]
+        end
+      end
+    end
+  end
+  subgraph MKT["Markets"]
+    EU["EU"]
+    NA["North America"]
+    SG["Singapore"]
+    JP["Japan"]
+  end
+  P1 --> EU
+  P1 --> JP
+  P2 --> NA
+  P3 --> EU
+  P3 --> NA
+  P3 --> SG
+  P4 --> EU
+  P4 --> JP
+```
+
+Read it as: the enterprise holds two or more industries through its subsidiaries (L1, L2); an industry holds one or more subsidiaries; a subsidiary sits in one industry and owns its brands; a brand sits in one subsidiary and holds none, one or more apps; an app carries one brand, in every market it is offered in.
+
+- An industry has one or more subsidiaries; a subsidiary is in exactly one industry (L3, S13).
+- A subsidiary owns and decides none or more brands; a brand belongs to exactly one subsidiary (L15, L23). Whether a subsidiary may hold no brand is not stated (O8).
+- A brand covers none or more products; a product belongs to exactly one brand (L8, L17).
+- A product is offered in one or more markets, as one app (L7, L13); a market may hold none or more products.
+- Derived, not drawn: a product's subsidiary and industry are its brand's (L20, L21); a brand's industry is its subsidiary's (L22); a brand's and a subsidiary's markets are those of their products (L10, L19). So the four dimensions above the market form one chain, and the market is the only one that varies freely (L11).
+
 ## 4. What the constraints mean for the system
 - **A brand is fixed when the app is built** (L8, L14). An app takes one brand's values, as it takes its packs; no switching between brands while it runs.
 - **Markets are not fixed when the app is built** (L13). One app carries the fonts and script files for every language of its markets, meets the strictest accessibility law among them (WCAG 2.2 AA, plus 4.1.1 where a market's law names WCAG 2.0 or 2.1; spec.md rule 14), and chooses anything that varies by market at run time, from the reader's locale.
@@ -81,6 +134,7 @@ Numbered O1 on and never renumbered; an answered point stays, struck out, with i
 - ~~O5. Must a product's subsidiary be its brand's subsidiary?~~ Answered 2026-12-05 by the owner: it follows from L8 (L20). So no subsidiary sells under another's brand.
 - ~~O6. Must a product's industry be its brand's industry?~~ Answered 2026-12-05 by the owner: it follows from L8, as O5 does (L21). So choosing the brand chooses the pack.
 - ~~O7. Can a brand have no product (one held in reserve)?~~ Answered 2026-12-05 by the owner: yes (S12, L17).
+- O8. Can a subsidiary hold no brand? One with a product must hold at least one (L8); one with no product (S6) may or may not. Found while drawing the diagram (section 3).
 
 Held until the owner has shared the rest of the end picture; answered 2026-12-05 by the owner: B (S14, L24 to L26).
 - ~~**What a brand may change** [Plan].~~ Updated 2026-12-05 with L15 to L23. What every option now shares: a brand changes the core's roles and its own pack's roles only (L16); its subsidiary decides it, and this repository's owner decides whether it enters (L23); it is fixed when the app is built, so an app carries one brand's values and nothing to switch (L14); a brand in reserve has no market yet, so it must be ready for every market's languages (L19).
