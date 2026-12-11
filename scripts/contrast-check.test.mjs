@@ -95,6 +95,22 @@ test("a planned token is skipped until it exists, or measured as its stand-in; a
   assert.deepEqual(run({ fg: "ghost" }).problems, ["light ghost on card: token color.ghost does not exist"]);
 });
 
+test("a pack's colour is named in full and measured on the core's surfaces (iteration 08, D-52)", () => {
+  const light = collect({ color: { $type: "color", card: hex("#FFFFFF") }, finance: { color: { $type: "color", gain: hex("#1B6B1F") } } });
+  const { problems, results } = checkPairs({ light }, [{ fg: "finance.color.gain", bg: "card", themes: ["light"], min: 4.5, source: "test" }]);
+  assert.deepEqual(problems, []);
+  assert.equal(results[0].ratio.toFixed(2), "6.63"); // 6.6257, worked out separately from WCAG 2's formula
+  const missing = checkPairs({ light }, [{ fg: "finance.color.loss", bg: "card", themes: ["light"], min: 4.5, source: "test" }]).problems;
+  assert.deepEqual(missing, ["light finance.color.loss on card: token finance.color.loss does not exist"]);
+});
+
+test("the real pack's pairs are measured: the finance pack's gain and loss on card, page and summary", () => {
+  const { results } = checkAll(tokensDir, pairsPath);
+  for (const fg of ["finance.color.gain", "finance.color.loss", "finance.color.gain-on-summary", "finance.color.loss-on-summary"]) {
+    assert.ok(results.some((r) => r.fg === fg), `${fg} is not measured`);
+  }
+});
+
 test("every pair in the file names a source and a minimum of 3 or 4.5", () => {
   for (const pair of readPairs(pairsPath)) {
     assert.ok(typeof pair.source === "string" && pair.source !== "", JSON.stringify(pair));

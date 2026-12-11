@@ -2,7 +2,8 @@
 // intent-cr-01; plan/open-items.md OI-1). Tests every pair scripts/contrast-pairs.json lists against WCAG 2.2's
 // contrast ratio, with the colours read from the token files by name, so a pair follows its tokens. A foreground
 // drawn at an opacity (its own alpha times the pair's opacity) is blended over its background in sRGB first, as
-// browsers draw it. Built-in modules only, no packages.
+// browsers draw it. A pack's colour is named in full (finance.color.gain) and measured on the core's surfaces
+// (iteration 08). Built-in modules only, no packages.
 //
 // As a command: node scripts/contrast-check.mjs [tokens folder] [pairs file]
 // prints each problem and exits 1 if there is any, else prints the known items (accepted exceptions, pairs waiting
@@ -11,7 +12,7 @@
 import { readFileSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readTokens, resolveToken } from "./token-check.mjs";
+import { readTokens, readPacks, resolveToken } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = (x) => (Array.isArray(x) ? x : [x]);
@@ -30,11 +31,15 @@ export function ratio(fg, bg) {
 // The foreground at alpha a over an opaque background, blended per component in sRGB.
 export const blend = (fg, bg, a) => fg.map((c, i) => c * a + bg[i] * (1 - a));
 
+// A colour token's full name: a core colour by its short name ("card" is color.card), a pack's colour in full
+// ("finance.color.gain"; iteration 08, D-52).
+export const fullName = (name) => (name.includes(".") ? name : `color.${name}`);
+
 // A colour token's components and alpha in one theme, or an error text.
 export function colourOf(tokens, name) {
-  const { token, error } = resolveToken(tokens, `color.${name}`);
+  const { token, error } = resolveToken(tokens, fullName(name));
   if (error) return { error };
-  if (token.type !== "color" || typeof token.value !== "object") return { error: `color.${name} is not a colour` };
+  if (token.type !== "color" || typeof token.value !== "object") return { error: `${fullName(name)} is not a colour` };
   return { components: token.value.components, alpha: token.value.alpha ?? 1 };
 }
 
@@ -57,8 +62,8 @@ export function checkPairs(themes, pairs) {
       continue;
     }
     let fgName = t.fg;
-    if (t.planned && !tokens.has(`color.${t.fg}`)) {
-      if (t.today && tokens.has(`color.${t.today}`)) fgName = t.today;
+    if (t.planned && !tokens.has(fullName(t.fg))) {
+      if (t.today && tokens.has(fullName(t.today))) fgName = t.today;
       else {
         known.push(`${what}: skipped, ${t.fg} comes at ${t.planned}`);
         continue;
@@ -83,9 +88,12 @@ export function checkPairs(themes, pairs) {
 
 export const readPairs = (path) => JSON.parse(readFileSync(path, "utf8")).pairs;
 
+// Each theme holds the core's colours and every pack's, so a pack's pair is measured on the core's surfaces.
 export function checkAll(tokensDir, pairsPath) {
   const { light, dark } = readTokens(tokensDir);
-  return checkPairs({ light, dark }, readPairs(pairsPath));
+  const packs = Object.values(readPacks(tokensDir));
+  const withPacks = (core, theme) => new Map([...core, ...packs.flatMap((p) => [...p[theme]])]);
+  return checkPairs({ light: withPacks(light, "light"), dark: withPacks(dark, "dark") }, readPairs(pairsPath));
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
