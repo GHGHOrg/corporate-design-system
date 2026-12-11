@@ -11,18 +11,18 @@ This page is for anyone who applies the system to an app, new or existing. You d
 | Colors | Navy, with gold for the one main action on a screen. A light theme and a dark theme, each complete. The app follows the device's light or dark setting. | [spec 4.2](spec/spec.md#42-color-roles) |
 | Fonts | Asap for text and figures, Asap Condensed for small, dense parts, and one font for each script Asap doesn't cover (see [Languages and their fonts](#languages-and-their-fonts)). | [spec 4.3](spec/spec.md#43-type), [spec 6](spec/spec.md#6-fonts) |
 | Shape and spacing | One corner rounding for cards and buttons, tight spacing so more fits, and window widths for phone, tablet and desktop layouts. | [spec 4.4](spec/spec.md#44-shape-spacing-and-sizes) |
-| Focus, hover and pressed | One focus ring for keyboard users, a hover layer for mouse users, a pressed layer for touch (the focus and hover tokens are planned). | [spec 4.5](spec/spec.md#45-elevation-and-states) |
+| Focus, hover and pressed | One focus ring for keyboard users, a hover layer for mouse users, a pressed layer for touch. | [spec 4.5](spec/spec.md#45-elevation-and-states) |
 | Motion | How long things take to move and how they ease, in sets an industry can choose from (planned). | [spec 4.6](spec/spec.md#46-motion) |
 | Icons | Line icons, from Lucide first, and from Material Symbols or Fluent only where Lucide has none. Each icon has one meaning. | [spec 5](spec/spec.md#5-icons), [spec 5.1](spec/spec.md#51-icon-framework) |
 | Components | The building blocks: buttons, fields, checkboxes, rows, cards, dialogs, menus, the bottom bar and the side rail, charts. | [spec 7](spec/spec.md#7-components) |
 
-To see the components, open [catalog/component-catalog.html](catalog/component-catalog.html) in a web browser. It shows each component in both themes. It is a working drawing, older than the spec, so where they differ the spec is right.
+To see the components, open [catalog/component-catalog.html](catalog/component-catalog.html) in a web browser. It shows each component in both themes. It is drawn from the token files and the icons themselves, and a check keeps it level with them on every change; if it and the spec ever differ, the spec is right. Open it from a copy of this repository, so it finds the Asap fonts beside it.
 
 ## Layers: core, packs and brands
 
 - **The core** is what every app takes: the colors, fonts, icons, components and rules on this page.
-- **Industry packs** add what one industry needs and others don't, such as gain and loss figures for finance. An app takes only its own industry's pack. The finance pack is planned; today its parts still sit in the core ([spec 4.1](spec/spec.md#41-files-and-format)).
-- **Brands**: there is one brand today. A second brand would bring its own palette under the same color roles, so apps don't change (planned).
+- **Industry packs** add what one industry needs and others don't, such as gain and loss figures for finance. An app takes only its own industry's pack. The finance pack is the first, in [tokens/finance/](tokens/finance/) and [icons/finance/](icons/finance/). Its colors and sizes used to sit in the core, where they stay under their old names until v2.0.0, so an app that used them moves across first ([spec 4.1](spec/spec.md#41-files-and-format)).
+- **Brands**: today's colors are held as the enterprise's own. A brand's own palette will sit inside its industry's pack, under the same color roles, so apps don't change (planned, [spec 4.1](spec/spec.md#41-files-and-format)).
 
 ## Platforms
 
@@ -30,7 +30,7 @@ The system works the same on every platform; only the units differ ([spec 4.1](s
 
 - **Android phones and tablets:** sizes are read as dp, and text sizes as sp, so text follows the reader's font size setting.
 - **The web, on any screen:** sizes are CSS px; text sizes and line heights are rem (16 px is 1 rem), so text follows the browser's setting too.
-- **Narrow and wide screens:** a phone held upright gets the bottom bar; a wider window gets the same tabs in a side rail, with content centred and capped in width. The breakpoints are the same on Android and the web ([spec 4.4](spec/spec.md#44-shape-spacing-and-sizes), [spec 7.7](spec/spec.md#77-navigation); their tokens are planned).
+- **Narrow and wide screens:** a phone held upright gets the bottom bar; a wider window gets the same tabs in a side rail, with content centred and capped in width. The breakpoints are the same on Android and the web ([spec 4.4](spec/spec.md#44-shape-spacing-and-sizes), [spec 7.7](spec/spec.md#77-navigation)).
 - **Mouse and keyboard:** everything can be reached and used by keyboard, with a visible focus ring, and shows a light hover layer under the mouse ([spec 4.5](spec/spec.md#45-elevation-and-states)).
 
 Another platform, such as an iPhone app or a desktop app that isn't a web page, needs its units added to the spec first: ask for a change (see [Asking for a change](#asking-for-a-change)).
@@ -61,8 +61,8 @@ The spec gives the full list ([spec 3](spec/spec.md#3-system-rules)). In short:
 
 1. **Use the system's colors only.** Don't take colors from the device's wallpaper, and don't add your own.
 2. **Never rely on color alone.** A sign, a word or an icon always goes with it, so people who can't tell colors apart still get the meaning.
-3. **Green and red mean gain and loss, nothing else.** Errors are bronze, never red.
-4. **One main action per screen** gets the gold button. Every other action is a plain outline or text button.
+3. **Errors are bronze, never red.** In an app that takes the finance pack, green and red mean gain and loss, nothing else.
+4. **One main action per screen** gets the filled button. Every other action is a plain outline or text button.
 5. **Text must be easy to read** in both themes. The system's color pairs are checked for this on every change.
 6. **Everything people tap is big enough for a finger**, however small it looks.
 7. **Text grows with the reader's font size setting.** Nothing gets cut off; the screen scrolls instead.
@@ -110,10 +110,11 @@ On each platform the app ships on, in both themes:
 | [tokens/scripts/](tokens/scripts/) | The text settings for each script: font stacks and line heights. |
 | [fonts/](fonts/) | Asap's files and licence. |
 | [fonts/scripts/](fonts/scripts/) | One folder per script: the list of its font files and their licence. The files themselves are on each release. |
+| [tokens/finance/](tokens/finance/), [icons/finance/](icons/finance/) | The finance pack's colors, sizes and icons. |
 | [icons/](icons/) | The icons, their licence, the list of icons, and each icon's meaning and checks. |
 | [catalog/](catalog/) | The component drawing. |
 | [decisions.md](decisions.md) | Why each choice was made, numbered D-01 onward. The spec cites these numbers. |
-| [scripts/](scripts/) | The automatic checks run on every change: the token files, the fonts, the icons, contrast and names. |
+| [scripts/](scripts/) | The automatic checks run on every change: the token files and packs, the fonts, the icons, contrast, names and the component drawing. |
 
 ## Versions
 
