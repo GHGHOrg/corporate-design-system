@@ -78,6 +78,10 @@ test("a script that parses a string as HTML fails (CodeQL js/xss-through-dom on 
   assert.match(bad, /\(insertAdjacentHTML\)/);
   assert.match(bad, /\(document\.write\)/);
   assert.deepEqual(checkScripts('<script id="catalog-icons" type="application/json">{"innerHTML": 1}</script>'), []);
+  // CodeQL js/bad-tag-filter on pull request #17: tags in any case, and a closing tag with space before its ">".
+  assert.match(checkScripts("<SCRIPT>el.innerHTML = a;</SCRIPT >").join("\n"), /\(innerHTML\)/);
+  assert.match(checkScripts("<Script type=module>el.outerHTML = a;</script\n>").join("\n"), /\(outerHTML\)/);
+  assert.deepEqual(checkScripts('<SCRIPT TYPE="application/json">{"innerHTML": 1}</SCRIPT>'), []);
 });
 
 test("the command exits 1 on a broken catalog, 0 on the real one", () => {

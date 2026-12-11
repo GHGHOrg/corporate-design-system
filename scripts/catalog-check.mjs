@@ -139,8 +139,9 @@ export function checkFonts(html, root) {
 const HTML_SINKS = ["innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"];
 export function checkScripts(html) {
   const problems = [];
-  for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
-    if (/type="application\/json"/.test(m[1] ?? "")) continue;
+  // Tags in any case, and a closing tag with anything before its ">" (CodeQL js/bad-tag-filter on pull request #17).
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
+    if (/type\s*=\s*["']?application\/json/i.test(m[1] ?? "")) continue;
     for (const sink of HTML_SINKS) if (m[2].includes(sink)) problems.push(`the catalog's script parses text as HTML (${sink}); build elements with DOM calls`);
   }
   return problems;
