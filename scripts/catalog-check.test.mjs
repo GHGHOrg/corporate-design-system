@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { cssName, readLayers, tokenBlock, checkTokens, checkIcons, checkFonts, checkLayers, checkAll } from "./catalog-check.mjs";
+import { cssName, readLayers, tokenBlock, checkTokens, checkIcons, checkFonts, checkLayers, checkScripts, checkAll } from "./catalog-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -69,6 +69,15 @@ test("Google Fonts, or a font file that is not in fonts/, fails (spec.md rule 3)
 test("the catalog marks its core and finance sections (the finance section can be lifted out)", () => {
   assert.deepEqual(checkLayers(page()), []);
   assert.match(checkLayers(page({ sections: '<section data-layer="core"></section>' })).join("\n"), /no section marked data-layer="finance"/);
+});
+
+test("a script that parses a string as HTML fails (CodeQL js/xss-through-dom on pull request #17)", () => {
+  assert.deepEqual(checkScripts('<script>el.append(document.createTextNode(x));</script>'), []);
+  const bad = checkScripts('<script>el.innerHTML = a; el.insertAdjacentHTML("afterbegin", b); document.write(c);</script>').join("\n");
+  assert.match(bad, /the catalog's script parses text as HTML \(innerHTML\)/);
+  assert.match(bad, /\(insertAdjacentHTML\)/);
+  assert.match(bad, /\(document\.write\)/);
+  assert.deepEqual(checkScripts('<script id="catalog-icons" type="application/json">{"innerHTML": 1}</script>'), []);
 });
 
 test("the command exits 1 on a broken catalog, 0 on the real one", () => {

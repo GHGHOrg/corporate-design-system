@@ -9,6 +9,7 @@
 // - Fonts: nothing from Google Fonts; every @font-face file is in fonts/ (spec.md rule 3).
 // - Layers: a section marked data-layer="core" and one marked data-layer="finance", so the pack's part can be lifted
 //   out when packs and their models arrive.
+// - Scripts: no call that parses text as HTML (innerHTML, outerHTML, insertAdjacentHTML, document.write).
 // Built-in modules only, no packages.
 //
 // As a command: node scripts/catalog-check.mjs [catalog file] [repository folder]
@@ -133,13 +134,25 @@ export function checkFonts(html, root) {
   return problems;
 }
 
+// The catalog's own scripts never parse text as HTML (CodeQL js/xss-through-dom on pull request #17): elements are
+// built with DOM calls, an icon's markup is parsed as SVG, and text goes in as text. A JSON data block is not a script.
+const HTML_SINKS = ["innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"];
+export function checkScripts(html) {
+  const problems = [];
+  for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
+    if (/type="application\/json"/.test(m[1] ?? "")) continue;
+    for (const sink of HTML_SINKS) if (m[2].includes(sink)) problems.push(`the catalog's script parses text as HTML (${sink}); build elements with DOM calls`);
+  }
+  return problems;
+}
+
 export function checkLayers(html) {
   return ["core", "finance"].filter((l) => !html.includes(`data-layer="${l}"`)).map((l) => `no section marked data-layer="${l}"`);
 }
 
 export function checkAll(catalogPath, root) {
   const html = readFileSync(catalogPath, "utf8");
-  return [...checkTokens(tokenBlock(html), readLayers(root)), ...checkIcons(html, root), ...checkFonts(html, root), ...checkLayers(html)];
+  return [...checkTokens(tokenBlock(html), readLayers(root)), ...checkIcons(html, root), ...checkFonts(html, root), ...checkLayers(html), ...checkScripts(html)];
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {

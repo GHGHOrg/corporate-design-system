@@ -613,8 +613,23 @@ table.cmp td:first-child { color: var(--color-text-secondary); }
 }</script>
 <script>
 {
+  // Icons are built with DOM calls, never by parsing text as HTML (CodeQL js/xss-through-dom, pull request #17;
+  // scripts/catalog-check.mjs refuses any HTML-parsing call here). Lucide's markup is flat self-closing elements,
+  // read here into tag and attributes and created as SVG elements.
   const ICONS = JSON.parse(document.getElementById("catalog-icons").textContent);
-  const svg = (key, cls) => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>`;
+  const NS = "http://www.w3.org/2000/svg";
+  const SVG_ATTRS = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" };
+  const svg = (key, size) => {
+    const root = document.createElementNS(NS, "svg");
+    for (const [k, v] of Object.entries(SVG_ATTRS)) root.setAttribute(k, v);
+    root.setAttribute("class", size ? `ic ${size}` : "ic");
+    for (const [, tag, attrs] of (ICONS[key] ?? "").matchAll(/<([a-z]+)((?:\s+[a-z0-9-]+="[^"]*")*)\s*\/>/g)) {
+      const child = document.createElementNS(NS, tag);
+      for (const [, name, value] of attrs.matchAll(/([a-z0-9-]+)="([^"]*)"/g)) child.setAttribute(name, value);
+      root.append(child);
+    }
+    return root;
+  };
   for (const s of document.querySelectorAll("section[data-t]")) {
     const t = document.getElementById(s.dataset.t);
     const pair = document.createElement("div");
@@ -633,9 +648,9 @@ table.cmp td:first-child { color: var(--color-text-secondary); }
     s.append(pair);
   }
   for (const el of document.querySelectorAll("[data-icon]")) {
-    const icon = svg(el.dataset.icon, el.dataset.size ?? "");
-    if (el.dataset.label !== undefined) el.innerHTML = icon + el.dataset.label;
-    else el.insertAdjacentHTML("afterbegin", icon);
+    const icon = svg(el.dataset.icon, el.dataset.size);
+    if (el.dataset.label !== undefined) el.replaceChildren(icon, document.createTextNode(el.dataset.label));
+    else el.prepend(icon);
   }
 }
 </script>
