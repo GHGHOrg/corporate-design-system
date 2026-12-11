@@ -77,7 +77,8 @@ test("the core's hashes.json lists every icon in icons.json and the licence", ()
 test("the six first-app icons are reported as known, with where they go (D-98)", () => {
   const known = knownItems(readTiers(iconsDir));
   assert.equal(known.length, 6, known.join("\n"));
-  assert.ok(known.includes("icons wallet (cash) leaves for the finance pack at OI-4"), known.join("\n"));
+  // Copied to icons/finance/ in OI-4 (iteration 08, step 4); they leave the core list at OI-9 (the owner's A).
+  assert.ok(known.includes("icons wallet (cash) leaves for the finance pack at OI-9"), known.join("\n"));
   assert.ok(known.includes("icons settings (settings) leaves for the app at OI-9"), known.join("\n"));
 });
 
@@ -181,7 +182,7 @@ test("the command exits 1 and names the problem on a broken folder, 0 on the rea
   const script = join(here, "icon-check.mjs");
   const ok = spawnSync(process.execPath, [script, iconsDir], { encoding: "utf8" });
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
-  assert.match(ok.stdout, /icon-check: known: icons chart-pie \(allocation\) leaves for the finance pack at OI-4/);
+  assert.match(ok.stdout, /icon-check: known: icons chart-pie \(allocation\) leaves for the finance pack at OI-9/);
   assert.match(ok.stdout, /icon-check: ok/);
 
   inTemp(makeIcons, ({ icons }) => {
