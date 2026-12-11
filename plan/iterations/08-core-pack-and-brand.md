@@ -1,6 +1,6 @@
 # plan/iterations/08-core-pack-and-brand.md
 
-Stage: Build. Status: approved by the owner 2026-12-11; step 1. Agent: Claude Code (CLAUDE.md section 6).
+Stage: Build. Status: approved by the owner 2026-12-11; in progress, step 3. Agent: Claude Code (CLAUDE.md section 6).
 Source: intent/intent-cr-03-core-pack-and-brand.md (accepted 2026-12-05, amended and accepted again 2026-12-11); plan/open-items.md OI-4 (and OI-9, OI-10 as amended); spec.md v2 as on this branch at 5a752f0; decisions.md D-01 to D-102; plan/iterations/06-checks-and-hashes.md section 12 (the nine catalog findings); plan/spikes/ten-year-picture.md section 8.1 (a8a3591, kept in view, not built). Branch iter-08-core-pack-and-brand from 3ad0a1f.
 
 ## 1. Outcome
@@ -76,7 +76,9 @@ None.
 5. At step 9: the CLAUDE.md edit.
 
 ## 11. Status and notes
-- 2026-12-11: Plan amended after the ten-year spike and committed (27addb3); Design's D-102 and spec.md edits committed (5a752f0), each with the owner's yes. Open question 6 answered (the owner's A). This file written and approved by the owner the same day, with two notes: `focus-inverse` in step 5's render beside hover, and a line on the finance pack's brand model in the release notes. Checks 73 of 73.
+- 2026-12-11: Plan amended after the ten-year spike and committed (27addb3); Design's D-102 and spec.md edits committed (5a752f0), each with the owner's yes. Open question 6 answered (the owner's A). This file written and approved by the owner the same day, with two notes: `focus-inverse` in step 5's render beside hover, and a line on the finance pack's brand model in the release notes. Checks 73 of 73. Step 1 committed (d9348cb) and pushed once with the owner's yes.
+- The owner asked (2026-12-11) to go on through the steps until a commit is a must, each step held as a tree with its own message in the scratchpad, committed in order with the owner's yes.
+- Step 2 complete: scripts/token-check.mjs reads every pack (a folder of tokens/ holding the core's three files; tokens/scripts/ is not one) and checks it with the core (check 5: its themes hold the same tokens, its colors are sound, every token under its top group, its references resolve within the pack or into the core); check 6, the core never refers to a pack; check 7, D-54's deprecations (the text "Use {name}. Removed in vX.Y.Z.", a literal value, the replacement existing in the core or a pack with an equal value in each theme, a number against a color's alpha for `opacity.pressed`, D-58). Eight new tests, each new check failing on a made-up broken file with its message; the real files pass (no pack or deprecation yet). Checks 81 of 81.
 
 ## 12. Findings
 None yet.
