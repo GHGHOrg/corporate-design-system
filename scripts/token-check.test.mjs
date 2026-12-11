@@ -60,6 +60,14 @@ test("check 1 fails when light and dark differ in tokens or types", () => {
   assert.ok(typed.some((p) => p.includes("a is color in light but dimension in dark")), typed.join("\n"));
 });
 
+test("check 1 (D-04 extended) fails when light and dark hold the same tokens in another order, in the core and in a pack", () => {
+  const light = collect({ color: { $type: "color", page: navy, card: navy, text: navy } });
+  const dark = collect({ color: { $type: "color", page: navy, text: navy, card: navy } });
+  assert.deepEqual(checkSameTokens(light, dark), ["light and dark list their tokens in another order from color.card (light) and color.text (dark) on (D-04)"]);
+  const p = pack({ gain: navy, loss: navy }, { loss: navy, gain: navy });
+  assert.match(checkPack(core(), p, "finance").join("\n"), /finance pack: light and dark list their tokens in another order from finance\.color\.gain \(light\) and finance\.color\.loss \(dark\) on \(D-04\)/);
+});
+
 test("check 2 fails on a hex that does not match its components", () => {
   const tokens = collect({ color: { $type: "color", page: color("#0A1A37", [10 / 255, 26 / 255, 54 / 255]) } });
   const problems = checkColors(tokens, "light");

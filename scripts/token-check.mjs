@@ -65,7 +65,8 @@ export function resolveToken(tokens, name) {
   return isReference(token.value) ? { error: `${name}: reference chain longer than 4` } : { token };
 }
 
-// 1. Light and dark hold the same tokens, each of the same type.
+// 1. Light and dark hold the same tokens, of the same types, in the same order (D-04, extended in iteration 08: a
+// generator that reads both themes may pair them by position). Run over every theme pair, the core's and each pack's.
 export function checkSameTokens(light, dark) {
   const problems = [];
   for (const name of light.keys()) if (!dark.has(name)) problems.push(`${name} is in light but not in dark`);
@@ -74,6 +75,11 @@ export function checkSameTokens(light, dark) {
     if (dark.has(name) && dark.get(name).type !== token.type) {
       problems.push(`${name} is ${token.type} in light but ${dark.get(name).type} in dark`);
     }
+  }
+  if (problems.length === 0) {
+    const [l, d] = [[...light.keys()], [...dark.keys()]];
+    const at = l.findIndex((name, i) => name !== d[i]);
+    if (at >= 0) problems.push(`light and dark list their tokens in another order from ${l[at]} (light) and ${d[at]} (dark) on (D-04)`);
   }
   return problems;
 }

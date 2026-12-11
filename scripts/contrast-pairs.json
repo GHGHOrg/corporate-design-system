@@ -21,7 +21,7 @@
     { "fg": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7"], "bg": ["card"], "themes": ["light", "dark"], "min": 3, "source": "decisions.md contrast check: slices on card (were slice-1 to slice-6 and slice-cash; D-76, iteration 08)" },
     { "fg": "link", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 4.5, "source": "D-57: text links (was accent; iteration 08)" },
     { "fg": "focus", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 3, "source": "D-63: the focus ring on page, card and float" },
-    { "fg": "focus-inverse", "bg": ["band", "summary", "bar"], "themes": ["light", "dark"], "min": 3, "source": "D-63: the focus ring on the band, summary card and bar", "planned": "OI-4" },
+    { "fg": "focus-inverse", "bg": ["band", "summary", "bar"], "themes": ["light", "dark"], "min": 3, "source": "D-63, D-103: the focus ring on the band, summary card and bar (on-band's colour in each theme)" },
     { "fg": "text-secondary", "bg": ["card"], "themes": ["light", "dark"], "min": 4.5, "opacity": 0.89, "source": "D-80: the chart message at opacity.chart-message" },
     { "fg": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7"], "bg": ["card"], "themes": ["light", "dark"], "min": 3, "opacity": 0.75, "source": "D-82: chart context series at opacity.chart-context (data-1 to data-7 since iteration 08)" },
     { "fg": "error", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 4.5, "source": "D-16, D-27: a refused field's message (added)" },
