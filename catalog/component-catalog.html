@@ -1,555 +1,643 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Component Catalog</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap:ital,wght@0,400;0,500;0,700;1,400&family=Asap+Condensed:wght@400;500;700&display=swap">
+<!-- The Corporate Design System's working drawing of its components (spec.md section 7), redrawn in iteration 08 from
+     the release files: every value in the token block below is a token of the core or the finance pack, and every icon is
+     its file in icons/ (scripts/catalog-check.mjs checks both, and the fonts). Open it from a clone: it loads Asap from
+     ../fonts/. A browser that refuses fonts from file:// pages (Firefox's strict origin policy) shows a fallback face;
+     serve the folder (for example `npx serve` or any local web server) to see Asap. Sample text only: the system gives
+     no wording (spec.md rule 13). Charts and their states come with plan/open-items.md OI-7. -->
 <style>
-/* Layout: a header, then one section per component; each section shows a light panel and a dark panel side by side
-   (stacked on a phone). Panels carry the Corporate Design System's tokens (D-07 to D-15); the page chrome follows the viewer's theme. 1 CSS px = 1 dp. */
+@font-face { font-family: "Asap"; src: url("../fonts/Asap%5Bwdth,wght%5D.ttf") format("truetype"); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: "Asap"; src: url("../fonts/Asap-Italic%5Bwdth,wght%5D.ttf") format("truetype"); font-weight: 100 900; font-style: italic; }
+@font-face { font-family: "Asap Condensed"; src: url("../fonts/AsapCondensed-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Asap Condensed"; src: url("../fonts/AsapCondensed-Medium.ttf") format("truetype"); font-weight: 500; }
+@font-face { font-family: "Asap Condensed"; src: url("../fonts/AsapCondensed-Bold.ttf") format("truetype"); font-weight: 700; }
+</style>
+<style id="catalog-tokens">
+/* Every value here is a token of the core or the finance pack, named after it (dots as hyphens) and written from the
+   token files in iteration 08; scripts/catalog-check.mjs fails if one differs, is deprecated or is no token. */
 :root {
-  --page-bg: #F4F6FA; --page-ink: #0A1A36; --page-muted: #4B5D75; --page-line: #CED8E6;
-  --sans: "Asap", sans-serif; --cond: "Asap Condensed", sans-serif;
+  --radius-default: 8px;
+  --radius-checkbox: 4px;
+  --space-margin: 12px;
+  --space-gap: 8px;
+  --space-inset: 10px;
+  --space-touch: 48px;
+  --icon-size: 24px;
+  --icon-size-small: 20px;
+  --icon-size-dense: 16px;
+  --icon-stroke: 2;
+  --bar-height: 72px;
+  --bar-pill-min-width: 84px;
+  --bar-pill-padding-top: 6px;
+  --bar-pill-padding-side: 4px;
+  --bar-pill-padding-bottom: 4px;
+  --bar-icon-gap: 2px;
+  --bar-line-width: 24px;
+  --bar-line-height: 3px;
+  --bar-line-gap: 3px;
+  --bar-text-only-height: 56px;
+  --bar-icon-only-height: 56px;
+  --breakpoint-medium: 600px;
+  --breakpoint-expanded: 840px;
+  --breakpoint-large: 1200px;
+  --breakpoint-extra-large: 1600px;
+  --layout-max-width: 1040px;
+  --layout-max-width-wide: 1600px;
+  --layout-column-min-width: 360px;
+  --layout-column-max-width: 516px;
+  --rail-width: 96px;
+  --rail-item-gap: 4px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --button-large-height: 48px;
+  --button-large-padding: 24px;
+  --button-medium-height: 40px;
+  --button-medium-padding: 20px;
+  --button-small-height: 32px;
+  --button-small-padding: 12px;
+  --button-text-padding: 12px;
+  --button-outline: 1px;
+  --button-small-free-space: 8px;
+  --tab-indicator-height: 3px;
+  --tab-indicator-width: 56px;
+  --field-height: 56px;
+  --field-padding: 12px;
+  --field-dense-height: 40px;
+  --field-dense-width: 120px;
+  --field-dense-padding: 8px;
+  --field-outline: 1px;
+  --field-focus-outline: 2px;
+  --field-mark-size: 20px;
+  --field-dense-mark-size: 16px;
+  --chip-height: 32px;
+  --chip-padding: 12px;
+  --chip-check-size: 16px;
+  --chip-check-gap: 6px;
+  --chip-item-gap: 6px;
+  --checkbox-size: 18px;
+  --checkbox-outline: 2px;
+  --checkbox-dense-size: 16px;
+  --checkbox-dense-outline: 1.5px;
+  --checkbox-mark-size: 14px;
+  --checkbox-dense-label-gap: 8px;
+  --radio-size: 20px;
+  --radio-outline: 2px;
+  --radio-dot: 10px;
+  --row-dense-read-height: 36px;
+  --row-control-gap: 12px;
+  --layer-dialog-padding: 16px;
+  --layer-dialog-gap: 12px;
+  --layer-dialog-side: 20px;
+  --layer-menu-width: 196px;
+  --layer-choice-max-width: 360px;
+  --layer-menu-item-padding: 16px;
+  --layer-blocked-outline: 2px;
+  --card-gap: 4px;
+  --band-height: 64px;
+  --band-side: 4px;
+  --picker-cell: 40px;
+  --picker-dense-cell: 28px;
+  --picker-top: 24px;
+  --picker-dense-top: 16px;
+  --picker-padding: 12px;
+  --picker-dense-padding: 6px;
+  --chart-donut-label-threshold: 0.05;
+  --opacity-disabled: 0.38;
+  --opacity-unavailable: 0.55;
+  --finance-field-ratio-width: 64px;
+  --finance-donut-size: 168px;
+  --finance-donut-ring: 30px;
+  --finance-donut-swatch: 16px;
+  --finance-donut-gap-degrees: 2;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --page-bg: #070F1F; --page-ink: #E6ECF5; --page-muted: #9DB0C9; --page-line: #1E2F4A; color-scheme: dark } }
-:root[data-theme="dark"] { --page-bg: #070F1F; --page-ink: #E6ECF5; --page-muted: #9DB0C9; --page-line: #1E2F4A; color-scheme: dark }
-body { margin: 0; background: var(--page-bg); color: var(--page-ink); font-family: var(--sans); }
-.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 56px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: flex; flex-direction: column; gap: 36px; }
-h1 { font-size: 28px; font-weight: 500; margin: 0; }
-h2 { font-size: 20px; font-weight: 500; margin: 0; }
-p { margin: 0; line-height: 1.5; max-width: 74ch; color: var(--page-muted); }
-p strong { color: var(--page-ink); font-weight: 500; }
+.panel {
+  --color-page: #EBF0F8;
+  --color-card: #DFE7F6;
+  --color-float: #DFE7F6;
+  --color-band: #0A1A36;
+  --color-on-band: #FFFFFF;
+  --color-summary: #153D5A;
+  --color-on-summary: #FFFFFF;
+  --color-on-summary-muted: #B0C4E8;
+  --color-text: #0A1A36;
+  --color-text-secondary: #295C85;
+  --color-divider: #B0C4E8;
+  --color-link: #376A9E;
+  --color-main-action: #C9A227;
+  --color-on-main-action: #0A1A36;
+  --color-button-line: #376A9E;
+  --color-button-text: #0E2B47;
+  --color-field-line: #376A9E;
+  --color-focus: #0A1A36;
+  --color-focus-inverse: #FFFFFF;
+  --color-chip-on: #0E2B47;
+  --color-on-chip-on: #FFFFFF;
+  --color-check: #0E2B47;
+  --color-on-check: #FFFFFF;
+  --color-bar: #0A1A36;
+  --color-bar-label: #8AABC5;
+  --color-bar-selected: #E0BC4A;
+  --color-bar-pill: #1C4F6C;
+  --color-bar-line: rgba(0, 0, 0, 0);
+  --color-error: #7A541F;
+  --color-press: rgba(10, 26, 54, 0.1);
+  --color-hover: rgba(10, 26, 54, 0.05);
+  --color-scrim: rgba(10, 26, 54, 0.5);
+  --color-data-1: #3949AB;
+  --color-data-2: #A04F00;
+  --color-data-3: #7B1FA2;
+  --color-data-4: #01579B;
+  --color-data-5: #6D4C41;
+  --color-data-6: #5D6B00;
+  --color-data-7: #00696F;
+  --color-slice-label: #FFFFFF;
+  --color-icon-action: #0E2B47;
+  --color-icon-chevron: #295C85;
+  --color-icon-band: #FFFFFF;
+  --color-button-on-summary-line: #B0C4E8;
+  --color-button-on-summary-text: #FFFFFF;
+  --shadow-card: 0px 1px 3px 0px rgba(10, 26, 54, 0.26), 0px 4px 12px 0px rgba(10, 26, 54, 0.16);
+  --finance-color-gain: #1B6B1F;
+  --finance-color-loss: #B3261E;
+  --finance-color-gain-on-summary: #8FE08A;
+  --finance-color-loss-on-summary: #FFC2BB;
+  --finance-color-cash: #00696F;
+}
+.panel.dark {
+  --color-page: #0A1A36;
+  --color-card: #0E2B47;
+  --color-float: #153D5A;
+  --color-band: #0A1A36;
+  --color-on-band: #E6ECF5;
+  --color-summary: #1C4F6C;
+  --color-on-summary: #FFFFFF;
+  --color-on-summary-muted: #B0C4E8;
+  --color-text: #E6ECF5;
+  --color-text-secondary: #B0C4E8;
+  --color-divider: #1C4F6C;
+  --color-link: #E0BC4A;
+  --color-main-action: #E0BC4A;
+  --color-on-main-action: #0A1A36;
+  --color-button-line: #E0BC4A;
+  --color-button-text: #E0BC4A;
+  --color-field-line: #6291B9;
+  --color-focus: #E0BC4A;
+  --color-focus-inverse: #E6ECF5;
+  --color-chip-on: #E0BC4A;
+  --color-on-chip-on: #0A1A36;
+  --color-check: #E0BC4A;
+  --color-on-check: #0A1A36;
+  --color-bar: #050D1C;
+  --color-bar-label: #8AABC5;
+  --color-bar-selected: #E0BC4A;
+  --color-bar-pill: rgba(0, 0, 0, 0);
+  --color-bar-line: #E0BC4A;
+  --color-error: #E2BF8D;
+  --color-press: rgba(255, 255, 255, 0.1);
+  --color-hover: rgba(255, 255, 255, 0.06);
+  --color-scrim: rgba(0, 0, 0, 0.6);
+  --color-data-1: #9FA8DA;
+  --color-data-2: #FFB74D;
+  --color-data-3: #CE93D8;
+  --color-data-4: #81D4FA;
+  --color-data-5: #BCAAA4;
+  --color-data-6: #DCE775;
+  --color-data-7: #4DD0E1;
+  --color-slice-label: #000000;
+  --color-icon-action: #E0BC4A;
+  --color-icon-chevron: #B0C4E8;
+  --color-icon-band: #E6ECF5;
+  --color-button-on-summary-line: #E0BC4A;
+  --color-button-on-summary-text: #E0BC4A;
+  --shadow-card: 0px 1px 3px 0px rgba(0, 0, 0, 0.62), 0px 5px 14px 0px rgba(0, 0, 0, 0.48);
+  --finance-color-gain: #7FD47A;
+  --finance-color-loss: #FFB4AB;
+  --finance-color-gain-on-summary: #8FE08A;
+  --finance-color-loss-on-summary: #FFC2BB;
+  --finance-color-cash: #4DD0E1;
+}
+</style>
+<style>
+/* Page chrome follows the viewer's theme; the panels carry the system's two themes side by side, 1 CSS px = 1 dp. */
+:root { color-scheme: light dark; --page-bg: light-dark(#F4F6FA, #070F1F); --page-ink: light-dark(#0A1A36, #E6ECF5); --page-muted: light-dark(#4B5D75, #9DB0C9); --page-line: light-dark(#CED8E6, #1E2F4A); --sans: "Asap", system-ui, sans-serif; --cond: "Asap Condensed", "Asap", system-ui, sans-serif; }
+:root[data-theme="light"] { color-scheme: light; } :root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--page-bg); color: var(--page-ink); font-family: var(--sans); overflow-x: clip; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 28px max(16px, 3vw) 56px; display: flex; flex-direction: column; gap: 36px; }
+h1 { font-size: 30px; font-weight: 500; margin: 0; } h2 { font-size: 20px; font-weight: 500; margin: 0; }
+p { margin: 0; line-height: 1.5; max-width: 74ch; color: var(--page-muted); } p b { color: var(--page-ink); font-weight: 500; }
 header, section { display: flex; flex-direction: column; gap: 10px; }
+.layer-head { border-top: 2px solid var(--page-line); padding-top: 20px; }
 .pair { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 4px; }
 .mode { font: 500 13px var(--cond); color: var(--page-muted); margin-bottom: 6px; }
 
-/* ---------- Tokens ---------- */
-.panel {
-  --page: #EBF0F8; --card: #DFE7F6; --float: #DFE7F6; --band: #0A1A36; --on-band: #FFFFFF; --summary: #153D5A;
-  --ink: #0A1A36; --muted: #295C85; --divider: #B0C4E8; --accent: #376A9E;
-  --gold: #C9A227; --on-gold: #0A1A36; --btn-line: #376A9E; --btn-text: #0E2B47;
-  --field-line: #376A9E; --focus: #0A1A36; --chip-on: #0E2B47; --on-chip-on: #FFFFFF;
-  --bar: #0A1A36; --bar-label: #8AABC5; --bar-sel: #E0BC4A; --pill: #1C4F6C; --bar-ind: transparent;
-  --gain: #1B6B1F; --loss: #B3261E; --gain-s: #8FE08A; --loss-s: #FFC2BB; --on-summary-muted: #B0C4E8;
-  --press: rgba(10, 26, 54, .10); --scrim: rgba(10, 26, 54, .50);
-  --shadow: 0 1px 3px rgba(10, 26, 54, .26), 0 4px 12px rgba(10, 26, 54, .16);
-  --radius: 8px; --margin: 12px; --gap: 8px; --inset: 10px;
-  width: 360px; max-width: 100%; box-sizing: border-box; background: var(--page); color: var(--ink);
-  border-radius: 8px; border: 1px solid var(--page-line); padding: var(--margin);
-  display: flex; flex-direction: column; gap: var(--gap); font-family: var(--sans); }
-.panel.dark {
-  --page: #0A1A36; --card: #0E2B47; --float: #153D5A; --band: #0A1A36; --on-band: #E6ECF5; --summary: #1C4F6C;
-  --ink: #E6ECF5; --muted: #B0C4E8; --divider: #1C4F6C; --accent: #E0BC4A;
-  --gold: #E0BC4A; --on-gold: #0A1A36; --btn-line: #E0BC4A; --btn-text: #E0BC4A;
-  --field-line: #6291B9; --focus: #E0BC4A; --chip-on: #E0BC4A; --on-chip-on: #0A1A36;
-  --bar: #050D1C; --bar-label: #8AABC5; --bar-sel: #E0BC4A; --pill: transparent; --bar-ind: #E0BC4A;
-  --gain: #7FD47A; --loss: #FFB4AB;
-  --press: rgba(255, 255, 255, .10); --scrim: rgba(0, 0, 0, .60);
-  --shadow: 0 1px 3px rgba(0, 0, 0, .62), 0 5px 14px rgba(0, 0, 0, .48); }
-.panel .lbl { font: 400 12px/16px var(--cond); color: var(--muted); }
+/* A panel is a 360-wide phone (plus its 1 px border), so a layer drawn edge to edge has the phone's full width. */
+.panel { width: 362px; max-width: 100%; background: var(--color-page); color: var(--color-text); border: 1px solid var(--page-line); border-radius: var(--radius-default); padding: var(--space-margin); display: flex; flex-direction: column; gap: var(--space-gap); font-family: var(--sans); }
+.panel.wide { width: 760px; }
+.lbl { font: 400 12px/16px var(--cond); color: var(--color-text-secondary); }
 .num { font-variant-numeric: tabular-nums; }
-.g { color: var(--gain); } .l { color: var(--loss); }
-.row-of { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row-of { display: flex; flex-wrap: wrap; gap: var(--space-gap); align-items: center; }
 .stack { display: flex; flex-direction: column; gap: 4px; }
-.pressed { box-shadow: inset 0 0 0 999px var(--press); }
-.dis { opacity: .38; }
+.pressed { box-shadow: inset 0 0 0 999px var(--color-press); }
+.hovered { box-shadow: inset 0 0 0 999px var(--color-hover); }
+.dis { opacity: var(--opacity-disabled); }
+.ring { outline: var(--focus-ring-width) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+.ring-inv { outline: var(--focus-ring-width) solid var(--color-focus-inverse); outline-offset: var(--focus-ring-offset); }
+svg.ic { width: var(--icon-size); height: var(--icon-size); display: block; flex: none; }
+/* An element that holds an icon centres it; a box sized for its icon (a field's mark) makes the icon fill it. */
+[data-icon] { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.field .mark svg { width: 100%; height: 100%; }
+svg.sm { width: var(--icon-size-small); height: var(--icon-size-small); } svg.de { width: var(--icon-size-dense); height: var(--icon-size-dense); }
+.t-body { font: 400 16px/24px var(--sans); } .t-small { font: 400 14px/20px var(--sans); } .t-note { font: 400 12px/16px var(--sans); }
+.t-one { font: 400 12px/16px var(--cond); } .t-head { font: 500 16px/24px var(--sans); } .t-title { font: 500 22px/28px var(--sans); }
+.t-big { font: 500 32px/40px var(--sans); } .t-label { font: 500 14px/20px var(--sans); color: var(--color-text-secondary); }
+.t-col { font: 500 12px/16px var(--cond); color: var(--color-text-secondary); } .t-tab { font: 500 14px/20px var(--cond); }
+.sec { color: var(--color-text-secondary); }
 
-/* Buttons */
-.btn { height: 40px; padding: 0 20px; border-radius: var(--radius); display: inline-flex; align-items: center; justify-content: center;
-  font: 500 14px/20px var(--sans); box-sizing: border-box; border: 1px solid transparent; }
-.btn.filled { background: var(--gold); color: var(--on-gold); }
-.btn.out { border-color: var(--btn-line); color: var(--btn-text); }
-.btn.text { color: var(--btn-text); padding: 0 12px; }
-/* Three sizes. M is the default above. S: 32 tall, Asap Condensed 14; L: 48 tall, Asap 16. S keeps a 48 touch area around it. */
-.btn.s { height: 32px; padding: 0 12px; font: 500 14px/20px var(--cond); }
-.btn.l { height: 48px; padding: 0 24px; font: 500 16px/24px var(--sans); }
-.btn.text.s { padding: 0 8px; } .btn.text.l { padding: 0 16px; }
+/* Buttons (7.1) */
+.btn { height: var(--button-medium-height); padding: 0 var(--button-medium-padding); border-radius: var(--radius-default); display: inline-flex; align-items: center; justify-content: center; gap: var(--chip-check-gap); font: 500 14px/20px var(--sans); border: var(--button-outline) solid transparent; }
+.btn.filled { background: var(--color-main-action); color: var(--color-on-main-action); }
+.btn.out { border-color: var(--color-button-line); color: var(--color-button-text); }
+.btn.text { color: var(--color-button-text); padding: 0 var(--button-text-padding); }
+.btn.s { height: var(--button-small-height); padding: 0 var(--button-small-padding); font: 500 14px/20px var(--cond); }
+.btn.l { height: var(--button-large-height); padding: 0 var(--button-large-padding); font: 500 16px/24px var(--sans); }
 .btn.wide { width: 100%; }
-.hit { outline: 1px dashed var(--muted); outline-offset: 8px; }
+.free { outline: 1px dashed var(--color-text-secondary); outline-offset: var(--button-small-free-space); }
+.ib { width: var(--space-touch); height: var(--space-touch); display: inline-flex; align-items: center; justify-content: center; color: var(--color-icon-action); border-radius: var(--radius-default); }
+a.lnk { color: var(--color-link); text-decoration: underline; text-underline-offset: 2px; }
 
-/* Fields */
-.field { position: relative; height: 56px; border: 1px solid var(--field-line); border-radius: var(--radius); box-sizing: border-box;
-  display: flex; align-items: center; gap: 8px; padding: 0 12px; font: 400 16px/24px var(--sans); }
-.field .fl { position: absolute; top: -9px; left: 8px; padding: 0 4px; background: var(--page); font: 400 12px/16px var(--sans); color: var(--muted); }
-.field .ph { color: var(--muted); }
-.field .v { flex: 1; }
-.field.focus { border: 2px solid var(--focus); padding: 0 11px; }
-/* Dense field: 40 tall inside a 48 touch area, Asap 14, padding 8, no floating label: its label sits beside it in the row. */
-.dline { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 48px; }
-.field.dense { height: 40px; width: 120px; padding: 0 8px; font: 400 14px/20px var(--sans); }
-.field.dense.focus, .field.dense.err { padding: 0 7px; }
-/* Dense date field (one with a calendar): sized to its content, at least 120, never wrapping (D-28). */
-.field.dense:has(.ic20) { width: auto; min-width: 120px; white-space: nowrap; }
-.field.dense .bang { width: 16px; height: 16px; font-size: 11px; line-height: 16px; }
-.dhelp { text-align: right; font: 500 12px/16px var(--sans); color: var(--err); }
-.field.focus .fl { color: var(--ink); font-weight: 500; }
-.caret { display: inline-block; width: 2px; height: 22px; background: var(--focus); vertical-align: middle; margin-left: 1px; }
-.panel { --err: #7A541F; } .panel.dark { --err: #E2BF8D; }
-.field.err { border: 2px solid var(--err); padding: 0 11px; }
-.field.err .fl { color: var(--err); font-weight: 500; }
-.bang { width: 20px; height: 20px; border-radius: 50%; background: var(--err); color: var(--page); font: 700 14px/20px var(--sans); text-align: center; flex: none; }
-.help { display: flex; gap: 6px; align-items: flex-start; font: 400 12px/16px var(--sans); color: var(--muted); padding: 4px 12px 0; }
-.help.err { color: var(--err); font-weight: 500; }
+/* Fields (7.2) */
+.field { position: relative; height: var(--field-height); border: var(--field-outline) solid var(--color-field-line); border-radius: var(--radius-default); display: flex; align-items: center; gap: var(--space-gap); padding: 0 var(--field-padding); font: 400 16px/24px var(--sans); }
+.field .fl { position: absolute; top: -9px; left: 8px; padding: 0 4px; background: var(--color-page); font: 400 12px/16px var(--sans); color: var(--color-text-secondary); }
+.card .field .fl { background: var(--color-card); }
+.field .v { flex: 1; } .field .ph { color: var(--color-text-secondary); flex: 1; }
+.field.focus { border: var(--field-focus-outline) solid var(--color-focus); padding: 0 calc(var(--field-padding) - 1px); }
+.field.err { border: var(--field-focus-outline) solid var(--color-error); padding: 0 calc(var(--field-padding) - 1px); }
+.field.err .fl, .msg { color: var(--color-error); }
+.field .mark { color: var(--color-error); width: var(--field-mark-size); height: var(--field-mark-size); }
+.note { font: 400 12px/16px var(--sans); color: var(--color-text-secondary); padding: 4px var(--field-padding) 0; }
+.msg { font: 500 12px/16px var(--sans); padding: 4px var(--field-padding) 0; }
+.dline { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-gap); min-height: var(--space-touch); }
+.field.dense { height: var(--field-dense-height); width: var(--field-dense-width); padding: 0 var(--field-dense-padding); font: 400 14px/20px var(--sans); }
+.field.dense.focus, .field.dense.err { padding: 0 calc(var(--field-dense-padding) - 1px); }
+.field.dense .mark { width: var(--field-dense-mark-size); height: var(--field-dense-mark-size); }
+.field .trail { color: var(--color-icon-action); }
+.derived { font: 400 14px/20px var(--sans); color: var(--color-text-secondary); padding: 0 var(--field-padding); }
 
-/* Cards and rows */
-.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
-.card.summary { background: var(--summary); color: #FFFFFF; }
-.pad { padding: var(--inset); display: flex; flex-direction: column; gap: 4px; }
-.r { display: flex; align-items: center; gap: 10px; padding: var(--inset); min-height: 48px; box-sizing: border-box; }
-.r .grow { flex: 1; min-width: 0; }
-/* Dense rows: one line, Asap 14 with Asap Condensed 12 for the secondary figure, padding 4 above and below.
-   Tappable: still 48 tall (spec 6). Read-only (.ro): 36 tall. */
-.r.dense { min-height: 48px; padding: 4px var(--inset); gap: 8px; }
-.r.dense.ro { min-height: 36px; }
-.r.dense .f14 { white-space: nowrap; }
-.r.dense .two { display: flex; align-items: baseline; gap: 8px; }
-.r.dense .chev { font-size: 16px; }
-.end { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
-.div { height: 1px; background: var(--divider); margin: 0 var(--inset); }
-.sw { width: 16px; height: 16px; border-radius: 50%; flex: none; }
-.chev { color: var(--muted); font-size: 18px; }
-.f16 { font: 400 16px/24px var(--sans); } .f14 { font: 400 14px/20px var(--sans); } .f12c { font: 400 12px/16px var(--cond); }
-.f32 { font: 500 32px/40px var(--sans); } .f22 { font: 500 22px/28px var(--sans); } .f16m { font: 500 16px/24px var(--sans); }
+/* Selection controls (7.3) */
+.cb { display: flex; align-items: center; gap: var(--row-control-gap); min-height: var(--space-touch); padding: 0 var(--space-inset); font: 400 16px/24px var(--sans); }
+.cb .box { width: var(--checkbox-size); height: var(--checkbox-size); border-radius: var(--radius-checkbox); border: var(--checkbox-outline) solid var(--color-button-line); display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--color-on-check); }
+.cb .box.on { background: var(--color-check); border-color: var(--color-check); }
+.cb .box svg { width: var(--checkbox-mark-size); height: var(--checkbox-mark-size); }
+.cb.dense { gap: var(--checkbox-dense-label-gap); font: 400 14px/20px var(--sans); }
+.cb.dense .box { width: var(--checkbox-dense-size); height: var(--checkbox-dense-size); border-width: var(--checkbox-dense-outline); }
+.rad { display: flex; align-items: center; gap: var(--row-control-gap); min-height: var(--space-touch); padding: 0 var(--space-inset); font: 400 16px/24px var(--sans); }
+.rad .o { width: var(--radio-size); height: var(--radio-size); border-radius: 50%; border: var(--radio-outline) solid var(--color-button-line); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.rad.on .o { border-color: var(--color-check); } .rad.on .o::after { content: ""; width: var(--radio-dot); height: var(--radio-dot); border-radius: 50%; background: var(--color-check); }
+.rad .grow, .r .grow { flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--chip-item-gap); padding: calc((var(--space-touch) - var(--chip-height)) / 2) 0; }
+.chip { height: var(--chip-height); padding: 0 var(--chip-padding); border-radius: var(--radius-default); display: inline-flex; align-items: center; gap: var(--chip-check-gap); font: 500 14px/20px var(--cond); border: var(--button-outline) solid var(--color-button-line); color: var(--color-button-text); }
+.chip.on { background: var(--color-chip-on); color: var(--color-on-chip-on); border-color: var(--color-chip-on); }
+.chip svg { width: var(--chip-check-size); height: var(--chip-check-size); }
 
-/* Checkbox: 18 dp box, corner 4 (8 would read as a radio button), 2 dp outline in button-line; checked fills with navy 9 (light) or gold (dark).
-   The whole row is the touch target, at least 48 tall. */
-.panel { --check: #0E2B47; --on-check: #FFFFFF; } .panel.dark { --check: #E0BC4A; --on-check: #0A1A36; }
-.cb { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 var(--inset); box-sizing: border-box; font: 400 16px/24px var(--sans); }
-.box { width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--btn-line); box-sizing: border-box; flex: none;
-  display: inline-flex; align-items: center; justify-content: center; font: 700 12px/1 var(--sans); }
-.box.on { background: var(--check); border-color: var(--check); color: var(--on-check); }
-/* Dense checkbox: 16 dp box, corner 4, 1.5 dp outline, label Asap 14, gap 8; the row is still the 48 touch target. */
-.cb.dense { gap: 8px; font: 400 14px/20px var(--sans); }
-.cb.dense .box { width: 16px; height: 16px; border-width: 1.5px; font-size: 11px; }
+/* Rows (7.4) */
+.card { background: var(--color-card); border-radius: var(--radius-default); box-shadow: var(--shadow-card); }
+.pad { padding: var(--space-inset); display: flex; flex-direction: column; gap: var(--card-gap); }
+.r { display: flex; align-items: center; gap: var(--row-control-gap); padding: var(--space-inset); min-height: var(--space-touch); }
+.r.dense { padding: 4px var(--space-inset); gap: var(--space-gap); font: 400 14px/20px var(--sans); }
+.r.ro { min-height: var(--row-dense-read-height); }
+.r .chev { color: var(--color-icon-chevron); }
+.div { height: 1px; background: var(--color-divider); margin: 0 var(--space-inset); }
+.kv { display: flex; justify-content: space-between; gap: var(--row-control-gap); padding: 6px 0; font: 400 16px/24px var(--sans); }
+.kv span:first-child { color: var(--color-text-secondary); } .kv span:last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.kv.tot { border-top: 1px solid var(--color-divider); margin-top: 4px; padding-top: 10px; font-weight: 500; } .kv.tot span:first-child { color: var(--color-text); }
+.unavail { border: 1px dashed var(--color-text-secondary); border-radius: var(--radius-default); opacity: var(--opacity-unavailable); }
+.spin { color: var(--color-icon-action); }
+@media (prefers-reduced-motion: no-preference) { .spin.run svg { animation: turn 1s linear infinite; } @keyframes turn { to { transform: rotate(1turn); } } }
 
-/* Radio button (D-36): 20 circle, 2 outline in button-line; selected turns the outline to the check color and adds a 10 dot.
-   The whole row is the touch target, 48 tall; "default" in Asap Condensed 12. */
-.rad { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 var(--inset); box-sizing: border-box; font: 400 16px/24px var(--sans); }
-.rad .o { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--btn-line); box-sizing: border-box; flex: none; display: inline-flex; align-items: center; justify-content: center; }
-.rad.on .o { border-color: var(--check); }
-.rad.on .o::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--check); }
-.rad .grow { flex: 1; min-width: 0; }
+/* Surfaces and messages (7.5) */
+.band { background: var(--color-band); color: var(--color-on-band); height: var(--band-height); padding: 0 var(--band-side); border-radius: var(--radius-default); display: flex; align-items: center; gap: 4px; }
+.panel.dark .band { background: var(--color-page); }
+.band .ib { color: var(--color-icon-band); }
+.summary { background: var(--color-summary); color: var(--color-on-summary); border-radius: var(--radius-default); box-shadow: var(--shadow-card); padding: var(--space-inset); display: flex; flex-direction: column; gap: var(--card-gap); }
+.summary .k { font: 400 14px/20px var(--sans); color: var(--color-on-summary-muted); }
+.summary .btn.out { border-color: var(--color-button-on-summary-line); color: var(--color-button-on-summary-text); align-self: flex-start; }
+.notice { display: flex; gap: var(--space-gap); align-items: flex-start; font: 400 14px/20px var(--sans); }
+.notice svg { color: var(--color-icon-action); width: var(--icon-size-small); height: var(--icon-size-small); }
+.warn { display: flex; gap: var(--space-gap); align-items: center; font: 500 14px/20px var(--sans); }
+.warn svg { color: var(--color-icon-action); width: var(--icon-size-small); height: var(--icon-size-small); }
+.blocked { border: var(--layer-blocked-outline) solid var(--color-error); border-radius: var(--radius-default); padding: var(--space-inset); display: flex; gap: var(--space-gap); align-items: flex-start; background: var(--color-card); font: 400 14px/20px var(--sans); }
+.blocked svg { color: var(--color-error); width: var(--field-mark-size); height: var(--field-mark-size); } .blocked b { font-weight: 500; color: var(--color-error); }
+.done { display: flex; gap: var(--space-gap); align-items: center; } .done svg { color: var(--color-icon-action); }
+.step { font: 500 14px/20px var(--cond); color: var(--color-text-secondary); }
 
-/* Icon button (D-36): 48 square, a 24 icon in the button color, no outline; pressed and disabled as the other buttons. */
-.ib { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; color: var(--btn-text); border-radius: var(--radius); }
+/* Layers (7.6) */
+.stage { position: relative; height: 260px; border-radius: var(--radius-default); overflow: hidden; background: var(--color-page); border: 1px dashed var(--color-divider); }
+.stage.tall { height: 470px; } .stage.dense { height: 340px; } .stage.side { height: 420px; }
+/* The date pickers run edge to edge on a narrow screen (spec.md 7.6): their days sit space.touch apart, 7 x 48 = 336,
+   which only the full 360 width holds with the picker's padding. */
+.stage.edge { margin-inline: calc(-1 * var(--space-margin)); border-radius: 0; border-inline: 0; }
+.behind { padding: var(--space-margin); display: flex; flex-direction: column; gap: var(--space-gap); }
+.ghost { height: 44px; border-radius: var(--radius-default); background: var(--color-card); }
+.scrim { position: absolute; inset: 0; background: var(--color-scrim); }
+.layer { position: absolute; background: var(--color-float); border-radius: var(--radius-default); box-shadow: var(--shadow-card); }
+.dialog { left: var(--layer-dialog-side); right: var(--layer-dialog-side); top: 36px; padding: var(--layer-dialog-padding); display: flex; flex-direction: column; gap: var(--layer-dialog-gap); }
+.acts { display: flex; justify-content: flex-end; gap: var(--space-gap); }
+.menu { inset-inline-end: var(--space-margin); top: var(--space-margin); width: var(--layer-menu-width); padding: 4px 0; }
+.menu div { min-height: var(--space-touch); display: flex; align-items: center; padding: 0 var(--layer-menu-item-padding); font: 400 16px/24px var(--sans); }
+.choice { left: var(--space-margin); right: var(--space-margin); max-width: var(--layer-choice-max-width); top: 84px; padding: 4px 0; }
+.choice div { min-height: var(--space-touch); display: flex; align-items: center; gap: var(--space-gap); padding: 0 var(--layer-menu-item-padding); font: 400 16px/24px var(--sans); }
+.dp { padding: var(--picker-padding); display: flex; flex-direction: column; gap: var(--space-gap); left: 0; right: 0; top: var(--picker-top); }
+.dp-head { display: flex; align-items: center; justify-content: space-between; min-height: var(--space-touch); }
+.dp-head .ib { color: var(--color-icon-action); }
+.dp-grid { display: grid; grid-template-columns: repeat(7, var(--space-touch)); justify-content: center; row-gap: 8px; justify-items: center; }
+.dp-grid .wd { font: 500 12px/16px var(--cond); color: var(--color-text-secondary); }
+.dp-grid .d { width: var(--picker-cell); height: var(--picker-cell); border-radius: var(--radius-default); display: flex; align-items: center; justify-content: center; font: 400 14px/20px var(--sans); font-variant-numeric: tabular-nums; }
+.dp-grid .d.today { border: 1px solid var(--color-button-line); }
+.dp-grid .d.sel { background: var(--color-chip-on); color: var(--color-on-chip-on); font-weight: 500; }
+.dp.dense { padding: var(--picker-dense-padding); top: var(--picker-dense-top); left: 0; right: 0; gap: 2px; }
+.dp.dense .d { width: var(--picker-dense-cell); height: var(--picker-dense-cell); }
+.dp.beside { left: 200px; right: auto; top: 96px; }
 
-/* Chips */
-.chip { height: 32px; padding: 0 12px; border-radius: var(--radius); display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
-  font: 500 14px/20px var(--cond); border: 1px solid var(--btn-line); color: var(--btn-text); }
-.chip.on { background: var(--chip-on); color: var(--on-chip-on); border-color: var(--chip-on); }
-.chip-hit { padding: 8px 0; }
+/* Navigation (7.7) */
+.bar { display: flex; background: var(--color-bar); border-radius: var(--radius-default); padding: 0 4px; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bar-icon-gap); color: var(--color-bar-label); font: 500 14px/20px var(--cond); }
+.tab.on { color: var(--color-bar-selected); font-weight: 700; }
+.bar.text .tab { min-height: var(--bar-text-only-height); } .bar.it .tab { min-height: var(--bar-height); } .bar.io .tab { min-height: var(--bar-icon-only-height); }
+.pill { display: flex; flex-direction: column; align-items: center; gap: var(--bar-icon-gap); padding: var(--bar-pill-padding-top) var(--bar-pill-padding-side) var(--bar-pill-padding-bottom); border-radius: var(--radius-default); min-width: var(--bar-pill-min-width); }
+.tab.on .pill { background: var(--color-bar-pill); }
+.tab .line { width: var(--bar-line-width); height: var(--bar-line-height); margin-top: var(--bar-line-gap); border-radius: 2px; }
+.tab.on .line { background: var(--color-bar-line); }
+.screen { display: flex; gap: 0; height: 300px; border-radius: var(--radius-default); overflow: hidden; border: 1px dashed var(--color-divider); }
+.rail { width: var(--rail-width); background: var(--color-bar); padding-top: var(--space-margin); display: flex; flex-direction: column; gap: var(--rail-item-gap); flex: none; }
+.rail .tab { flex: none; min-height: var(--bar-height); }
+.content { flex: 1; padding: var(--space-margin); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-gap); align-content: start; }
+.tabs { display: flex; border-bottom: 1px solid var(--color-divider); }
+.tabs span { flex: 1; min-height: var(--space-touch); display: flex; align-items: center; justify-content: center; position: relative; color: var(--color-text-secondary); font: 500 14px/20px var(--cond); }
+.tabs span.on { color: var(--color-button-text); font-weight: 700; }
+.tabs span.on::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: var(--tab-indicator-width); height: var(--tab-indicator-height); border-radius: 3px 3px 0 0; background: var(--color-button-text); }
 
-/* Tabs in a screen */
-.tabs { display: flex; border-bottom: 1px solid var(--divider); }
-.tabs span { flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; font: 500 14px/20px var(--cond); color: var(--muted); position: relative; }
-.tabs span.on { color: var(--btn-text); }
-.tabs span.on::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 56px; height: 3px; border-radius: 3px 3px 0 0; background: var(--btn-text); }
-
-/* Bottom bar */
-.bar { display: flex; background: var(--bar); border-radius: var(--radius); padding: 0 4px; }
-.tab { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 500 14px/20px var(--cond); color: var(--bar-label); padding: 6px 2px; box-sizing: border-box; }
-.tab span { padding: 4px 10px; border-radius: var(--radius); }
-.tab::after { content: ""; width: 24px; height: 3px; margin-top: 3px; border-radius: 2px; }
-.tab.on { color: var(--bar-sel); font-weight: 700; }
-.tab.on span { background: var(--pill); }
-.tab.on::after { background: var(--bar-ind); }
-
-/* Bottom bar with icons: 24 dp line icons in the label color. Icon and text: the pill (light) sits behind the icon, label under it, bar 72 tall.
-   Icon only: bar 56 tall, the pill behind the icon; each tab's name goes to TalkBack only. */
-/* Icons: Lucide (D-19, D-25), 24 dp, Lucide's own stroke of 2 (D-24); the dense date field's calendar is 20. Drawn inline (no outside script). */
-.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
-.ic20 { width: 20px; height: 20px; color: var(--btn-text); }
-/* A refused field's mark: Lucide's circle-alert in bronze, 20 (16 in a dense field) (D-27). */
-.ic.alert { width: 20px; height: 20px; color: var(--err); }
-.field.dense .ic.alert { width: 16px; height: 16px; }
-.chev .ic20, .x .ic20 { color: var(--muted); }
-.ic16 { width: 16px; height: 16px; }
-.box .ic { width: 14px; height: 14px; stroke-width: 3; color: var(--on-check); }
-.cb.dense .box .ic { width: 12px; height: 12px; }
-.tab.it { min-height: 72px; gap: 2px; }
-.tab.io { min-height: 56px; }
-.tab.it span, .tab.io span { padding: 4px 16px; }
-.tab.it .both { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 4px; border-radius: 8px; min-width: 84px; box-sizing: border-box; } /* one pill size on every tab (D-37) */
-.tab.it .t { padding: 0; font: 500 14px/20px var(--cond); background: none; }
-.tab.it.on .t { font-weight: 700; }
-.tab.it.on .both { background: var(--pill); }
-
-/* Date picker: a layer inside the window (never a separate window). Month header with arrows, Sunday-first weekday row,
-   day cells 44 wide and 40 tall with radius 8; today outlined, the picked day filled (navy 9 light, gold dark). Typing stays possible. */
-.stage.tall { height: 520px; }
-.dp { position: absolute; left: 12px; right: 12px; top: 24px; background: var(--float); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.dp-head { display: flex; align-items: center; justify-content: space-between; }
-.dp-head .arw { min-width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; color: var(--btn-text); }
-.dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 8px; justify-items: center; }
-/* Dense picker: day cells 32 with Asap 14 (pitch still 48 each way), month name 14 medium, arrows 32 drawn, padding 8,
-   small buttons, no repeated note (the field keeps it). */
-.stage.dense-st { height: 360px; }
-.dp.dense { padding: 6px; gap: 2px; top: 16px; left: 0; right: 0; }
-.dp.dense .dp-head { height: 48px; }
-.dp.dense .dp-head .arw { min-width: 48px; height: 48px; font-size: 18px; }
-.dp.dense .dp-head .mo { flex: 1; text-align: center; }
-.dp.dense .dp-head .x { min-width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; color: var(--muted); }
-.dp.dense .dp-grid { row-gap: 20px; }
-.dp.dense .dp-grid .wd { padding-bottom: 0; font: 500 11px/14px var(--cond); }
-.dp.dense .dp-grid .d { width: 28px; height: 28px; font: 400 14px/20px var(--sans); }
-.stage.tall { height: 560px; }
-.dp-grid .wd { font: 500 12px/16px var(--cond); color: var(--muted); padding-bottom: 4px; }
-.dp-grid .d { width: 40px; height: 40px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font: 400 14px/20px var(--sans); font-variant-numeric: tabular-nums; box-sizing: border-box; }
-.dp-grid .d.today { border: 1px solid var(--btn-line); }
-.dp-grid .d.sel { background: var(--chip-on); color: var(--on-chip-on); font-weight: 500; }
-.dp .acts { display: flex; justify-content: flex-end; gap: 8px; }
-.trail { width: 24px; height: 24px; color: var(--btn-text); flex: none; }
-
-/* Entry and review parts (D-31) */
-.field .pre { color: var(--muted); }
-.field.pick .ic { color: var(--btn-text); }
-.ratio { display: flex; align-items: center; gap: 8px; min-height: 48px; }
-.ratio .rf { height: 40px; min-width: 64px; border: 1px solid var(--field-line); border-radius: var(--radius); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; font: 400 14px/20px var(--sans); font-variant-numeric: tabular-nums; }
-.kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font: 400 16px/24px var(--sans); }
-.kv span:first-child { color: var(--muted); }
-.kv span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-.kv.tot { border-top: 1px solid var(--divider); margin-top: 4px; padding-top: 10px; font-weight: 500; }
-.kv.tot span:first-child { color: var(--ink); }
-.lnk { display: flex; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid var(--divider); font: 400 16px/24px var(--sans); }
-.lnk .grow { flex: 1; } .lnk .ic { color: var(--muted); }
-.blocked { border: 2px solid var(--err); border-radius: var(--radius); padding: 10px; display: flex; gap: 8px; align-items: flex-start; background: var(--card); font: 400 14px/20px var(--sans); }
-.blocked .ic { color: var(--err); width: 20px; height: 20px; }
-.blocked b { font-weight: 500; color: var(--err); }
-
-/* Band */
-.band { background: var(--band); color: var(--on-band); border-radius: var(--radius); padding: 12px; display: flex; align-items: center; gap: 4px; }
-.band .ico { min-width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; }
-
-/* Dialog and menu: drawn as layers inside the window (CLAUDE.md pitfall: no separate window) */
-.stage { position: relative; height: 250px; border-radius: var(--radius); overflow: hidden; background: var(--page); border: 1px dashed var(--divider); }
-.stage .behind { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.ghost { height: 44px; border-radius: var(--radius); background: var(--card); }
-.scrim { position: absolute; inset: 0; background: var(--scrim); }
-.dialog { position: absolute; left: 20px; right: 20px; top: 40px; background: var(--float); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.dialog .acts { display: flex; justify-content: flex-end; gap: 8px; }
-.menu { position: absolute; right: 12px; top: 12px; width: 196px; background: var(--float); border-radius: var(--radius); box-shadow: var(--shadow); padding: 4px 0; }
-.menu div { min-height: 48px; display: flex; align-items: center; padding: 0 16px; font: 400 16px/24px var(--sans); }
+/* Data display (7.8) and the finance pack */
+table.cmp { width: 100%; border-collapse: collapse; } table.cmp th { text-align: end; padding: 6px var(--space-inset); } table.cmp th:first-child, table.cmp td:first-child { text-align: start; }
+table.cmp td { padding: 6px var(--space-inset); text-align: end; font: 400 16px/24px var(--sans); font-variant-numeric: tabular-nums; border-top: 1px solid var(--color-divider); }
+table.cmp td:first-child { color: var(--color-text-secondary); }
+.gain { color: var(--finance-color-gain); } .loss { color: var(--finance-color-loss); }
+.summary .gain { color: var(--finance-color-gain-on-summary); } .summary .loss { color: var(--finance-color-loss-on-summary); }
+.ratio { display: flex; align-items: center; gap: var(--space-gap); min-height: var(--space-touch); }
+.ratio .field.dense { width: auto; min-width: var(--finance-field-ratio-width); justify-content: center; }
+.donut { width: var(--finance-donut-size); height: var(--finance-donut-size); margin: 0 auto; display: block; }
+.sw { width: var(--finance-donut-swatch); height: var(--finance-donut-swatch); border-radius: 50%; flex: none; }
 </style>
-
+</head>
+<body>
 <div class="wrap">
 <header>
   <h1>Component catalog</h1>
-  <p>Each component of the Corporate Design System drawn once with its states, light on the left and dark on the right, from the decided tokens: navy and gold (D-07, D-10), cards with shadow and no border (D-08), Asap and Asap Condensed (D-12) on the figure-led scale (D-13), radius 8 (D-14) and tight spacing (D-15). <strong>Made-up test data; every label is a placeholder</strong>, since wording is decided on the phone (D9). Drawn in HTML at 1 px per dp, not rendered by Android.</p>
+  <p>The Corporate Design System's components (spec.md section 7), each drawn in the light theme and the dark theme from the token files. Every value comes from the token block at the top of this file, named after its token; every icon is its file in <b>icons/</b>; Asap comes from <b>fonts/</b>. <b>Sample text only</b>: each app writes its own words (spec.md rule 13). The core comes first; the <b>finance pack</b> follows in its own marked part. Charts and their states arrive with OI-7.</p>
 </header>
 
-<template id="t-buttons">
-  <div class="stack"><span class="lbl">Filled (the one main action): enabled, pressed, disabled</span>
-    <div class="row-of"><span class="btn filled">Save</span><span class="btn filled pressed">Save</span><span class="btn filled dis">Save</span></div></div>
-  <div class="stack"><span class="lbl">Outline (other actions)</span>
-    <div class="row-of"><span class="btn out">Buy</span><span class="btn out pressed">Sell</span><span class="btn out dis">Split</span></div></div>
-  <div class="stack"><span class="lbl">Text (dialogs, low emphasis)</span>
-    <div class="row-of"><span class="btn text">Cancel</span><span class="btn text pressed">Cancel</span><span class="btn text dis">Cancel</span></div></div>
-</template>
+<!-- ======================= The core: every app ======================= -->
+<h2 class="layer-head" data-layer="core">The core</h2>
 
-<template id="t-sizes">
-  <div class="stack"><span class="lbl">Large, 48: the main action at the foot of an entry screen, often full width</span>
-    <div class="row-of"><span class="btn filled l">Save</span><span class="btn out l">Cancel</span></div>
-    <span class="btn filled l wide">Save</span></div>
-  <div class="stack"><span class="lbl">Medium, 40: actions in cards, dialogs and headers (the default)</span>
-    <div class="row-of"><span class="btn filled">Back up now</span><span class="btn out">Dismiss</span><span class="btn text">Cancel</span></div></div>
-  <div class="stack"><span class="lbl">Small, 32: dense places such as a row or a card's corner; Asap Condensed. The dashed line is its 48 touch area.</span>
-    <div class="row-of" style="padding:8px 8px"><span class="btn filled s hit">Add</span><span class="btn out s">Edit</span><span class="btn text s">Show all</span></div></div>
+<template id="t-buttons">
+  <div class="stack"><span class="lbl">Filled, the one main action: rest, hover, pressed, keyboard focus, disabled</span>
+    <div class="row-of"><span class="btn filled">Save</span><span class="btn filled hovered">Save</span><span class="btn filled pressed">Save</span><span class="btn filled ring">Save</span><span class="btn filled dis">Save</span></div></div>
+  <div class="stack"><span class="lbl">Outline, every other action</span>
+    <div class="row-of"><span class="btn out">Edit</span><span class="btn out hovered">Edit</span><span class="btn out pressed">Edit</span><span class="btn out ring">Edit</span><span class="btn out dis">Edit</span></div></div>
+  <div class="stack"><span class="lbl">Text, low emphasis</span>
+    <div class="row-of"><span class="btn text">Cancel</span><span class="btn text hovered">Cancel</span><span class="btn text pressed">Cancel</span><span class="btn text dis">Cancel</span></div></div>
+  <div class="stack"><span class="lbl">Sizes: large 48, medium 40 (the default), small 32 with its free space (dashed)</span>
+    <div class="row-of"><span class="btn filled l">Save</span><span class="btn out">Edit</span><span class="btn out s free">Add</span></div>
+    <span class="btn filled l wide">Continue</span></div>
+  <div class="stack"><span class="lbl">Icon button: a touch-sized square, the icon in the action colour; rest, pressed, disabled</span>
+    <div class="row-of"><span class="ib" data-icon="lucide/arrow-up"></span><span class="ib pressed" data-icon="lucide/arrow-down"></span><span class="ib dis" data-icon="lucide/arrow-up"></span></div></div>
+  <div class="stack"><span class="lbl">A text link, always underlined as well</span><span class="t-body">Read the <a class="lnk" href="#" onclick="return false">terms of use</a> first.</span></div>
 </template>
 
 <template id="t-fields">
-  <div class="stack"><div class="field"><span class="ph">Amount</span></div><span class="lbl">Empty</span></div>
-  <div class="stack"><div class="field"><span class="fl">Amount</span><span class="v num">1,250.00</span></div><span class="lbl">Filled</span></div>
-  <div class="stack"><div class="field focus"><span class="fl">Amount</span><span class="v num">1,25<span class="caret"></span></span></div><span class="lbl">Focused (typing)</span></div>
-  <div class="stack"><div class="field err"><span class="fl">Amount</span><span class="v num">0.00</span><i class="ic alert" data-lucide="circle-alert"></i></div>
-    <div class="help err"><span>Placeholder: the refusal message for this field.</span></div><span class="lbl">Refused: bronze brown, never red (D-16)</span></div>
-  <div class="stack dis"><div class="field"><span class="fl">Date</span><span class="v num">2026-11-25</span></div><span class="lbl">Disabled</span></div>
-  <span class="lbl" style="margin-top:8px">Dense fields, inside a row (the lot picker's "Sell:"): filled, focused, refused, disabled</span>
-  <div class="card" style="padding:4px 10px">
-    <div class="dline"><span class="f14">Sell:</span><div class="field dense"><span class="v num">10</span></div></div>
-    <div class="dline"><span class="f14">Sell:</span><div class="field dense focus"><span class="v num">2<span class="caret" style="height:18px"></span></span></div></div>
-    <div class="dline"><span class="f14">Sell:</span><div class="field dense err"><span class="v num">25</span><i class="ic alert" data-lucide="circle-alert"></i></div></div>
-    <div class="dhelp">Placeholder: more than this lot holds.</div>
-    <div class="dline dis"><span class="f14">Sell:</span><div class="field dense"><span class="v num">5</span></div></div>
+  <div class="stack"><div class="field"><span class="ph">Name</span></div><span class="lbl">Empty</span></div>
+  <div class="stack"><div class="field"><span class="fl">Name</span><span class="v">Sample text</span></div><div class="note">A note line under the field</div></div>
+  <div class="stack"><div class="field focus"><span class="fl">Name</span><span class="v">Sample te</span></div><span class="lbl">Focused: the field's own thicker outline</span></div>
+  <div class="stack"><div class="field err"><span class="fl">Quantity</span><span class="v num">0</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div><div class="msg">The app's message for this field</div><span class="lbl">Refused: bronze, never red</span></div>
+  <div class="stack dis"><div class="field"><span class="fl">Start date</span><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar"></span></div><span class="lbl">Disabled date field</span></div>
+  <div class="stack"><div class="field"><span class="fl">Quantity</span><span class="v num">12</span></div><div class="note">Original: 10</div><span class="lbl">Original value, as the note line, only where it differs</span></div>
+  <div class="stack"><div class="derived num">Per item: 4.25</div><span class="lbl">Derived value: a plain line, never a field</span></div>
+  <div class="stack"><div class="field"><span class="fl">Group</span><span class="v">Group A</span><span class="trail" data-icon="lucide/chevron-down"></span></div><span class="lbl">Standard pick field; its list opens as a layer</span></div>
+  <span class="lbl">Dense fields in a row: filled, focused, refused, disabled; dense pick and dense date</span>
+  <div class="card" style="padding:4px var(--space-inset)">
+    <div class="dline"><span class="t-small">Count</span><div class="field dense"><span class="v num">10</span></div></div>
+    <div class="dline"><span class="t-small">Count</span><div class="field dense focus"><span class="v num">2</span></div></div>
+    <div class="dline"><span class="t-small">Count</span><div class="field dense err"><span class="v num">25</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div></div>
+    <div class="msg" style="text-align:end">The app's message</div>
+    <div class="dline dis"><span class="t-small">Count</span><div class="field dense"><span class="v num">5</span></div></div>
+    <div class="dline"><span class="t-small">Show</span><div class="field dense" style="width:auto;flex:1"><span class="v">Everything</span><span class="trail" data-icon="lucide/chevron-down" data-size="sm"></span></div></div>
+    <div class="dline"><span class="t-small">From</span><div class="field dense" style="width:auto;min-width:var(--field-dense-width)"><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar" data-size="sm"></span></div></div>
   </div>
-  <span class="lbl" style="margin-top:8px">Dense pick field (D-30): a choice from a list, not typed; 40 tall, Asap 14, chevron-down 20. It opens its list inside the window, like the ⋮ menu. Closed, and disabled.</span>
-  <div class="card" style="padding:4px 10px">
-    <div class="dline" style="justify-content:flex-start"><span class="f14">Ticker</span><div class="field dense" style="flex:1;width:auto"><span class="v">All tickers</span><i class="ic ic20" data-lucide="chevron-down"></i></div></div>
-    <div class="dline dis" style="justify-content:flex-start"><span class="f14">Ticker</span><div class="field dense" style="flex:1;width:auto"><span class="v">AAPL</span><i class="ic ic20" data-lucide="chevron-down"></i></div></div>
+</template>
+
+<template id="t-selection">
+  <div class="card">
+    <div class="cb"><span class="box"></span><span>Unchecked</span></div>
+    <div class="cb"><span class="box on" data-icon="lucide/check"></span><span>Checked: the check icon, its stroke scaled with it</span></div>
+    <div class="cb hovered"><span class="box on" data-icon="lucide/check"></span><span>Checked, hover</span></div>
+    <div class="cb dis"><span class="box"></span><span>Disabled</span></div>
   </div>
+  <div class="card">
+    <div class="cb dense"><span class="box"></span><span>Dense, unchecked</span></div>
+    <div class="cb dense"><span class="box on" data-icon="lucide/check"></span><span>Dense, checked</span></div>
+  </div>
+  <div class="card">
+    <div class="rad on"><span class="o"></span><span class="grow">First option</span><span class="t-one sec">default</span></div>
+    <div class="rad"><span class="o"></span><span class="grow">Second option</span></div>
+    <div class="rad dis"><span class="o"></span><span class="grow">Disabled option</span></div>
+  </div>
+  <div class="chips"><span class="chip on" data-icon="lucide/check" data-label="All"></span><span class="chip">Open</span><span class="chip">Closed</span><span class="chip dis">Archived</span></div>
+  <span class="lbl">Filter chips: selected with a check (check to label: chip.check-gap), chips apart by chip.item-gap; one at a time works the same way</span>
 </template>
 
 <template id="t-rows">
   <div class="card">
-    <div class="r"><span class="f16 grow">Growth</span>
-      <div class="end"><span class="f16 num">$85,000.00</span><span class="f14 g num">+$5,000.00 (+6.25%)</span><span class="f12c"><span>1-day </span><span class="g num">+$420.00 (+0.50%)</span></span></div><span class="chev"><i class="ic ic20" data-lucide="chevron-right"></i></span></div>
+    <div class="r"><span class="t-body grow">A row that leads elsewhere</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r pressed"><span class="f16 grow">Income</span>
-      <div class="end"><span class="f16 num">$45,000.00</span><span class="f14 l num">−$1,200.00 (−2.60%)</span><span class="f12c"><span>1-day </span><span class="l num">−$135.00 (−0.30%)</span></span></div><span class="chev"><i class="ic ic20" data-lucide="chevron-right"></i></span></div>
-  </div>
-  <span class="lbl">A tappable row, and the same row pressed. Rows inside a card keep their dividers.</span>
-  <div class="card">
-    <div class="r"><span class="sw" style="background:#3949AB"></span><span class="f16 grow">Growth</span><span class="f16 num">$85,000.00</span></div>
-    <div class="r"><span class="sw" style="background:#00696F"></span><span class="f16 grow">Cash</span><span class="f16 num">$21,250.00</span></div>
-  </div>
-  <span class="lbl">Allocation rows: one line, held at 48 tall because they can be tapped (D-15).</span>
-  <div class="card">
-    <div class="r dense"><span class="f14 grow">Growth</span><span class="two"><span class="f14 num">$85,000.00</span><span class="f12c g num">+$5,000.00 (+6.25%)</span></span><span class="chev"><i class="ic ic20" data-lucide="chevron-right"></i></span></div>
+    <div class="r hovered"><span class="t-body grow">The same row, hover</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r dense pressed"><span class="f14 grow">Income</span><span class="two"><span class="f14 num">$45,000.00</span><span class="f12c l num">−$1,200.00 (−2.60%)</span></span><span class="chev"><i class="ic ic20" data-lucide="chevron-right"></i></span></div>
+    <div class="r pressed"><span class="t-body grow">The same row, pressed</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r dense"><span class="f14 grow">Dividend</span><span class="two"><span class="f14 num">$5,200.00</span><span class="f12c g num">+$56.00 (+1.09%)</span></span><span class="chev"><i class="ic ic20" data-lucide="chevron-right"></i></span></div>
+    <div class="r"><span class="t-body grow">A row that opens in place</span><span class="chev" data-icon="lucide/chevron-down" data-size="sm"></span></div>
   </div>
-  <span class="lbl">Dense tappable rows: one line, 14 with the gain in condensed 12, dollars first and the percentage in brackets (spec 6, CR6); still 48 tall; one pressed. Where it doesn't fit, the percentage moves to the line under it (spec 6, C26).</span>
   <div class="card">
-    <div class="r dense ro"><span class="f12c" style="color:var(--muted)">2026-11-20</span><span class="f14 grow">Buy</span><span class="f14 num">−$1,300.00</span></div>
+    <div class="r dense"><span class="grow">Dense, tappable</span><span class="num">48</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r dense ro"><span class="f12c" style="color:var(--muted)">2026-11-18</span><span class="f14 grow">Deposit</span><span class="f14 num">+$2,000.00</span></div>
-    <div class="div"></div>
-    <div class="r dense ro"><span class="f12c" style="color:var(--muted)">2026-11-12</span><span class="f14 grow">Dividend</span><span class="f14 num">+$48.20</span></div>
+    <div class="r dense ro"><span class="t-one sec">2027-03-08</span><span class="grow">Dense, read only</span><span class="num">36 tall</span></div>
   </div>
-  <span class="lbl">Dense read-only rows: 36 tall, for lists you read but don't tap. Cash figures stay uncolored (spec 6).</span>
-</template>
-
-<template id="t-checks">
-  <div class="card">
-    <div class="cb"><span class="box"></span><span>Unchecked</span></div>
-    <div class="cb"><span class="box on"><i class="ic" data-lucide="check"></i></span><span>Checked</span></div>
-    <div class="cb pressed"><span class="box on"><i class="ic" data-lucide="check"></i></span><span>Checked, pressed</span></div>
-    <div class="cb dis"><span class="box"></span><span>Unchecked, disabled</span></div>
-    <div class="cb dis"><span class="box on"><i class="ic" data-lucide="check"></i></span><span>Checked, disabled</span></div>
-  </div>
-  <span class="lbl">The row is the touch target, at least 48 tall; the box alone is 18.</span>
-  <div class="card">
-    <div class="cb dense"><span class="box"></span><span>Unchecked</span></div>
-    <div class="cb dense"><span class="box on"><i class="ic" data-lucide="check"></i></span><span>Checked</span></div>
-    <div class="cb dense pressed"><span class="box on"><i class="ic" data-lucide="check"></i></span><span>Checked, pressed</span></div>
-    <div class="cb dense dis"><span class="box"></span><span>Unchecked, disabled</span></div>
-    <div class="cb dense dis"><span class="box on"><i class="ic" data-lucide="check"></i></span><span>Checked, disabled</span></div>
-  </div>
-  <span class="lbl">Dense: a 16 box with a 1.5 outline, label Asap 14, for dense rows and the lot picker. The row stays 48 tall to tap (spec 6).</span>
-</template>
-
-<template id="t-radios">
-  <div class="card">
-    <div class="rad on"><span class="o"></span><span class="grow">Every time I leave the app</span><span class="f12c" style="color:var(--muted)">default</span></div>
-    <div class="rad"><span class="o"></span><span class="grow">After 1 minute idle</span></div>
-    <div class="rad pressed"><span class="o"></span><span class="grow">After 5 minutes idle (pressed)</span></div>
-    <div class="rad dis"><span class="o"></span><span class="grow">Unselected, disabled</span></div>
-    <div class="rad on dis"><span class="o"></span><span class="grow">Selected, disabled</span></div>
-  </div>
-  <span class="lbl">One choice of several. The row is the touch target, at least 48 tall; the circle alone is 20.</span>
-</template>
-
-<template id="t-iconbtn">
-  <div class="card">
-    <div class="r"><span class="f16 grow">1. More</span><span class="ib dis"><i class="ic" data-lucide="arrow-up"></i></span><span class="ib"><i class="ic" data-lucide="arrow-down"></i></span></div>
-    <div class="div"></div>
-    <div class="r"><span class="f16 grow">2. Cash</span><span class="ib pressed"><i class="ic" data-lucide="arrow-up"></i></span><span class="ib"><i class="ic" data-lucide="arrow-down"></i></span></div>
-  </div>
-  <span class="lbl">In a row (tab order): enabled, pressed, disabled at the end of the list. TalkBack reads "Move More down".</span>
-  <div class="band" style="justify-content:space-between"><span class="f22" style="padding-left:8px">More</span><span class="ib" style="color:inherit"><i class="ic" data-lucide="settings"></i></span></div>
-  <span class="lbl">In the title band: the band's own text color, labelled "Settings".</span>
-</template>
-
-<template id="t-chips">
-  <div class="row-of chip-hit"><span class="chip on"><i class="ic ic16" data-lucide="check"></i>All</span><span class="chip">Deposit</span><span class="chip">Withdrawal</span><span class="chip dis">Trade</span></div>
-  <span class="lbl">Filter chips (the Cash list): selected with a check, unselected, disabled. 32 tall, with a 48 touch area.</span>
-</template>
-
-<template id="t-tabs">
-  <div class="tabs"><span class="on">Lots</span><span>Transactions</span><span>Classification</span></div>
-  <span class="lbl">Tabs inside a screen, Asap Condensed.</span>
-</template>
-
-<template id="t-bar">
-  <div class="bar"><span class="tab on"><span>Overall</span></span><span class="tab"><span>Portfolios</span></span><span class="tab"><span>Cash</span></span><span class="tab"><span>More</span></span></div>
-  <span class="lbl">Text only (D-10, replaced for ATS by icon and text, D-37): light, gold label on a swatch 7 pill; dark, gold label and gold line.</span>
-  <div class="bar">
-    <span class="tab it on"><span class="both"><i class="ic" data-lucide="pie-chart"></i><span class="t">Overall</span></span></span>
-    <span class="tab it"><span class="both"><i class="ic" data-lucide="briefcase"></i><span class="t">Portfolios</span></span></span>
-    <span class="tab it"><span class="both"><i class="ic" data-lucide="wallet"></i><span class="t">Cash</span></span></span>
-    <span class="tab it"><span class="both"><i class="ic" data-lucide="more-horizontal"></i><span class="t">More</span></span></span>
-  </div>
-  <span class="lbl">Icon and text: 72 tall. Light: one pill covers the selected icon and its bold gold label. Dark: gold icon and label over the gold line.</span>
-  <div class="bar">
-    <span class="tab io on"><span><i class="ic" data-lucide="pie-chart"></i></span></span>
-    <span class="tab io"><span><i class="ic" data-lucide="briefcase"></i></span></span>
-    <span class="tab io"><span><i class="ic" data-lucide="wallet"></i></span></span>
-    <span class="tab io"><span><i class="ic" data-lucide="more-horizontal"></i></span></span>
-  </div>
-  <span class="lbl">Icon only: 56 tall; each tab's name is read by TalkBack only.</span>
-</template>
-
-<template id="t-cards">
-  <div class="band"><span class="ico"><i class="ic" data-lucide="chevron-left"></i></span><span class="f22">ACME</span></div>
-  <span class="lbl">Title band (light); in dark the title sits on the page.</span>
-  <div class="card summary"><div class="pad">
-    <span class="f14" style="color:var(--on-summary-muted)">Net worth</span>
-    <span class="f32 num">$151,250.00</span>
-    <span class="f12c"><span>1-day gain/loss </span><span class="num" style="color:var(--gain-s)">+$285.00 (+0.22%)</span></span>
-  </div></div>
-  <span class="lbl">Summary card: the one large figure on a screen (D-13).</span>
-  <div class="card"><div class="pad" style="gap:8px">
-    <span class="f16">Placeholder: a reminder's message.</span>
-    <div class="row-of"><span class="btn filled">Back up now</span><span class="btn out">Dismiss</span></div>
-  </div></div>
-  <span class="lbl">Plain card with actions: no border, shadow (D-08).</span>
-</template>
-
-<template id="t-dialog">
-  <div class="stage">
-    <div class="behind"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
-    <div class="scrim"></div>
-    <div class="dialog">
-      <span class="f22">Placeholder title</span>
-      <div class="field"><span class="fl">Name</span><span class="v">Growth<span class="caret"></span></span></div>
-      <div class="acts"><span class="btn text">Cancel</span><span class="btn filled">Rename</span></div>
-    </div>
-  </div>
-  <span class="lbl">A dialog, drawn inside the window over a scrim, on the raised surface.</span>
-</template>
-
-<template id="t-datepick">
-  <div class="stack"><div class="field"><span class="fl">Date</span><span class="v num">2026-11-25</span>
-    <i class="ic trail" data-lucide="calendar"></i></div>
-    <div class="help"><span>Enter date in US market time (New York)</span></div>
-    <span class="lbl">The date field gains a calendar icon at its end. Tapping the icon opens the picker; typing digits still works.</span></div>
-  <div class="stage tall">
-    <div class="behind"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
-    <div class="scrim"></div>
-    <div class="dp">
-      <div class="help" style="padding:0"><span>US market time (New York)</span></div>
-      <div class="dp-head"><span class="arw"><i class="ic" data-lucide="chevron-left"></i></span><span class="f16m">November 2026</span><span class="arw"><i class="ic" data-lucide="chevron-right"></i></span></div>
-      <div class="dp-grid">
-        <span class="wd">Su</span><span class="wd">Mo</span><span class="wd">Tu</span><span class="wd">We</span><span class="wd">Th</span><span class="wd">Fr</span><span class="wd">Sa</span>
-        <span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span>
-        <span class="d">8</span><span class="d">9</span><span class="d">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span>
-        <span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d sel">19</span><span class="d">20</span><span class="d">21</span>
-        <span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d today">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span>
-        <span class="d">29</span><span class="d">30</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span>
-      </div>
-      <div class="acts"><span class="btn text">Cancel</span><span class="btn filled">Use 2026-11-19</span></div>
-    </div>
-  </div>
-  <span class="lbl">Standard picker, opened from the standard date field. Days 48 apart each way (spec 6).</span>
-  <div class="card" style="padding:4px 10px">
-    <div class="dline"><span class="f14">From:</span><div class="field dense focus"><span class="v num">2026-11-19</span>
-      <i class="ic ic20" data-lucide="calendar"></i></div></div>
-    <div class="dhelp" style="color:var(--muted);font-weight:400">US market time (New York)</div>
-  </div>
-  <span class="lbl">The dense date field: the dense text field (40 tall, Asap 14) with a 20 dp calendar icon, sized to its content: at least 120, never wrapping (D-28); its label beside it, the New York note under it (spec 6 asks for the note at every date input). Its icon opens the dense picker below.</span>
-  <div class="stage dense-st">
-    <div class="behind"><div class="ghost"></div><div class="ghost"></div></div>
-    <div class="scrim"></div>
-    <div class="dp dense">
-      <div class="dp-head"><span class="arw"><i class="ic" data-lucide="chevron-left"></i></span><span class="f14 mo" style="font-weight:500">November 2026</span><span class="arw"><i class="ic" data-lucide="chevron-right"></i></span><span class="x"><i class="ic ic20" data-lucide="x"></i></span></div>
-      <div class="dp-grid">
-        <span class="wd">S</span><span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span>
-        <span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span>
-        <span class="d">8</span><span class="d">9</span><span class="d">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span>
-        <span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d sel">19</span><span class="d">20</span><span class="d">21</span>
-        <span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d today">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span>
-        <span class="d">29</span><span class="d">30</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span>
-      </div>
-    </div>
-  </div>
-  <span class="lbl">Dense picker: one 48 dp header row (‹ month › ✕), 28 cells with corner 8, no button row: a tap on a day picks it and closes the picker, a tap on the scrim or ✕ cancels. Edge to edge. Days still 48 apart (spec 6); about 310 dp tall against about 430 for the standard.</span>
-  <span class="lbl">Both: today (25, in New York) outlined, the picked day (19) filled. Past and future dates are both allowed (wireframe 10a: a buy or sell may be backdated or future-dated).</span>
-</template>
-
-<template id="t-entry">
-  <div class="stack"><div class="field pick"><span class="fl">Portfolio</span><span class="v">Portfolio P</span><i class="ic" data-lucide="chevron-down"></i></div><span class="lbl">Standard pick field: 56 tall, a 24 chevron-down; opens its list inside the window.</span></div>
-  <div class="stack"><div class="field"><span class="fl">Amount</span><span class="pre">$</span><span class="v num">500.00</span></div><span class="lbl">Amount field: "$" in the secondary text color, typed without it.</span></div>
-  <div class="stack"><div class="ratio"><span class="rf">2</span><span class="f16">for</span><span class="rf">1</span></div><span class="lbl">Ratio: two small dense fields, at least 64, sized to content.</span></div>
-  <div class="stack"><div class="row-of"><span class="chip on"><i class="ic ic16" data-lucide="check"></i>Deposit</span><span class="chip">Withdrawal</span><span class="chip">Adjustment</span></div><span class="lbl">One-at-a-time choice: the filter chips, one picked.</span></div>
   <div class="card"><div class="pad">
-    <div class="kv"><span>Type</span><span>Withdrawal</span></div>
-    <div class="kv"><span>Date</span><span>2026-01-10 ET</span></div>
-    <div class="kv tot"><span>Cash effect</span><span>−$300.00</span></div>
-    <div class="lnk"><span class="grow">Cash <span class="num">−$1,500.00</span></span><i class="ic ic20" data-lucide="chevron-right"></i></div>
+    <div class="kv"><span>Label</span><span>Value</span></div>
+    <div class="kv"><span>Another label</span><span>Another value</span></div>
+    <div class="kv tot"><span>Result</span><span>Total</span></div>
   </div></div>
-  <span class="lbl">Review and detail rows: label and value; the result as a total line; a link to another entry as a row with a chevron.</span>
-  <div class="blocked"><i class="ic" data-lucide="circle-alert"></i><span><b>Not saved.</b> Cash would be negative on 2026-01-10 by $100.00.</span></div>
-  <span class="lbl">Blocked save: one card at the top of the form; a field's own rule stays on the field.</span>
-  <div class="stack"><span class="btn filled l wide">Confirm and save</span><span class="btn out l wide">Back to edit</span></div>
-  <span class="lbl">Entry screen foot: the large gold button, Back to edit under it.</span>
-</template>
-
-<template id="t-menu">
-  <div class="stage">
-    <div class="behind"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
-    <div class="menu"><div>Rename</div><div class="pressed">Hide</div><div class="dis">Delete</div></div>
+  <span class="t-label">Settings</span>
+  <div class="card"><div class="r"><span class="grow"><span class="t-body" style="display:block">A setting</span><span class="t-small sec">Its current value</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div></div>
+  <div class="card">
+    <div class="r"><span class="spin" data-icon="lucide/check"></span><span class="grow">A finished step</span><span class="t-small sec">Done</span></div>
+    <div class="div"></div>
+    <div class="r"><span class="spin run" data-icon="lucide/loader-circle"></span><span class="grow">A running step</span><span class="t-small sec">Running</span></div>
   </div>
-  <span class="lbl">The ⋮ menu, inside the window: items 48 tall; one pressed, one disabled.</span>
+  <div class="card"><div class="pad"><span class="lbl">An item that cannot be picked here at all: dashed, faded (not a disabled control)</span>
+    <div class="r unavail"><span class="grow">Unavailable item</span></div></div></div>
 </template>
 
-<section data-t="t-buttons"><h2>Buttons</h2><p>Radius 8, 40 tall with a 48 touch area, Asap 14 medium. Gold fills only the one main action on a screen.</p></section>
-<section data-t="t-sizes"><h2>Button sizes</h2><p>Three sizes, each in filled, outline and text, all radius 8. <strong>Large</strong> 48 tall, Asap 16 medium, padding 24. <strong>Medium</strong> 40 tall, Asap 14 medium, padding 20 (the default). <strong>Small</strong> 32 tall, Asap Condensed 14 medium, padding 12; its touch area is still 48 (spec 6), so small buttons need 8 dp of free space around them. Labels are placeholders (D9).</p></section>
-<section data-t="t-fields"><h2>Text fields</h2><p>Two sizes. <strong>Standard</strong>: outlined, radius 8, 56 tall, Asap 16, its label riding on the outline. <strong>Dense</strong>: 40 tall inside a 48 touch area, Asap 14, padding 8, no label of its own: its label sits beside it in the row, and a refusal's message sits right-aligned under it. Focus thickens the outline to 2 (navy 10 in light, gold in dark); a refusal uses bronze (D-16). Field outlines: 4.94:1 light, 5.17:1 dark.</p></section>
-<section data-t="t-rows"><h2>Rows</h2><p>Two densities. <strong>Standard</strong>: padding 10, body 16, as many lines as the row needs. <strong>Dense</strong>: one line, Asap 14 with Asap Condensed 12 for a secondary figure, padding 4 above and below; 48 tall when tappable, 36 when read-only. Neither goes under 48 when tappable. Pressed adds a 10% layer of ink.</p></section>
-<section data-t="t-checks"><h2>Checkbox</h2><p>Two sizes: standard (18 dp box, 2 dp outline, label Asap 16) and dense (16 dp box, 1.5 dp outline, label Asap 14). Both rows stay at least 48 tall. The box has corner 4, the one exception to radius 8 (D-14): at this size 8 would make it look like a radio button. Unchecked: a 2 dp outline in button-line (4.55:1 on the light card). Checked: filled navy 9 with a white check (light), gold with a navy check (dark). Used by the lot picker; its label sits beside it and the whole row toggles it.</p></section>
-<section data-t="t-radios"><h2>Radio button</h2><p>Added with Settings (D-36). A 20 dp circle with a 2 dp outline in button-line; selected turns the outline to the check color and adds a 10 dp dot (navy 9 in light, gold in dark, as the checkbox). The row is the touch target, at least 48 tall, label Asap 16; the default choice tagged in Asap Condensed 12. A choice that only saves applies on tap; one with side effects confirms with a gold button. TalkBack reads each as selected or not selected.</p></section>
-<section data-t="t-iconbtn"><h2>Icon button</h2><p>Added with tab order (D-36). 48 dp square, a 24 dp Lucide icon in the button color (in the band, the band's text color), no outline, radius 8 for the pressed layer. Always a TalkBack label that names the action, so the meaning never rests on the picture. Disabled at 38%.</p></section>
-<section data-t="t-chips"><h2>Chips</h2><p>Selected: navy 9 with white (14.43:1) in light, gold with navy 10 (9.44:1) in dark.</p></section>
-<section data-t="t-tabs"><h2>Tabs inside a screen</h2></section>
-<section data-t="t-bar"><h2>Bottom bar</h2><p>Three versions: text only (D-10), icon and text (ATS's choice since D-37, amending D-10), icon only. Icons are Lucide (D-19, D-25) at 24 dp with Lucide's own stroke of 2 (D-24), in the label color (navy 2, 7.18:1 on the bar; gold when selected): pie-chart, briefcase, wallet, more-horizontal.</p></section>
-<section data-t="t-cards"><h2>Band and cards</h2></section>
-<section data-t="t-dialog"><h2>Dialog</h2><p>Light: the card tint; dark: navy 8 (#153D5A), so it floats above the page and cards. Dark text on it: 9.57:1, gold 6.21:1.</p></section>
-<section data-t="t-datepick"><h2>Date picker</h2><p>A calendar layer drawn inside the window over a scrim, never Material's own picker window (which takes the window focus and fights the cover screen; CLAUDE.md pitfall). Opened from a calendar icon at the end of the date field; typing stays. The month name and day numbers are Asap, weekday letters Asap Condensed, Sunday first as in the US. Two sizes: standard (day cells 40, a Cancel and a confirm button) and dense (day cells 28, one-letter weekdays, the note left at the field, no buttons: a tap on a day picks and closes, the scrim or ✕ cancels). In both, days sit 48 apart each way, the touch minimum (spec 6), so the dense picker is smaller only around its grid. <strong>They pair with the fields:</strong> the standard date field opens the standard picker, the dense date field opens the dense picker, never crossed. ATS has no picker today: adding one there is a change request. Labels are placeholders (D9).</p></section>
-<section data-t="t-entry"><h2>Entry and review parts</h2><p>Added with the cash entry, split, detail and reversal screens (D-31; Cash Entry and Split page).</p></section>
-<section data-t="t-menu"><h2>Menu</h2></section>
+<template id="t-surfaces">
+  <div class="band"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-title grow">Screen title</span><span class="ib ring-inv" data-icon="lucide/ellipsis-vertical"></span></div>
+  <span class="lbl">Title band: icon buttons a touch-sized square; one with keyboard focus (focus-inverse). In dark, no band shows.</span>
+  <div class="summary"><span class="k">Headline figure</span><span class="t-big num">12,480</span><span class="t-one">A short line under the figure</span><span class="btn out s ring-inv">Details</span></div>
+  <span class="lbl">Summary card: the one large figure; an outline button on it, focused</span>
+  <div class="card"><div class="pad"><div class="notice"><span data-icon="lucide/info"></span><span>A notice at the top of a screen. Never in the error colour.</span></div></div></div>
+  <div class="warn"><span data-icon="lucide/triangle-exclamation-point"></span><span>A consequence, before it happens</span></div>
+  <div class="blocked"><span data-icon="lucide/circle-exclamation-point"></span><span><b>Not saved.</b> The app's reason, in its own words.</span></div>
+  <div class="card"><div class="pad" style="gap:var(--space-gap)"><span class="t-head">Nothing to show yet</span><span class="btn out" style="align-self:flex-start">Add the first one</span></div></div>
+  <div class="done"><span data-icon="lucide/circle-check"></span><span class="t-head">Done</span></div>
+  <span class="step">Step 2 of 3</span>
+  <div class="card"><div class="pad"><span class="t-head">Part one</span><div class="kv"><span>Item</span><span>Value</span></div><div class="kv tot"><span>Subtotal</span><span>Total</span></div></div></div>
+  <span class="lbl">A combined review: one card per part, then the combined result in its own card</span>
+</template>
 
-<section>
-  <h2>Notes</h2>
-  <p><strong>Errors in bronze brown (D-16).</strong> A refused field shows a 2 dp outline, Lucide's circle-alert (D-27) and its message in medium weight, all in bronze brown: #7A541F light (5.42:1), #E2BF8D dark (8.29:1). Red stays for losses; the mark and the message carry the meaning with the color.</p>
-  <p><strong>Disabled</strong> is 38% opacity, as Material does; contrast rules don't apply to disabled controls. <strong>Pressed</strong> is a 10% layer of ink in light and of white in dark.</p>
-  <p><strong>Elsewhere:</strong> the lot picker, the lock screen and the keyboard over an entry screen are on the Remaining Screens page. <strong>Icons</strong> are drawn inline from Lucide's path data as Claude knows it, not copied from a release, so a detail may differ slightly (redrawn 2026-11-27: Lucide's library from unpkg did not load in the user's view).</p>
-</section>
+<template id="t-layers">
+  <div class="stage"><div class="behind"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div><div class="scrim"></div>
+    <div class="layer dialog"><span class="t-title">Dialog title</span><div class="field"><span class="fl">Name</span><span class="v">Sample</span></div><div class="acts"><span class="btn text">Cancel</span><span class="btn filled">Save</span></div></div></div>
+  <span class="lbl">Dialog: inside the window, over the scrim, on float</span>
+  <div class="stage"><div class="behind"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
+    <div class="layer menu"><div>First action</div><div class="hovered">Second action</div><div class="dis">Third action</div></div></div>
+  <span class="lbl">Menu: next to its control; items touch-sized; one hovered, one disabled</span>
+  <div class="stage"><div class="behind"><div class="field"><span class="fl">Group</span><span class="v">Group A</span><span class="trail" data-icon="lucide/chevron-up"></span></div></div>
+    <div class="layer choice"><div><span data-icon="lucide/check" data-size="sm"></span>Group A</div><div>Group B</div><div>Group C</div></div></div>
+  <span class="lbl">Choice layer: a pick field's list, at most layer.choice-max-width wide</span>
+  <div class="stage tall edge"><div class="behind"><div class="ghost"></div><div class="ghost"></div></div><div class="scrim"></div>
+    <div class="layer dp"><div class="dp-head"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-head">March 2027</span><span class="ib" data-icon="lucide/chevron-right"></span></div>
+      <div class="dp-grid"><span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span><span class="wd">S</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d today">8</span><span class="d">9</span><span class="d sel">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div>
+      <div class="acts"><span class="btn text">Cancel</span><span class="btn filled">Use this day</span></div></div></div>
+  <span class="lbl">Date picker, standard: days a touch apart each way; today outlined, the picked day filled; the first day of the week is the app's or locale's</span>
+  <div class="stage dense edge"><div class="behind"><div class="ghost"></div></div><div class="scrim"></div>
+    <div class="layer dp dense"><div class="dp-head"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-label" style="color:inherit;flex:1;text-align:center">March 2027</span><span class="ib" data-icon="lucide/chevron-right"></span><span class="ib" data-icon="lucide/x" data-size="sm"></span></div>
+      <div class="dp-grid"><span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span><span class="wd">S</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d today">8</span><span class="d">9</span><span class="d sel">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div></div></div>
+  <span class="lbl">Date picker, dense: a tap on a day picks it and closes; the scrim or close cancels</span>
+</template>
+
+<template id="t-wide">
+  <div class="stage side"><div class="behind"><span class="lbl">From medium up the picker opens next to its field, no scrim; Escape closes it</span>
+      <div class="field focus" style="width:180px"><span class="fl">Start date</span><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar"></span></div></div>
+    <div class="layer dp beside"><div class="dp-head"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-head">March 2027</span><span class="ib" data-icon="lucide/chevron-right"></span></div>
+      <div class="dp-grid"><span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span><span class="wd">S</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d today">8</span><span class="d">9</span><span class="d sel">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div></div></div>
+  <div class="screen"><nav class="rail">
+      <span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span>
+      <span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span>
+      <span class="tab"><span class="pill ring-inv"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav>
+    <div class="content"><div class="card ghost"></div><div class="card ghost"></div><div class="card ghost"></div><div class="card ghost"></div></div></div>
+  <span class="lbl">The side rail, everywhere but a phone held upright: the bar's own tab, stacked; one tab with keyboard focus (focus-inverse). Content beside it in columns.</span>
+</template>
+
+<template id="t-nav">
+  <div class="bar text"><span class="tab on"><span class="pill"><span>Today</span></span></span><span class="tab"><span class="pill"><span>Locked</span></span></span><span class="tab"><span class="pill"><span>More</span></span></span></div>
+  <span class="lbl">Bottom bar, text only</span>
+  <div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div>
+  <span class="lbl">Icon and text: in light the pill, in dark the line</span>
+  <div class="bar io"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span></span></span></div>
+  <span class="lbl">Icon only: names for assistive technology only</span>
+  <div class="tabs"><span class="on">First</span><span>Second</span><span>Third</span></div>
+  <span class="lbl">Tabs inside a screen: the selected tab's indicator</span>
+  <div class="card"><table class="cmp"><thead><tr><th class="t-col"></th><th class="t-col">Before</th><th class="t-col">After</th></tr></thead>
+    <tbody><tr><td>First</td><td>120</td><td>118</td></tr><tr><td>Second</td><td>64</td><td>70</td></tr></tbody></table></div>
+  <span class="lbl">Comparison table: two number columns under column heads</span>
+</template>
+
+<section data-t="t-buttons" data-layer="core"><h2>Buttons, icon buttons and links</h2><p>One main action per screen is filled; every other action is an outline or text button (spec.md 7.1, rule 10). Hover is a lighter layer than pressed; the focus ring shows on keyboard focus only (4.5).</p></section>
+<section data-t="t-fields" data-layer="core"><h2>Fields</h2><p>Standard and dense, pick and date fields, an original value and a derived value (7.2).</p></section>
+<section data-t="t-selection" data-layer="core"><h2>Selection controls</h2><p>Checkbox, radio button and filter chips (7.3). The checkbox's mark is the check icon, at checkbox.mark-size in both sizes (D-105).</p></section>
+<section data-t="t-rows" data-layer="core"><h2>Rows</h2><p>Standard and dense rows, label-and-value rows, a settings row, progress rows and an unavailable item (7.4, 4.5).</p></section>
+<section data-t="t-surfaces" data-layer="core"><h2>Surfaces and messages</h2><p>The title band, cards, the summary card, a notice, a warning line, a blocked card, nothing to enter, the done heading, a wizard step and a combined review (7.5).</p></section>
+<section data-t="t-layers" data-layer="core"><h2>Layers</h2><p>Every layer is drawn inside the window (rule 11): dialog, menu, choice layer and both date pickers (7.6).</p></section>
+<section data-t="t-wide" data-layer="core" data-wide><h2>Larger windows</h2><p>From medium up (breakpoint.medium), the date picker opens next to its field and the side rail replaces the bar; content is capped at layout.max-width in columns (4.4, 7.6, 7.7).</p></section>
+<section data-t="t-nav" data-layer="core"><h2>Navigation and data display</h2><p>The bottom bar's three variants, tabs inside a screen, and the comparison table (7.7, 7.8).</p></section>
+
+<!-- ======================= The finance pack: apps that take it ======================= -->
+<h2 class="layer-head" data-layer="finance">The finance pack</h2>
+<p>Only apps that take the finance pack draw these (tokens/finance/, icons/finance/; D-52, D-102). Green and red mean gain and loss only, always with the sign (the finance pack rule). This part can be lifted out when packs get their own catalogs.</p>
+
+<template id="t-finance">
+  <div class="summary"><span class="k">Headline value</span><span class="t-big num">$12,480.00</span><span class="t-one"><span class="gain num">+$285.00 (+2.33%)</span> today</span></div>
+  <span class="lbl">Gains and losses on the summary card</span>
+  <div class="card">
+    <div class="r dense"><span class="grow">Item A</span><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
+    <div class="div"></div>
+    <div class="r dense"><span class="grow">Item B</span><span class="num">$4,500.00</span><span class="t-one loss num">−$120.00 (−2.60%)</span></div>
+    <div class="div"></div>
+    <div class="r dense"><span class="grow">Item C</span><span class="t-small sec">no price</span></div>
+  </div>
+  <span class="lbl">Gain and loss figures with their sign; a change line in condensed; a price state where there is no current value</span>
+  <div class="stack"><div class="field"><span class="fl">Amount</span><span class="sec">$</span><span class="v num">500.00</span></div><span class="lbl">Amount field: the currency symbol before the number</span></div>
+  <div class="ratio"><div class="field dense"><span class="num">2</span></div><span class="t-body">for</span><div class="field dense"><span class="num">1</span></div></div>
+  <span class="lbl">Ratio: two dense fields, each at least finance.field.ratio-width</span>
+  <div class="card"><div class="pad"><svg class="donut" viewBox="0 0 168 168" role="img" aria-label="Sample donut: six slices"><path d="M85.20 15.01A69 69 0 0 1 125.53 139.11" fill="none" stroke="var(--color-data-1)" stroke-width="30"/><path d="M123.58 140.52A69 69 0 0 1 28.89 125.53" fill="none" stroke="var(--color-data-2)" stroke-width="30"/><path d="M27.48 123.58A69 69 0 0 1 18.01 63.83" fill="none" stroke="var(--color-data-3)" stroke-width="30"/><path d="M18.76 61.54A69 69 0 0 1 49.71 24.12" fill="none" stroke="var(--color-data-4)" stroke-width="30"/><path d="M51.82 22.96A69 69 0 0 1 65.68 17.48" fill="none" stroke="var(--color-data-5)" stroke-width="30"/><path d="M68.01 16.88A69 69 0 0 1 82.80 15.01" fill="none" stroke="var(--finance-color-cash)" stroke-width="30"/><text x="149.62" y="62.68" text-anchor="middle" dominant-baseline="central" fill="var(--color-slice-label)" style="font:500 12px var(--cond)">40%</text><text x="73.21" y="152.15" text-anchor="middle" dominant-baseline="central" fill="var(--color-slice-label)" style="font:500 12px var(--cond)">25%</text><text x="15.85" y="94.79" text-anchor="middle" dominant-baseline="central" fill="var(--color-slice-label)" style="font:500 12px var(--cond)">15%</text><text x="30.83" y="40.02" text-anchor="middle" dominant-baseline="central" fill="var(--color-slice-label)" style="font:500 12px var(--cond)">12%</text></svg><div class="r dense"><span class="sw" style="background:var(--color-data-1)"></span><span class="grow">Item A</span><span class="num">$8,500.00</span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--color-data-2)"></span><span class="grow">Item B</span><span class="num">$5,312.50</span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--color-data-3)"></span><span class="grow">Item C</span><span class="num">$3,187.50</span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--color-data-4)"></span><span class="grow">Item D</span><span class="num">$2,550.00</span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--color-data-5)"></span><span class="grow">Item E</span><span class="num">$850.00 <span class="t-one sec">(4%)</span></span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--finance-color-cash)"></span><span class="grow">Cash</span><span class="num">$850.00 <span class="t-one sec">(4%)</span></span></div></div></div>
+  <span class="lbl">The donut: the core's rules (a slice of chart.donut-label-threshold or more is labelled on the slice), the finance pack's sizes; cash's slice in finance.color.cash</span>
+  <div class="bar it"><span class="tab on"><span class="pill"><span data-icon="finance/lucide/chart-pie"></span><span>Overview</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="finance/lucide/briefcase"></span><span>Accounts</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="finance/lucide/wallet"></span><span>Cash</span></span><span class="line"></span></span></div>
+  <span class="lbl">The pack's icons: chart-pie, briefcase, wallet</span>
+</template>
+<section data-t="t-finance" data-layer="finance"><h2>Figures, fields and the donut</h2><p>The finance pack's colours, sizes and icons (spec.md 7.2, 7.8).</p></section>
 </div>
 
+<script id="catalog-icons" type="application/json">{
+ "finance/lucide/briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\" /><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\" />",
+ "finance/lucide/chart-pie": "<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\" /><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\" />",
+ "finance/lucide/wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\" /><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\" />",
+ "lucide/arrow-down": "<path d=\"M12 5v14\" /><path d=\"m19 12-7 7-7-7\" />",
+ "lucide/arrow-up": "<path d=\"m5 12 7-7 7 7\" /><path d=\"M12 19V5\" />",
+ "lucide/calendar": "<path d=\"M8 2v3\" /><path d=\"M16 2v3\" /><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /><path d=\"M3 9h18\" />",
+ "lucide/check": "<path d=\"M20 6 9 17l-5-5\" />",
+ "lucide/chevron-down": "<path d=\"m6 9 6 6 6-6\" />",
+ "lucide/chevron-left": "<path d=\"m15 18-6-6 6-6\" />",
+ "lucide/chevron-right": "<path d=\"m9 18 6-6-6-6\" />",
+ "lucide/chevron-up": "<path d=\"m18 15-6-6-6 6\" />",
+ "lucide/circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m16 9-5.5 5.5L8 12\" />",
+ "lucide/circle-exclamation-point": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />",
+ "lucide/ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"19\" cy=\"12\" r=\"1\" /><circle cx=\"5\" cy=\"12\" r=\"1\" />",
+ "lucide/ellipsis-vertical": "<circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"12\" cy=\"5\" r=\"1\" /><circle cx=\"12\" cy=\"19\" r=\"1\" />",
+ "lucide/info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 16v-4\" /><path d=\"M12 8h.01\" />",
+ "lucide/loader-circle": "<path d=\"M21 12a9 9 0 1 1-6.219-8.56\" />",
+ "lucide/lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />",
+ "lucide/triangle-exclamation-point": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />",
+ "lucide/x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />"
+}</script>
 <script>
-for (const s of document.querySelectorAll("section[data-t]")) {
-  const t = document.getElementById(s.dataset.t);
-  const pair = document.createElement("div");
-  pair.className = "pair";
-  for (const mode of ["light", "dark"]) {
-    const col = document.createElement("div");
-    const m = document.createElement("div");
-    m.className = "mode";
-    m.textContent = mode === "light" ? "Light" : "Dark";
-    const panel = document.createElement("div");
-    panel.className = "panel" + (mode === "dark" ? " dark" : "");
-    panel.append(t.content.cloneNode(true));
-    col.append(m, panel);
-    pair.append(col);
+{
+  const ICONS = JSON.parse(document.getElementById("catalog-icons").textContent);
+  const svg = (key, cls) => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>`;
+  for (const s of document.querySelectorAll("section[data-t]")) {
+    const t = document.getElementById(s.dataset.t);
+    const pair = document.createElement("div");
+    pair.className = "pair";
+    for (const mode of ["light", "dark"]) {
+      const col = document.createElement("div");
+      const m = document.createElement("div");
+      m.className = "mode";
+      m.textContent = mode === "light" ? "Light" : "Dark";
+      const panel = document.createElement("div");
+      panel.className = "panel" + (mode === "dark" ? " dark" : "") + (s.hasAttribute("data-wide") ? " wide" : "");
+      panel.append(t.content.cloneNode(true));
+      col.append(m, panel);
+      pair.append(col);
+    }
+    s.append(pair);
   }
-  s.append(pair);
-}
-const PATHS = {
-  "chevron-left": '<path d="m15 18-6-6 6-6"/>',
-  "chevron-right": '<path d="m9 18 6-6-6-6"/>',
-  "chevron-down": '<path d="m6 9 6 6 6-6"/>',
-  "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-  "more-horizontal": '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
-  "check": '<path d="M20 6 9 17l-5-5"/>',
-  "arrow-up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
-  "arrow-down": '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
-  "settings": '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
-  "circle-alert": '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
-  "calendar": '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
-  "pie-chart": '<path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>',
-  "briefcase": '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
-  "wallet": '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>'
-};
-for (const i of document.querySelectorAll("i[data-lucide]")) {
-  const p = PATHS[i.dataset.lucide];
-  if (!p) continue;
-  const tmp = document.createElement("span");
-  tmp.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
-  const svg = tmp.firstChild;
-  svg.setAttribute("class", i.getAttribute("class") || "ic");
-  i.replaceWith(svg);
+  for (const el of document.querySelectorAll("[data-icon]")) {
+    const icon = svg(el.dataset.icon, el.dataset.size ?? "");
+    if (el.dataset.label !== undefined) el.innerHTML = icon + el.dataset.label;
+    else el.insertAdjacentHTML("afterbegin", icon);
+  }
 }
 </script>
-</body></html>
+</body>
+</html>
