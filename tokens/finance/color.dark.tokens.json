@@ -1,0 +1,13 @@
+{
+  "$description": "Corporate Design System, the finance pack's dark colors (decisions.md D-52, D-102; spec.md 4.1, 4.2). W3C design tokens, DTCG 2025.10. A pack's tokens sit under its own top group; it may refer to core tokens, the core never to a pack.",
+  "finance": {
+    "color": {
+      "$type": "color",
+      "gain": { "$value": { "colorSpace": "srgb", "components": [0.498, 0.8314, 0.4784], "hex": "#7FD47A" }, "$description": "A gain figure, always with its sign (the finance pack rule)." },
+      "loss": { "$value": { "colorSpace": "srgb", "components": [1.0, 0.7059, 0.6706], "hex": "#FFB4AB" }, "$description": "A loss figure, always with its sign (the finance pack rule)." },
+      "gain-on-summary": { "$value": { "colorSpace": "srgb", "components": [0.5608, 0.8784, 0.5412], "hex": "#8FE08A" }, "$description": "A gain figure on the summary card." },
+      "loss-on-summary": { "$value": { "colorSpace": "srgb", "components": [1.0, 0.7608, 0.7333], "hex": "#FFC2BB" }, "$description": "A loss figure on the summary card." },
+      "cash": { "$value": "{color.data-7}", "$description": "Cash's slice, counted apart from the others, so an item keeps its color whether cash is shown or not (D-41, D-76)." }
+    }
+  }
+}

@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -16,6 +16,10 @@ import {
   checkColors,
   checkReferences,
   checkCardShadow,
+  readPacks,
+  checkPack,
+  checkCoreRefersToNoPack,
+  checkDeprecations,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -26,8 +30,13 @@ const navy = color("#0A1A36", [10 / 255, 26 / 255, 54 / 255]);
 const shadow = (layers) => ({ $type: "shadow", $value: layers });
 const twoLayers = [{}, {}];
 
-test("the real token files pass every check", () => {
-  assert.deepEqual(checkAll(readTokens(tokensDir)), []);
+test("the real token files pass every check, packs included", () => {
+  assert.deepEqual(checkAll(readTokens(tokensDir), readPacks(tokensDir)), []);
+});
+
+test("readPacks takes only folders that hold the core's files (not tokens/scripts/)", () => {
+  const names = Object.keys(readPacks(tokensDir));
+  assert.ok(!names.includes("scripts"), names.join(", "));
 });
 
 test("the real files hold tokens in all three files", () => {
@@ -49,6 +58,14 @@ test("check 1 fails when light and dark differ in tokens or types", () => {
   assert.ok(problems.some((p) => p.includes("extra is in dark but not in light")), problems.join("\n"));
   const typed = checkSameTokens(collect({ a: { $type: "color", $value: "{b}" } }), collect({ a: { $type: "dimension", $value: 1 } }));
   assert.ok(typed.some((p) => p.includes("a is color in light but dimension in dark")), typed.join("\n"));
+});
+
+test("check 1 (D-04 extended) fails when light and dark hold the same tokens in another order, in the core and in a pack", () => {
+  const light = collect({ color: { $type: "color", page: navy, card: navy, text: navy } });
+  const dark = collect({ color: { $type: "color", page: navy, text: navy, card: navy } });
+  assert.deepEqual(checkSameTokens(light, dark), ["light and dark list their tokens in another order from color.card (light) and color.text (dark) on (D-04)"]);
+  const p = pack({ gain: navy, loss: navy }, { loss: navy, gain: navy });
+  assert.match(checkPack(core(), p, "finance").join("\n"), /finance pack: light and dark list their tokens in another order from finance\.color\.gain \(light\) and finance\.color\.loss \(dark\) on \(D-04\)/);
 });
 
 test("check 2 fails on a hex that does not match its components", () => {
@@ -90,6 +107,95 @@ test("check 4 fails when the card shadow is missing or has one layer", () => {
   const one = checkCardShadow(collect({ shadow: { card: shadow([{}]) } }), "dark");
   assert.deepEqual(one, ["dark shadow.card does not have two layers"]);
   assert.deepEqual(checkCardShadow(collect({ shadow: { card: shadow(twoLayers) } }), "dark"), []);
+});
+
+// Iteration 08: packs and deprecations (decisions.md D-52, D-54, D-58, D-102).
+const white = color("#FFFFFF", [1, 1, 1]);
+const ink = (alpha) => color("#0A1A36", [10 / 255, 26 / 255, 54 / 255], { alpha });
+const core = (lightColors = {}, baseTokens = {}) => ({
+  light: collect({ color: { $type: "color", page: navy, ...lightColors } }),
+  dark: collect({ color: { $type: "color", page: navy, ...lightColors } }),
+  base: collect(baseTokens),
+});
+const pack = (lightColors, darkColors = lightColors, baseTokens = {}) => ({
+  light: collect({ finance: { color: { $type: "color", ...lightColors } } }),
+  dark: collect({ finance: { color: { $type: "color", ...darkColors } } }),
+  base: collect(baseTokens),
+});
+
+test("check 5 passes a sound pack whose reference goes into the core", () => {
+  assert.deepEqual(checkPack(core({ "data-7": navy }), pack({ cash: { $value: "{color.data-7}" } }), "finance"), []);
+});
+
+test("check 5 fails on a pack whose themes differ, a token outside its top group and a reference that does not resolve", () => {
+  const p = pack({ gain: navy, ghost: { $value: "{color.nowhere}" } }, { ghost: { $value: "{color.nowhere}" } });
+  p.base = collect({ donut: { $type: "dimension", size: { $value: { value: 168, unit: "px" } } } });
+  const problems = checkPack(core(), p, "finance").join("\n");
+  assert.match(problems, /finance pack: finance\.color\.gain is in light but not in dark/);
+  assert.match(problems, /finance base donut\.size is not under the pack's top group finance\. \(D-52\)/);
+  assert.match(problems, /finance light finance\.color\.ghost refers to color\.nowhere, which does not exist/);
+});
+
+test("check 6 fails when the core refers to a pack", () => {
+  const c = core({ gain: { $value: "{finance.color.gain}" } });
+  assert.deepEqual(checkCoreRefersToNoPack(c, ["finance"]), [
+    "core light color.gain refers to finance.color.gain, in the finance pack; the core never refers to a pack (D-52)",
+    "core dark color.gain refers to finance.color.gain, in the finance pack; the core never refers to a pack (D-52)",
+  ]);
+  assert.deepEqual(checkCoreRefersToNoPack(core({ link: { $value: "{color.page}" } }), ["finance"]), []);
+});
+
+test("check 7 passes a deprecated token equal to its replacement, in the core or in a pack", () => {
+  const c = core({
+    "main-action": navy,
+    gold: { ...navy, $deprecated: "Use {color.main-action}. Removed in v2.0.0." },
+    gain: { ...white, $deprecated: "Use {finance.color.gain}. Removed in v2.0.0." },
+  });
+  assert.deepEqual(checkDeprecations(c, { finance: pack({ gain: white }) }), []);
+});
+
+test("check 7 fails on a bad text, a reference value, a missing replacement and an unequal value", () => {
+  const c = core({
+    "main-action": navy,
+    a: { ...navy, $deprecated: "Use color.main-action. Gone soon." },
+    b: { $value: "{color.main-action}", $deprecated: "Use {color.main-action}. Removed in v2.0.0." },
+    c: { ...navy, $deprecated: "Use {color.nowhere}. Removed in v2.0.0." },
+    d: { ...white, $deprecated: "Use {color.main-action}. Removed in v2.0.0." },
+  });
+  const problems = checkDeprecations(c).join("\n");
+  assert.match(problems, /core light color\.a: \$deprecated is not "Use \{name\}\. Removed in vX\.Y\.Z\." \(D-54\)/);
+  assert.match(problems, /core light color\.b: a deprecated token keeps its own literal value, not a reference \(D-54\)/);
+  assert.match(problems, /core light color\.c: its replacement color\.nowhere does not exist \(D-54\)/);
+  assert.match(problems, /core light color\.d: value #FFFFFF@1 differs from color\.main-action's #0A1A36@1 in light \(D-54\)/);
+});
+
+test("check 7 compares a deprecated number with its replacement color's alpha in each theme (D-58)", () => {
+  const pressed = (value) => ({ opacity: { $type: "number", pressed: { $value: value, $deprecated: "Use {color.press}. Removed in v2.0.0." } } });
+  assert.deepEqual(checkDeprecations(core({ press: ink(0.1) }, pressed(0.1))), []);
+  assert.deepEqual(checkDeprecations(core({ press: ink(0.1) }, pressed(0.2))), [
+    "core base opacity.pressed: 0.2 differs from color.press's alpha 0.1 in light (D-54, D-58)",
+    "core base opacity.pressed: 0.2 differs from color.press's alpha 0.1 in dark (D-54, D-58)",
+  ]);
+});
+
+test("the command exits 1 on a folder whose pack breaks a rule", () => {
+  const script = join(here, "token-check.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "token-check-pack-"));
+  try {
+    const coreLight = { color: { $type: "color", page: navy }, shadow: { card: shadow(twoLayers) } };
+    for (const [file, body] of [["color.light.tokens.json", coreLight], ["color.dark.tokens.json", coreLight], ["base.tokens.json", {}]]) {
+      writeFileSync(join(dir, file), JSON.stringify(body));
+    }
+    mkdirSync(join(dir, "finance"));
+    writeFileSync(join(dir, "finance", "color.light.tokens.json"), JSON.stringify({ finance: { color: { $type: "color", gain: navy } } }));
+    writeFileSync(join(dir, "finance", "color.dark.tokens.json"), JSON.stringify({ finance: { color: { $type: "color" } } }));
+    writeFileSync(join(dir, "finance", "base.tokens.json"), JSON.stringify({}));
+    const bad = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
+    assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+    assert.match(bad.stdout, /token-check: finance pack: finance\.color\.gain is in light but not in dark/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the command exits 1 and names the problem on a broken folder, 0 on the real one", () => {

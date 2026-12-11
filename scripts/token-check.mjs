@@ -2,11 +2,16 @@
 // Moved from ATS's TokenFilesTest: light and dark hold the same tokens of the same types; every color is a DTCG
 // sRGB object whose hex matches its components; every reference resolves to a token of the same type; the card
 // shadow has two layers in each theme. Built-in modules only, no packages.
+// Iteration 08 (decisions.md D-52, D-54, D-102): an industry pack (a folder of tokens/ holding the same three files)
+// is checked with the core: its light and dark hold the same tokens, its colors are sound, every token sits under
+// the pack's own top group, its references resolve within the pack or into the core, and the core never refers to
+// a pack. A deprecated token reads "Use {name}. Removed in vX.Y.Z.", keeps its own literal value, and its
+// replacement exists with an equal value (a number against a color's alpha for opacity.pressed, D-58).
 //
 // As a command: node scripts/token-check.mjs [tokens folder]   (default: tokens/ next to scripts/)
 // prints each problem and exits 1 if there is any, else prints "token-check: ok" and exits 0.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,7 +24,9 @@ export function collect(group, prefix = "", inherited = null, into = new Map()) 
     if (key.startsWith("$") || child === null || typeof child !== "object" || Array.isArray(child)) continue;
     const name = prefix === "" ? key : `${prefix}.${key}`;
     if ("$value" in child) {
-      into.set(name, { type: typeof child.$type === "string" ? child.$type : type, value: child.$value });
+      const token = { type: typeof child.$type === "string" ? child.$type : type, value: child.$value };
+      if ("$deprecated" in child) token.deprecated = child.$deprecated;
+      into.set(name, token);
     } else {
       collect(child, name, type, into);
     }
@@ -30,6 +37,17 @@ export function collect(group, prefix = "", inherited = null, into = new Map()) 
 export function readTokens(dir) {
   const read = (name) => collect(JSON.parse(readFileSync(join(dir, name), "utf8")));
   return { light: read(FILES[0]), dark: read(FILES[1]), base: read(FILES[2]) };
+}
+
+// The industry packs: every folder of the tokens folder that holds the core's first file (tokens/scripts/ and
+// tokens/motion/ hold other files and are not packs). Keyed by folder name, which is the pack's top group.
+export function readPacks(dir) {
+  const packs = {};
+  for (const name of readdirSync(dir).sort()) {
+    const sub = join(dir, name);
+    if (statSync(sub).isDirectory() && existsSync(join(sub, FILES[0]))) packs[name] = readTokens(sub);
+  }
+  return packs;
 }
 
 const isReference = (value) => typeof value === "string" && value.startsWith("{");
@@ -47,7 +65,8 @@ export function resolveToken(tokens, name) {
   return isReference(token.value) ? { error: `${name}: reference chain longer than 4` } : { token };
 }
 
-// 1. Light and dark hold the same tokens, each of the same type.
+// 1. Light and dark hold the same tokens, of the same types, in the same order (D-04, extended in iteration 08: a
+// generator that reads both themes may pair them by position). Run over every theme pair, the core's and each pack's.
 export function checkSameTokens(light, dark) {
   const problems = [];
   for (const name of light.keys()) if (!dark.has(name)) problems.push(`${name} is in light but not in dark`);
@@ -56,6 +75,11 @@ export function checkSameTokens(light, dark) {
     if (dark.has(name) && dark.get(name).type !== token.type) {
       problems.push(`${name} is ${token.type} in light but ${dark.get(name).type} in dark`);
     }
+  }
+  if (problems.length === 0) {
+    const [l, d] = [[...light.keys()], [...dark.keys()]];
+    const at = l.findIndex((name, i) => name !== d[i]);
+    if (at >= 0) problems.push(`light and dark list their tokens in another order from ${l[at]} (light) and ${d[at]} (dark) on (D-04)`);
   }
   return problems;
 }
@@ -112,7 +136,107 @@ export function checkCardShadow(tokens, label) {
   return problems;
 }
 
-export function checkAll({ light, dark, base }) {
+const merge = (...maps) => new Map(maps.flatMap((m) => [...m]));
+const PARTS = ["light", "dark", "base"];
+
+// 5. A pack, checked with the core (D-52): light and dark hold the same tokens; its colors are sound; every token
+// sits under the pack's own top group; its references resolve, within the pack or into the core.
+export function checkPack(core, pack, name) {
+  const problems = [
+    ...checkSameTokens(pack.light, pack.dark).map((p) => `${name} pack: ${p}`),
+    ...checkColors(pack.light, `${name} light`),
+    ...checkColors(pack.dark, `${name} dark`),
+  ];
+  for (const part of PARTS) {
+    for (const token of pack[part].keys()) {
+      if (!token.startsWith(`${name}.`)) problems.push(`${name} ${part} ${token} is not under the pack's top group ${name}. (D-52)`);
+    }
+    const within = part === "base" ? merge(core.base, pack.base) : merge(core[part], core.base, pack[part], pack.base);
+    for (const [token, value] of pack[part]) {
+      if (!isReference(value.value)) continue;
+      const { token: target, error } = resolveToken(within, token);
+      if (error) problems.push(`${name} ${part} ${error}`);
+      else if (target.type !== value.type) problems.push(`${name} ${part} ${token} is ${value.type} but refers to a ${target.type}`);
+    }
+  }
+  return problems;
+}
+
+// 6. The core never refers to a pack (D-52).
+export function checkCoreRefersToNoPack(core, packNames) {
+  const problems = [];
+  for (const part of PARTS) {
+    for (const [name, token] of core[part]) {
+      if (!isReference(token.value)) continue;
+      const target = token.value.slice(1, -1);
+      const pack = packNames.find((p) => target.startsWith(`${p}.`));
+      if (pack) problems.push(`core ${part} ${name} refers to ${target}, in the ${pack} pack; the core never refers to a pack (D-52)`);
+    }
+  }
+  return problems;
+}
+
+export const DEPRECATED = /^Use \{([^}]+)\}\. Removed in v\d+\.\d+\.\d+\.$/;
+
+// The value a token stands for once its references are followed, written so two equal values compare equal.
+function settled(tokens, name) {
+  const { token, error } = resolveToken(tokens, name);
+  if (error) return { error };
+  const v = token.value;
+  if (token.type === "color" && v && typeof v === "object") return { type: "color", key: `${String(v.hex).toUpperCase()}@${v.alpha ?? 1}`, alpha: v.alpha ?? 1 };
+  return { type: token.type, key: JSON.stringify(v), number: typeof v === "number" ? v : undefined };
+}
+
+// 7. Every deprecated token (D-54): its text names its replacement and the release that removes it; it keeps its
+// own literal value; the replacement exists, in the core or a pack, with an equal value in every theme. A number
+// that gives way to a color (opacity.pressed to press, D-58) must equal that color's alpha.
+export function checkDeprecations(core, packs = {}) {
+  const problems = [];
+  const layers = [["core", core], ...Object.entries(packs)];
+  const scope = (part) => {
+    const all = layers.flatMap(([, l]) => (part === "base" ? [l.base] : [l[part], l.base]));
+    return merge(...all);
+  };
+  for (const [layer, tokens] of layers) {
+    for (const part of PARTS) {
+      for (const [name, token] of tokens[part]) {
+        if (!("deprecated" in token)) continue;
+        const where = `${layer} ${part} ${name}`;
+        const match = typeof token.deprecated === "string" ? DEPRECATED.exec(token.deprecated) : null;
+        if (!match) {
+          problems.push(`${where}: $deprecated is not "Use {name}. Removed in vX.Y.Z." (D-54)`);
+          continue;
+        }
+        if (isReference(token.value)) problems.push(`${where}: a deprecated token keeps its own literal value, not a reference (D-54)`);
+        const replacement = match[1];
+        // Where to compare: a theme token in its own theme; a base token in base, or, when its replacement is a
+        // theme token (opacity.pressed to press), in both themes.
+        const contexts = part !== "base" ? [part] : scope("base").has(replacement) ? ["base"] : ["light", "dark"];
+        if (!contexts.every((c) => scope(c).has(replacement))) {
+          problems.push(`${where}: its replacement ${replacement} does not exist (D-54)`);
+          continue;
+        }
+        const own = settled(tokens[part], name);
+        for (const theme of contexts) {
+          const other = settled(scope(theme), replacement);
+          if (own.error || other.error) {
+            problems.push(`${where}: ${own.error ?? other.error}`);
+          } else if (own.type === "number" && other.type === "color") {
+            if (own.number !== other.alpha) problems.push(`${where}: ${own.number} differs from ${replacement}'s alpha ${other.alpha} in ${theme} (D-54, D-58)`);
+          } else if (own.type !== other.type) {
+            problems.push(`${where}: is ${own.type} but its replacement ${replacement} is ${other.type} (D-54)`);
+          } else if (own.key !== other.key) {
+            problems.push(`${where}: value ${own.key} differs from ${replacement}'s ${other.key} in ${theme} (D-54)`);
+          }
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+export function checkAll({ light, dark, base }, packs = {}) {
+  const core = { light, dark, base };
   return [
     ...checkSameTokens(light, dark),
     ...checkColors(light, "light"),
@@ -122,12 +246,15 @@ export function checkAll({ light, dark, base }) {
     ...checkReferences(base, "base"),
     ...checkCardShadow(light, "light"),
     ...checkCardShadow(dark, "dark"),
+    ...Object.entries(packs).flatMap(([name, pack]) => checkPack(core, pack, name)),
+    ...checkCoreRefersToNoPack(core, Object.keys(packs)),
+    ...checkDeprecations(core, packs),
   ];
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "tokens");
-  const problems = checkAll(readTokens(dir));
+  const problems = checkAll(readTokens(dir), readPacks(dir));
   for (const problem of problems) console.log(`token-check: ${problem}`);
   if (problems.length > 0) process.exit(1);
   console.log("token-check: ok");

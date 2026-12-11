@@ -45,22 +45,23 @@ test("the measured values match decisions.md's contrast check, D-57, D-80 and D-
   assert.equal(at("dark", "text", "page"), "14.56");
   assert.equal(at("dark", "bar-selected", "bar"), "10.61");
   assert.equal(at("light", "link", "card"), "4.55");
-  assert.equal(at("light", "slice-6", "card"), "4.74");
-  assert.equal(at("dark", "slice-cash", "card"), "7.85");
+  // The slices' pairs are measured under their new names since iteration 08 (data-6 was slice-6, data-7 slice-cash).
+  assert.equal(at("light", "data-6", "card"), "4.74");
+  assert.equal(at("dark", "data-7", "card"), "7.85");
   assert.equal(at("light", "text-secondary", "card", 0.89), "4.54");
   assert.equal(at("dark", "text-secondary", "card", 0.89), "6.80");
-  assert.equal(at("light", "slice-6", "card", 0.75), "3.03");
-  assert.equal(at("light", "slice-2", "card", 0.75), "3.10");
+  assert.equal(at("light", "data-6", "card", 0.75), "3.03");
+  assert.equal(at("light", "data-2", "card", 0.75), "3.10");
 });
 
 test("0.89 and 0.75 are the lowest opacities that pass on today's tokens (D-80, D-82)", () => {
   const { light, dark } = readTokens(tokensDir);
   const pairs = (opacity, fg, min) => [{ fg, bg: "card", themes: ["light", "dark"], min, opacity, source: "test" }];
-  const slices = ["slice-cash", "slice-1", "slice-2", "slice-3", "slice-4", "slice-5", "slice-6"];
+  const slices = ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7"];
   assert.deepEqual(checkPairs({ light, dark }, pairs(0.89, "text-secondary", 4.5)).problems, []);
   assert.match(checkPairs({ light, dark }, pairs(0.88, "text-secondary", 4.5)).problems.join("\n"), /light text-secondary at 0\.88 on card: 4\.4\d:1, needs 4\.5:1/);
   assert.deepEqual(checkPairs({ light, dark }, pairs(0.75, slices, 3)).problems, []);
-  assert.match(checkPairs({ light, dark }, pairs(0.74, slices, 3)).problems.join("\n"), /light slice-6 at 0\.74 on card: 2\.9\d:1, needs 3:1/);
+  assert.match(checkPairs({ light, dark }, pairs(0.74, slices, 3)).problems.join("\n"), /light data-6 at 0\.74 on card: 2\.9\d:1, needs 3:1/);
 });
 
 test("a pair below its minimum fails, naming the ratio and the source", () => {
@@ -92,6 +93,22 @@ test("a planned token is skipped until it exists, or measured as its stand-in; a
   assert.deepEqual(standIn.problems, []);
   assert.equal(standIn.results.length, 1);
   assert.deepEqual(run({ fg: "ghost" }).problems, ["light ghost on card: token color.ghost does not exist"]);
+});
+
+test("a pack's colour is named in full and measured on the core's surfaces (iteration 08, D-52)", () => {
+  const light = collect({ color: { $type: "color", card: hex("#FFFFFF") }, finance: { color: { $type: "color", gain: hex("#1B6B1F") } } });
+  const { problems, results } = checkPairs({ light }, [{ fg: "finance.color.gain", bg: "card", themes: ["light"], min: 4.5, source: "test" }]);
+  assert.deepEqual(problems, []);
+  assert.equal(results[0].ratio.toFixed(2), "6.63"); // 6.6257, worked out separately from WCAG 2's formula
+  const missing = checkPairs({ light }, [{ fg: "finance.color.loss", bg: "card", themes: ["light"], min: 4.5, source: "test" }]).problems;
+  assert.deepEqual(missing, ["light finance.color.loss on card: token finance.color.loss does not exist"]);
+});
+
+test("the real pack's pairs are measured: the finance pack's gain and loss on card, page and summary", () => {
+  const { results } = checkAll(tokensDir, pairsPath);
+  for (const fg of ["finance.color.gain", "finance.color.loss", "finance.color.gain-on-summary", "finance.color.loss-on-summary"]) {
+    assert.ok(results.some((r) => r.fg === fg), `${fg} is not measured`);
+  }
 });
 
 test("every pair in the file names a source and a minimum of 3 or 4.5", () => {
