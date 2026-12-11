@@ -45,22 +45,23 @@ test("the measured values match decisions.md's contrast check, D-57, D-80 and D-
   assert.equal(at("dark", "text", "page"), "14.56");
   assert.equal(at("dark", "bar-selected", "bar"), "10.61");
   assert.equal(at("light", "link", "card"), "4.55");
-  assert.equal(at("light", "slice-6", "card"), "4.74");
-  assert.equal(at("dark", "slice-cash", "card"), "7.85");
+  // The slices' pairs are measured under their new names since iteration 08 (data-6 was slice-6, data-7 slice-cash).
+  assert.equal(at("light", "data-6", "card"), "4.74");
+  assert.equal(at("dark", "data-7", "card"), "7.85");
   assert.equal(at("light", "text-secondary", "card", 0.89), "4.54");
   assert.equal(at("dark", "text-secondary", "card", 0.89), "6.80");
-  assert.equal(at("light", "slice-6", "card", 0.75), "3.03");
-  assert.equal(at("light", "slice-2", "card", 0.75), "3.10");
+  assert.equal(at("light", "data-6", "card", 0.75), "3.03");
+  assert.equal(at("light", "data-2", "card", 0.75), "3.10");
 });
 
 test("0.89 and 0.75 are the lowest opacities that pass on today's tokens (D-80, D-82)", () => {
   const { light, dark } = readTokens(tokensDir);
   const pairs = (opacity, fg, min) => [{ fg, bg: "card", themes: ["light", "dark"], min, opacity, source: "test" }];
-  const slices = ["slice-cash", "slice-1", "slice-2", "slice-3", "slice-4", "slice-5", "slice-6"];
+  const slices = ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7"];
   assert.deepEqual(checkPairs({ light, dark }, pairs(0.89, "text-secondary", 4.5)).problems, []);
   assert.match(checkPairs({ light, dark }, pairs(0.88, "text-secondary", 4.5)).problems.join("\n"), /light text-secondary at 0\.88 on card: 4\.4\d:1, needs 4\.5:1/);
   assert.deepEqual(checkPairs({ light, dark }, pairs(0.75, slices, 3)).problems, []);
-  assert.match(checkPairs({ light, dark }, pairs(0.74, slices, 3)).problems.join("\n"), /light slice-6 at 0\.74 on card: 2\.9\d:1, needs 3:1/);
+  assert.match(checkPairs({ light, dark }, pairs(0.74, slices, 3)).problems.join("\n"), /light data-6 at 0\.74 on card: 2\.9\d:1, needs 3:1/);
 });
 
 test("a pair below its minimum fails, naming the ratio and the source", () => {

@@ -10,7 +10,7 @@
     { "fg": "on-summary-muted", "bg": ["summary"], "themes": ["light", "dark"], "min": 4.5, "source": "decisions.md contrast check: labels on summary card" },
     { "fg": "gain-on-summary", "bg": ["summary"], "themes": ["light", "dark"], "min": 4.5, "source": "decisions.md contrast check: gain on summary card" },
     { "fg": "loss-on-summary", "bg": ["summary"], "themes": ["light", "dark"], "min": 4.5, "source": "decisions.md contrast check: loss on summary card" },
-    { "fg": "on-gold", "bg": ["gold"], "themes": ["light", "dark"], "min": 4.5, "source": "decisions.md contrast check: the gold button's text (main-action from OI-4, D-56)" },
+    { "fg": "on-main-action", "bg": ["main-action"], "themes": ["light", "dark"], "min": 4.5, "source": "decisions.md contrast check: the main action's text (was on-gold on gold; D-56, iteration 08)" },
     { "fg": "button-text", "bg": ["card", "page"], "themes": ["light", "dark"], "min": 4.5, "source": "decisions.md contrast check: outline button text; icon-action is the same colour (D-46)" },
     { "fg": "button-line", "bg": ["card", "page"], "themes": ["light", "dark"], "min": 3, "source": "decisions.md contrast check: outline button line" },
     { "fg": "bar-label", "bg": ["bar"], "themes": ["light", "dark"], "min": 4.5, "source": "decisions.md contrast check: bar labels" },
@@ -18,17 +18,17 @@
     { "fg": "bar-selected", "bg": ["bar-pill"], "themes": ["light"], "min": 4.5, "source": "decisions.md contrast check: selected label on the light pill" },
     { "fg": "bar-pill", "bg": ["bar"], "themes": ["light"], "min": 3, "source": "decisions.md contrast check: the light pill on the bar", "exception": "D-10: accepted; the bold label in bar-selected carries the selection (spec.md 7.7)" },
     { "fg": "bar-line", "bg": ["bar"], "themes": ["dark"], "min": 3, "source": "D-37: the dark bar's selected line (added)" },
-    { "fg": ["slice-cash", "slice-1", "slice-2", "slice-3", "slice-4", "slice-5", "slice-6"], "bg": ["card"], "themes": ["light", "dark"], "min": 3, "source": "decisions.md contrast check: slices on card (data-1 to data-7 from OI-4, D-76)" },
-    { "fg": "link", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 4.5, "source": "D-57: text links (accent until OI-4)", "planned": "OI-4", "today": "accent" },
+    { "fg": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7"], "bg": ["card"], "themes": ["light", "dark"], "min": 3, "source": "decisions.md contrast check: slices on card (were slice-1 to slice-6 and slice-cash; D-76, iteration 08)" },
+    { "fg": "link", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 4.5, "source": "D-57: text links (was accent; iteration 08)" },
     { "fg": "focus", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 3, "source": "D-63: the focus ring on page, card and float" },
     { "fg": "focus-inverse", "bg": ["band", "summary", "bar"], "themes": ["light", "dark"], "min": 3, "source": "D-63: the focus ring on the band, summary card and bar", "planned": "OI-4" },
     { "fg": "text-secondary", "bg": ["card"], "themes": ["light", "dark"], "min": 4.5, "opacity": 0.89, "source": "D-80: the chart message at opacity.chart-message" },
-    { "fg": ["slice-cash", "slice-1", "slice-2", "slice-3", "slice-4", "slice-5", "slice-6"], "bg": ["card"], "themes": ["light", "dark"], "min": 3, "opacity": 0.75, "source": "D-82: chart context series at opacity.chart-context (data-1 to data-7 from OI-4)" },
+    { "fg": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7"], "bg": ["card"], "themes": ["light", "dark"], "min": 3, "opacity": 0.75, "source": "D-82: chart context series at opacity.chart-context (data-1 to data-7 since iteration 08)" },
     { "fg": "error", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 4.5, "source": "D-16, D-27: a refused field's message (added)" },
     { "fg": "field-line", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 3, "source": "D-17: a text field's outline (added)" },
     { "fg": "on-chip-on", "bg": ["chip-on"], "themes": ["light", "dark"], "min": 4.5, "source": "D-17, D-18: a selected chip's text (added)" },
     { "fg": "on-check", "bg": ["check"], "themes": ["light", "dark"], "min": 3, "source": "D-18, D-36: the check mark in a checked box (added)" },
     { "fg": "check", "bg": ["card", "float"], "themes": ["light", "dark"], "min": 3, "source": "D-18: a checked box on its surface (added)" },
-    { "fg": "slice-label", "bg": ["slice-cash", "slice-1", "slice-2", "slice-3", "slice-4", "slice-5", "slice-6"], "themes": ["light", "dark"], "min": 4.5, "source": "D-38: a percentage drawn on a slice (added)" }
+    { "fg": "slice-label", "bg": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7"], "themes": ["light", "dark"], "min": 4.5, "source": "D-38: a percentage drawn on a slice (on data-1 to data-7 since iteration 08)" }
   ]
 }
