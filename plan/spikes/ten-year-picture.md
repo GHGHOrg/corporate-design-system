@@ -30,8 +30,12 @@
    - [7.6 How a change travels](#76-how-a-change-travels)
    - [7.7 What keeps it light](#77-what-keeps-it-light)
    - [7.8 Group brand team](#78-group-brand-team)
+8. [Findings and where they go](#8-findings-and-where-they-go)
+   - [8.1 To iteration 08](#81-to-iteration-08)
+   - [8.2 To iteration 09](#82-to-iteration-09)
+   - [8.3 To later change requests](#83-to-later-change-requests)
 
-Status: open, started 2026-12-05. Branch spike-ten-year-picture, from main at 3ad0a1f; never merged, its pull request a draft closed unmerged. No iteration number (the owner, 2026-12-05).
+Status: closed 2026-12-11, with no open point left; findings as section 8 says. Started 2026-12-05. Branch spike-ten-year-picture, from main at 3ad0a1f; never merged, its pull request (#16) a draft, closed unmerged; the branch is kept. No iteration number (the owner, 2026-12-05).
 Question: how will the current release, v1.1.2, be applied to the group's apps and web sites over the next ten years, and what must the system become for that?
 Method: the owner shares the end picture; the agent sets each point against what v1.1.2 delivers and what spec.md v2 plans. Nothing but this note changes on this branch. Its findings end in a new intent file (CLAUDE.md section 1, rule 7), or in nothing.
 Inputs: the v1.1.2 release (read on GitHub 2026-12-05); intent/intent.md; spec/spec.md v2; CLAUDE.md. Added 2026-12-10: two reviews of the system and a comparison of them, kept outside this repository; the owner's decisions on them are S36 to S55.
@@ -513,3 +517,34 @@ Apps are not a role in the system: each app's team applies its pin, records its 
   - Ask: does the mark still read at the slot's smallest size, in both themes, in every script? Would each phrase read naturally in its language? Do the group's colours still pass contrast as every brand meets them?
   - Resist: asking for the mark in more places, or larger, than the packs chose. Where it appears is each pack's proposal and the council's decision.
   - Potential conflict: a group campaign wants a new mark or colour now, while apps raise their pins at their own pace (L34). Changes reach products only through a release; plan the change with the core team, and accept that each app takes it when it raises its pin.
+
+## 8. Findings and where they go
+Added 2026-12-11, when the spike closed with no open point left (O1 to O39 answered). Each finding goes to one place; nothing here is decided for that place, which takes it through its own stages (CLAUDE.md section 1). Iteration 08 goes to main first, then iteration 09 restates intent.md, then the later change requests (the owner's choices, 2026-12-11).
+
+### 8.1 To iteration 08
+Iteration 08 (branch iter-08-core-pack-and-brand; intent/intent-cr-03-core-pack-and-brand.md, accepted 2026-12-05) keeps its nine outcomes, which fit this spike. Its change request is amended, and accepted again, for three points in plan/open-items.md OI-10 and its own text:
+- **X1. Whose colours the core holds.** OI-10 gives the core's theme files "a `palette` group of the current brand's raw colors". Here the core's palette values are the enterprise's own colours (S20, S43), which reach products only through packs and brands (L38); a brand's colours sit in its brand layer.
+- **X2. Where a brand sits.** OI-10 places a second brand's palette in tokens/brands/<brand>/. Here a brand sits inside its one industry pack, and its values cover the core's roles and its pack's (section 4, L16).
+- **X3. intent.md as it stands.** intent-cr-03's open question 2 keeps intent.md as it is; that holds only until iteration 09 restates it (8.2).
+- **A question for iteration 08's Plan stage:** are today's colours (the gold, the navy surfaces and the rest) the enterprise's, or the first app's brand's? X1 depends on the answer.
+- **For its Design to keep in view, not to build:** the finance pack will need a model before its brand enters (S36, L52); the status colours become part of the locked core minimum (S53, L51); a pack may later narrow corners, motion, variants and layout patterns (S45, S50).
+
+### 8.2 To iteration 09
+One change request, intent/intent-cr-04-ten-year-picture.md, restating intent.md from this spike; it builds nothing and has no tag (the owner's A, 2026-12-11):
+- Outcome 1 becomes recognition per model (S41).
+- Section 3's "the owner decides every change" and section 4's "central, for now" give way to the council and the roles (S32, S33, section 7), with the owner approving for the council until it first meets (S48).
+- "Working means" per model (S55).
+- Every intent names its brand as well as its markets (S16, L31).
+- The layers nest core, pack, brand, and a brand's values cover its pack's roles (section 4); the three models, what each locks and what a brand defines (S36 to S40, L24).
+- OI-10's trigger, "when a second brand is planned", restated for the models.
+- A cleaned copy of the comparison of the two reviews goes in with it, as its source.
+
+### 8.3 To later change requests
+One change request each, in an order set with the owner after iteration 09; the first two gate brands entering the system:
+- Pack models and their check (S36, S37, L52).
+- Locks, the core minimum and the lock check (S38, S53, L51).
+- The endorsement slot and its checks (S42, S54, L53).
+- A spacing scale in the core, which no open item holds yet, then density modes (S49).
+- A pack's narrowing of corners, motion, variants and layout patterns (S45, S50).
+- A house-of-brands brand's icon stroke and chart styling (S51, S52).
+- spec.md rule 3 as a set of typefaces, each with its script fonts (S24, S25, L26); decisions.md D-53 and D-74 widened (section 4).
