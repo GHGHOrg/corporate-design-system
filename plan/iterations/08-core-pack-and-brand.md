@@ -1,6 +1,6 @@
 # plan/iterations/08-core-pack-and-brand.md
 
-Stage: Build. Status: approved by the owner 2026-12-11; steps 1 to 10 done; the pull request drafted. Agent: Claude Code (CLAUDE.md section 6).
+Stage: Build. Status: Done 2026-12-11: pull request #17 merged as 63c70bc (approved by msfsgh); released as v1.2.0 (published 2026-12-11 10:08:28 UTC, 25 fonts attached). Agent: Claude Code (CLAUDE.md section 6).
 Source: intent/intent-cr-03-core-pack-and-brand.md (accepted 2026-12-05, amended and accepted again 2026-12-11); plan/open-items.md OI-4 (and OI-9, OI-10 as amended); spec.md v2 as on this branch at 5a752f0; decisions.md D-01 to D-102; plan/iterations/06-checks-and-hashes.md section 12 (the nine catalog findings); plan/spikes/ten-year-picture.md section 8.1 (a8a3591, kept in view, not built). Branch iter-08-core-pack-and-brand from 3ad0a1f.
 
 ## 1. Outcome
@@ -95,6 +95,7 @@ None.
 - Step 9 committed (b6b78c4, the owner's yes). Step 10: the proof by a scratchpad script against 3ad0a1f (section 9: no core value changed, fonts.json and icons.json's fields kept, the known list empty) and the review in section 12, six findings, none High; the pull request drafted. Checks 94 of 94.
 - Step 10 committed (4e13724, the owner's yes). The owner's own second review, 2026-12-11: no blockers, one Low, fixed: plan/open-items.md OI-10's opening rewritten in place so it no longer says "the current brand's raw colors" or tokens/brands/<brand>/ before its amendment; the old words kept in a "(Revised 2026-12-11: it read …)" note. Checks 94 of 94.
 - Committed (f9d6741, the owner's yes); pushed once and pull request #17 opened with msfsgh as reviewer (the owner's "push once"). Its checks: Checks green, both CodeQL analyses green, the CodeQL results check red with two high alerts in the catalog's script (section 12, finding 7). Fixed test first (the new rule failed on the real catalog with both calls), the catalog rebuilt with DOM-built icons; catalog-check ok; checks 95 of 95.
+- 2026-12-11, Deploy: CodeQL's re-run on c80af32 closed both alerts and raised one more in the new rule (js/bad-tag-filter; section 12, finding 7), fixed test first and committed (7228144, the owner's yes, pushed once). Pull request #17's checks then all green on 7228144: Checks, both CodeQL analyses, and CodeQL's results with no new alert. The owner reloaded the catalog: the icons look as before. Pull request #17 merged as 63c70bc at 09:54:05 UTC, approved by msfsgh; main's Checks (48758489279) and CodeQL (48758487754) green on 63c70bc; local main fast-forwarded and the checks 95 of 95 on it. The owner tagged v1.2.0 on 63c70bc (tag object 383b0a6) with a message written to a file at the owner's request; its Checks (48759922556) green and its Release fonts run (48759922523) green: the attach step took 46 s and reported "the release held all 25 listed fonts", Tamil as `NotoSansTamil.wdth.wght.ttf`. At the owner's request Claude Code set the draft's title and notes once from section 12; the owner published it at 10:08:28 UTC, and it is the latest release.
 
 ## 12. Findings
 
