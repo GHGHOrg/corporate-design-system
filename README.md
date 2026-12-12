@@ -21,7 +21,7 @@ To see the components, open [catalog/component-catalog.html](catalog/component-c
 ## Layers: core, packs and brands
 
 - **The core** is what every app takes: the colors, fonts, icons, components and rules on this page.
-- **Industry packs** add what one industry needs and others don't, such as gain and loss figures for finance. An app takes only its own industry's pack. The finance pack is the first, in [tokens/finance/](tokens/finance/) and [icons/finance/](icons/finance/). Its colors and sizes used to sit in the core, where they stay under their old names until v2.0.0, so an app that used them moves across first ([spec 4.1](spec/spec.md#41-files-and-format)).
+- **Industry packs** add what one industry needs and others don't, such as gain and loss figures for finance. An app takes only its own industry's pack. The finance pack is the first, in [tokens/finance/](tokens/finance/) and [icons/finance/](icons/finance/). Its colors and sizes used to sit in the core, where they stay under their old names until v2.0.0, so an app that used them moves across first ([spec 4.1](spec/spec.md#41-files-and-format)). Every pack names its brand model, which says how alike its brands look. The finance pack's is endorsed: its brands form a visible family and show that they belong to the group ([tokens/finance/pack.json](tokens/finance/pack.json)).
 - **Brands**: today's colors are held as the enterprise's own. A brand's own palette will sit inside its industry's pack, under the same color roles, so apps don't change (planned, [spec 4.1](spec/spec.md#41-files-and-format)).
 
 ## Platforms
@@ -110,7 +110,7 @@ On each platform the app ships on, in both themes:
 | [tokens/scripts/](tokens/scripts/) | The text settings for each script: font stacks and line heights. |
 | [fonts/](fonts/) | Asap's files and licence. |
 | [fonts/scripts/](fonts/scripts/) | One folder per script: the list of its font files and their licence. The files themselves are on each release. |
-| [tokens/finance/](tokens/finance/), [icons/finance/](icons/finance/) | The finance pack's colors, sizes and icons. |
+| [tokens/finance/](tokens/finance/), [icons/finance/](icons/finance/) | The finance pack's colors, sizes and icons, and its brand model (pack.json). |
 | [icons/](icons/) | The icons, their licence, the list of icons, and each icon's meaning and checks. |
 | [catalog/](catalog/) | The component drawing. |
 | [decisions.md](decisions.md) | Why each choice was made, numbered D-01 onward. The spec cites these numbers. |
@@ -123,8 +123,8 @@ A new version is released only through this repository. The version number tells
 | Change | Example | What it means for an app moving up to it |
 | --- | --- | --- |
 | Last number (v1.1.**1**) | Wording in this page, the spec or the drawing | Nothing changes in the app. |
-| Middle number (v1.**2**.0) | A color or size changed, or something new added, such as a script's fonts | The app's look may change. Check the screens. |
-| First number (v**2**.0.0) | Something removed or renamed | The developers have work to do before the app builds again. |
+| Middle number (v1.**2**.0) | A color or size changed, or something new added, such as a script's fonts, or a new pack's brand model | The app's look may change. Check the screens. |
+| First number (v**2**.0.0) | Something removed or renamed, or an industry's brand model changed | The developers have work to do before the app builds again. |
 
 An app sees a change only when it moves up to the new version. Anything to be removed is first marked as on its way out for at least one middle-number release, so an app can move across before it goes. Each release has notes saying what changed and what an app must do.
 
