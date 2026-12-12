@@ -7,6 +7,9 @@
 // the pack's own top group, its references resolve within the pack or into the core, and the core never refers to
 // a pack. A deprecated token reads "Use {name}. Removed in vX.Y.Z.", keeps its own literal value, and its
 // replacement exists with an equal value (a number against a color's alpha for opacity.pressed, D-58).
+// Iteration 10 (decisions.md D-106; spec.md 4.1): each pack states its brand model in a file of its own,
+// pack.json, exactly {"model": "<value>"} with one of three values; a pack without one, or with another value or
+// another key, is refused.
 //
 // As a command: node scripts/token-check.mjs [tokens folder]   (default: tokens/ next to scripts/)
 // prints each problem and exits 1 if there is any, else prints "token-check: ok" and exits 0.
@@ -40,14 +43,44 @@ export function readTokens(dir) {
 }
 
 // The industry packs: every folder of the tokens folder that holds the core's first file (tokens/scripts/ and
-// tokens/motion/ hold other files and are not packs). Keyed by folder name, which is the pack's top group.
+// tokens/motion/ hold other files and are not packs). Keyed by folder name, which is the pack's top group. Each
+// pack also carries its pack.json as text (packJson), or null when it has none (D-106).
+export const PACK_FILE = "pack.json";
+
 export function readPacks(dir) {
   const packs = {};
   for (const name of readdirSync(dir).sort()) {
     const sub = join(dir, name);
-    if (statSync(sub).isDirectory() && existsSync(join(sub, FILES[0]))) packs[name] = readTokens(sub);
+    if (!(statSync(sub).isDirectory() && existsSync(join(sub, FILES[0])))) continue;
+    const packFile = join(sub, PACK_FILE);
+    packs[name] = { ...readTokens(sub), packJson: existsSync(packFile) ? readFileSync(packFile, "utf8") : null };
   }
   return packs;
+}
+
+// Check 8 (D-106; spec.md 4.1): a pack's pack.json is exactly {"model": "<value>"}, the value one of MODELS.
+// JSON.parse keeps the last of two equal keys, so "model" is also counted in the text itself.
+export const MODELS = ["branded-house", "endorsed", "house-of-brands"];
+
+export function checkPackModel(name, text) {
+  const where = `${name} pack`;
+  if (text === null || text === undefined) return [`${where}: no pack.json; a pack states its brand model there (spec.md 4.1, D-106)`];
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    return [`${where}: pack.json is not valid JSON (${error.message}) (D-106)`];
+  }
+  if (data === null || typeof data !== "object" || Array.isArray(data)) return [`${where}: pack.json is not an object {"model": "<value>"} (D-106)`];
+  if ((text.match(/"model"\s*:/g) ?? []).length > 1) return [`${where}: pack.json names "model" more than once (D-106)`];
+  const problems = Object.keys(data)
+    .filter((key) => key !== "model")
+    .map((key) => `${where}: pack.json holds ${JSON.stringify(key)}; it holds only "model" (D-106)`);
+  if (!("model" in data)) problems.push(`${where}: pack.json has no model (D-106)`);
+  else if (!MODELS.includes(data.model)) {
+    problems.push(`${where}: pack.json's model ${JSON.stringify(data.model)} is not branded-house, endorsed or house-of-brands (D-106)`);
+  }
+  return problems;
 }
 
 const isReference = (value) => typeof value === "string" && value.startsWith("{");
@@ -249,6 +282,7 @@ export function checkAll({ light, dark, base }, packs = {}) {
     ...Object.entries(packs).flatMap(([name, pack]) => checkPack(core, pack, name)),
     ...checkCoreRefersToNoPack(core, Object.keys(packs)),
     ...checkDeprecations(core, packs),
+    ...Object.entries(packs).flatMap(([name, pack]) => checkPackModel(name, pack.packJson)),
   ];
 }
 

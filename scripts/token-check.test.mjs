@@ -20,6 +20,8 @@ import {
   checkPack,
   checkCoreRefersToNoPack,
   checkDeprecations,
+  checkPackModel,
+  MODELS,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -176,6 +178,65 @@ test("check 7 compares a deprecated number with its replacement color's alpha in
     "core base opacity.pressed: 0.2 differs from color.press's alpha 0.1 in light (D-54, D-58)",
     "core base opacity.pressed: 0.2 differs from color.press's alpha 0.1 in dark (D-54, D-58)",
   ]);
+});
+
+// Iteration 10: each pack states its brand model in pack.json (spec.md 4.1; decisions.md D-106).
+test("check 8 passes a pack.json naming each of the three models", () => {
+  assert.deepEqual(MODELS, ["branded-house", "endorsed", "house-of-brands"]);
+  for (const model of MODELS) assert.deepEqual(checkPackModel("finance", `{"model": "${model}"}\r\n`), [], model);
+});
+
+test("readPacks reads each pack's pack.json as its text, or null when there is none", () => {
+  const packs = readPacks(tokensDir);
+  assert.equal(typeof packs.finance.packJson, "string");
+  const dir = mkdtempSync(join(tmpdir(), "token-check-model-"));
+  try {
+    mkdirSync(join(dir, "retail"));
+    for (const file of ["color.light.tokens.json", "color.dark.tokens.json", "base.tokens.json"]) writeFileSync(join(dir, "retail", file), "{}");
+    assert.equal(readPacks(dir).retail.packJson, null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("check 8 fails on no pack.json, text that is not JSON, a byte-order mark, an array, no model, an unknown value, a second key and \"model\" twice", () => {
+  const cases = [
+    [null, "finance pack: no pack.json; a pack states its brand model there (spec.md 4.1, D-106)"],
+    ['{"model": "endorsed"', /^finance pack: pack\.json is not valid JSON \(.+\) \(D-106\)$/],
+    ['﻿{"model": "endorsed"}', /^finance pack: pack\.json is not valid JSON \(.+\) \(D-106\)$/],
+    ['["endorsed"]', 'finance pack: pack.json is not an object {"model": "<value>"} (D-106)'],
+    ["{}", "finance pack: pack.json has no model (D-106)"],
+    ['{"model": "endorse"}', 'finance pack: pack.json\'s model "endorse" is not branded-house, endorsed or house-of-brands (D-106)'],
+    ['{"model": "endorsed", "density": "compact"}', 'finance pack: pack.json holds "density"; it holds only "model" (D-106)'],
+    ['{"model": "endorsed", "model": "endorsed"}', 'finance pack: pack.json names "model" more than once (D-106)'],
+  ];
+  for (const [text, expected] of cases) {
+    const problems = checkPackModel("finance", text);
+    assert.equal(problems.length, 1, `${text}: ${problems.join(" | ")}`);
+    if (expected instanceof RegExp) assert.match(problems[0], expected);
+    else assert.equal(problems[0], expected);
+  }
+});
+
+test("the command exits 1 on a folder whose pack has no pack.json", () => {
+  const script = join(here, "token-check.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "token-check-nomodel-"));
+  try {
+    const coreLight = { color: { $type: "color", page: navy }, shadow: { card: shadow(twoLayers) } };
+    for (const [file, body] of [["color.light.tokens.json", coreLight], ["color.dark.tokens.json", coreLight], ["base.tokens.json", {}]]) {
+      writeFileSync(join(dir, file), JSON.stringify(body));
+    }
+    mkdirSync(join(dir, "finance"));
+    for (const file of ["color.light.tokens.json", "color.dark.tokens.json", "base.tokens.json"]) writeFileSync(join(dir, "finance", file), "{}");
+    const bad = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
+    assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+    assert.equal(bad.stdout.trim(), "token-check: finance pack: no pack.json; a pack states its brand model there (spec.md 4.1, D-106)");
+    writeFileSync(join(dir, "finance", "pack.json"), '{"model": "endorsed"}\n');
+    const good = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
+    assert.equal(good.status, 0, good.stdout + good.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the command exits 1 on a folder whose pack breaks a rule", () => {
