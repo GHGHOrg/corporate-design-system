@@ -72,7 +72,7 @@ None.
   console.log("quoted sentences still present:",quotes.filter(q=>nw.includes(q)).length,"of",quotes.length);'
   ~~~
   Once intent-cr-04 also quotes README.md's lines (decision 1), only its quotes of intent.md count here; README.md's two quotes are checked against README.md at step 5.
-- The archive copy below its header equals `git show v1.2.0:intent/intent.md` byte for byte once line endings are normalised; v1.2.0 and 9daa1ac hold the same intent.md (checked at Design).
+- The archive copy below its header equals `git show v1.2.0:intent/intent.md` byte for byte once line endings are normalised; v1.2.0 and 9daa1ac hold the same intent.md (checked at Design). The header is lines 1 to 4; `tail -n +5` of the copy is what is compared. At step 2: equal, 117 lines (4 + 113).
 - The comparison: no match for a drive path (`[A-Z]:\\`), "Users\\", "cds-research", "research_notes" or "render"; no email address (anything of the form `name@domain`); no personal folder or account name (the Windows user folder's name, the git user name, the GitHub account and organisation names, searched case-insensitively); no run of eight or more words shared with Review B's text in the source; if it has a table of contents, each link checked against its heading's anchor (CLAUDE.md section 6).
 - plan/open-items.md: every row has the table's eight cells; IDs unique and none reused; every S, L and D number cited exists (in the spike at a8a3591 or in decisions.md).
 - `git diff --check` clean; CR and LF counts equal in every changed file; no whole-file change except the new files.
