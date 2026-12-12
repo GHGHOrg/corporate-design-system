@@ -123,8 +123,8 @@ A new version is released only through this repository. The version number tells
 | Change | Example | What it means for an app moving up to it |
 | --- | --- | --- |
 | Last number (v1.1.**1**) | Wording in this page, the spec or the drawing | Nothing changes in the app. |
-| Middle number (v1.**2**.0) | A color or size changed, or something new added, such as a script's fonts | The app's look may change. Check the screens. |
-| First number (v**2**.0.0) | Something removed or renamed | The developers have work to do before the app builds again. |
+| Middle number (v1.**2**.0) | A color or size changed, or something new added, such as a script's fonts, or a new pack's brand model | The app's look may change. Check the screens. |
+| First number (v**2**.0.0) | Something removed or renamed, or an industry's brand model changed | The developers have work to do before the app builds again. |
 
 An app sees a change only when it moves up to the new version. Anything to be removed is first marked as on its way out for at least one middle-number release, so an app can move across before it goes. Each release has notes saying what changed and what an app must do.
 

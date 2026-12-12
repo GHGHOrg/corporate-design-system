@@ -84,6 +84,39 @@ Closed by this plan:
 - 2026-12-13, step 2 committed (ad39d41, the owner's yes). Step 3: decisions.md D-48's row gains the dated sentence of decision 2, "Amended 2026-12-13 (iteration 10): …", naming S46 for the MAJOR half and this plan for the MINOR half; its own date (2026-12-02) kept. CLAUDE.md: section 3's tokens/finance/ line names pack.json and `endorsed` (D-106, D-107); section 4 adds "Also MAJOR when an industry's brand model changes, and MINOR when a pack's pack.json is added (D-48 as amended, which gives the rest)"; section 8 says `readPacks()` carries pack.json and `checkAll()` runs eight checks, the eighth described. No other file says "seven checks" outside plan/.
 - 2026-12-13, step 3 committed (88e5ce7, the owner's yes). The owner noted a finding for the review at step 6: D-48's PATCH list lacks spec.md, which CLAUDE.md section 4 has (it was so before this iteration). Step 4, after the three edits were shown and the owner's A: spec.md 4.1 reads "D-106; since iteration 10" instead of "planned, plan/open-items.md OI-11"; intent.md section 4, Versions, keeps its first clause word for word and its second reads "D-48 holds this rule, and CLAUDE.md section 4 states it short", with a dated note naming intent-cr-05 and quoting the old words (the clause's own pointer to intent-cr-05 dropped, the owner's A, as the note names it); README.md line 24 names the finance pack's model, endorsed, in plain words with a link to tokens/finance/pack.json, and line 113's table row names pack.json.
 - 2026-12-13, step 4 committed (8c1d591, the owner's yes). Step 5 (Test), run at 8c1d591: `node --test "scripts/*.test.mjs"` 99 tests, 99 pass, 0 fail; each command exits 0 and prints its "ok" (token-check, font-check, icon-check, contrast-check with 124 pairs measured, name-check, script-check, catalog-check). On a scratchpad copy of tokens/ without tokens/finance/pack.json, token-check prints "token-check: finance pack: no pack.json; a pack states its brand model there (spec.md 4.1, D-106)" and exits 1. tokens/finance/pack.json is `{"model": "endorsed"}` and CRLF, one line, one key. `git diff dd202a7 --stat -- tokens/ icons/ fonts/` shows only tokens/finance/pack.json (1 line added). The version rule: D-48 holds it in full (S46 for the MAJOR half, this plan for the MINOR half); CLAUDE.md section 4 states both short and cites D-48; intent.md's Versions sentence agrees and points to D-48. Links: 89 relative links and anchors in README.md, spec.md, CLAUDE.md, decisions.md, intent.md, intent-cr-05 and this file, none broken (a scratchpad script). Since dd202a7: 10 files, 245 insertions, 11 deletions; `git diff --check dd202a7` clean; CR equals LF in every changed file; no whole-file change except the three new files (intent-cr-05, this file, tokens/finance/pack.json).
+- 2026-12-13, step 5 committed (71c431e, the owner's yes). Step 6 (Deploy): the review in section 12, two Low findings fixed with the owner's A after the wording was shown (L1: D-48's amendment adds spec.md to its PATCH list; L2: README.md's Versions table names a change of brand model and a new pack's model), three Info recorded; the pull request and v1.3.0's release notes drafted there.
 
 ## 12. Findings
-None yet; the review at step 6.
+Review at step 6 (Deploy), 2026-12-13, at 71c431e, against intent-cr-05, spec.md and this file: outcomes 1 to 4 met (ad39d41, 88e5ce7); outcome 5 met in spec.md, README.md, CLAUDE.md and intent.md (88e5ce7, 8c1d591), its last part, OI-11 marked done, in the merge record; outcome 6, the tag, the owner's after the merge. No High or Medium finding.
+- **L1 (Low, pre-existing; the owner's).** decisions.md D-48's PATCH list read "README, decisions and catalog only"; CLAUDE.md section 4 reads "README, spec.md, decisions and catalog only". Fixed in this step (the owner's A, then the owner's wording): D-48's PATCH wording kept as written, and a dated amendment says the PATCH list also names spec.md.
+- **L2 (Low).** README.md's Versions table did not say that a change of an industry's brand model is a first-number release, or that a new pack's brand model is a middle-number one; intent-cr-05 did not ask for it, but README.md is where people who apply the system read what a number means. Fixed in this step (the owner's A): both rows name it in plain words.
+- **I1 (Info).** Check 8's messages read "finance pack: …", as check 5's do, not this plan's "finance: …" (recorded at step 2).
+- **I2 (Info).** The duplicate-key count matches `"model"` as written; a key spelled with an escape (`"mod\u0065l"`) is not counted. The value `JSON.parse` keeps is still checked against the three models, so no invalid model can pass.
+- **I3 (Info).** Risk 1 stays: the first app's generator was read as it is at its v1.0.0 pin; its later code is outside this repository.
+- **Carried, untouched:** iteration 09's L1, L3 and L4, and its L2 for spec.md's Source line only (step 4 resolved it for intent.md, whose Versions line now points to D-48); iteration 08's I3.
+
+**Pull request** (draft; the owner opens it): title "Iteration 10: each pack's brand model and its check (intent-cr-05, OI-11)". Description:
+
+> intent/intent-cr-05-pack-models.md, built as plan/iterations/10-pack-models.md.
+>
+> - **pack.json**: each pack states its brand model in tokens/&lt;pack&gt;/pack.json, exactly `{"model": "<value>"}`, one of `branded-house`, `endorsed` or `house-of-brands` (spec.md 4.1; D-106). The finance pack's is `endorsed`, approved by the owner for the council (D-107).
+> - **Check 8** in scripts/token-check.mjs refuses a pack with no pack.json, text that is not JSON, a non-object, no model, another value, another key, or `"model"` twice. Four tests, written first.
+> - **Versions**: D-48 and CLAUDE.md section 4: an industry's change of brand model is always MAJOR (S46); a pack's pack.json added is MINOR. D-48's PATCH list names spec.md (review L1). README.md's Versions table says both in plain words (L2).
+> - spec.md 4.1, README.md, CLAUDE.md sections 3 and 8 and intent.md's Versions line brought level.
+>
+> No token, icon or font added, renamed, removed or changed: `git diff dd202a7 --stat -- tokens/ icons/ fonts/` shows only tokens/finance/pack.json. The first app, pinned at v1.0.0, never reads pack.json (D-106). Checks: 99 of 99 locally. After the merge: tag v1.3.0 (MINOR) and the merge record.
+>
+> 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+**Release notes for v1.3.0** (draft; the owner edits them in the GitHub release):
+
+> **v1.3.0: each pack's brand model**
+>
+> **What's new**
+> - **A pack names its brand model** in a file of its own, tokens/&lt;pack&gt;/pack.json: `{"model": "branded-house"}`, `"endorsed"` or `"house-of-brands"` (spec.md 4.1). The token check refuses a pack without one.
+> - **The finance pack is endorsed** (tokens/finance/pack.json): its brands form a visible family and show that they belong to the group. Approved by the owner for the council, which confirms or reopens it at its first meeting (D-107).
+> - **Versions**: an industry's change of brand model is always a MAJOR release, announced first with a deprecation period, its date set by the council; a pack's pack.json added is MINOR, as here (D-48).
+>
+> **What an app must do**: nothing. No token, icon or font changed. pack.json is not a token file: a build that reads token files by name, as the first app's does, never opens it; a build that reads every file in a pack's folder should skip it.
+>
+> **Still deprecated, removed in v2.0.0**: unchanged from v1.2.0 (plan/open-items.md OI-9).
