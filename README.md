@@ -1,6 +1,6 @@
 # Corporate Design System
 
-The Corporate Design System is the shared look of our apps: one set of colors, fonts, icons, sizes and building blocks, so every app looks and behaves like part of the same company, on phones, tablets, desktop and the web, in every language we sell in.
+The Corporate Design System is the shared foundation of the group's apps: one shared set of color roles, fonts, icons, sizes and building blocks, so every product is recognisable as its brand, each industry's brands are as alike or as distinct as that industry has chosen, and every product shares the group's quality, accessibility and behaviour, on phones, tablets, desktop and the web, in every language we sell in.
 
 This page is for anyone who applies the system to an app, new or existing. You don't need to read code to use it. The detail sits in [spec/spec.md](spec/spec.md), which this page points to throughout. Where this page says **planned**, the spec describes it but the files don't hold it yet.
 
@@ -147,4 +147,4 @@ If the system doesn't cover something your app needs, such as a new component, a
 - **Open an issue** on this repository on GitHub, saying what your app needs and why.
 - **Or send a message to the owner** of the system.
 
-The owner decides either way. An accepted request is written up as a change request and goes through design, build and review before it reaches a release. Things still undecided are listed in [spec 9](spec/spec.md#9-open-design-points).
+The council and the roles named in [intent.md](intent/intent.md) decide (section 4, Who contributes); until the council first meets, the owner decides for it. An accepted request is written up as a change request and goes through design, build and review before it reaches a release. Things still undecided are listed in [spec 9](spec/spec.md#9-open-design-points).
