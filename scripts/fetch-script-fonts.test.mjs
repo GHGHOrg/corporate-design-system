@@ -111,6 +111,23 @@ test("fetchAll downloads each url once, takes only the listed files from a zip, 
   }
 });
 
+test("fetchAll with save keeps each raw download under its url's file name, so a later fetch reads it as its cache", async () => {
+  const { dir, fonts, zip, get, asked } = makeLists();
+  try {
+    const save = join(dir, "font-cache");
+    // The release workflow passes the cache folder both ways; on a cache miss it does not exist yet.
+    await fetchAll(fonts, join(dir, "out"), { get, caches: [save], save });
+    assert.deepEqual(readdirSync(save).sort(), ["J.zip", "Plain.ttf"], "the zip itself is kept, not the files taken from it");
+    assert.ok(readFileSync(join(save, "J.zip")).equals(zip));
+    asked.length = 0;
+    await fetchAll(fonts, join(dir, "out2"), { get, caches: [save], save });
+    assert.deepEqual(asked, [], "nothing downloaded the second time");
+    assert.deepEqual(checkAll(fonts, join(dir, "out2")), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("fetchAll uses a cache folder instead of downloading, and stops on a failed download", async () => {
   const { dir, fonts, zip, get, asked } = makeLists();
   try {

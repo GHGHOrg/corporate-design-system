@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corporate Design System: the web outputs' browser proof</title>
+<!--
+  The browser proof of the web outputs (plan/iterations/11-generators.md, step 8 and section 10, decision 2; rerun at
+  each MINOR). It reads a release's files from release-files/ beside it, never committed:
+    gh run download <run id> -n release-files -D proof/release-files     (a rehearsal's staged files)
+    gh release download <tag> -D proof/release-files                       (a release's files)
+  Open it from a local web server serving proof/ (Chrome refuses fonts on a file:// page): node scripts/serve-proof.mjs.
+  Keep the network panel open, and run it in both colour schemes (cases 10 and 11). For each case, record the font the browser
+  reports as drawing it (Chrome: Elements, Computed, "Rendered Fonts"; Firefox: Inspector, Fonts) and which font files
+  were downloaded; the list at the end shows each face's status. scripts/proof-check.test.mjs keeps this page level
+  with the outputs.
+-->
+<link rel="stylesheet" href="release-files/corp-core.css">
+<link rel="stylesheet" href="release-files/corp-core-fonts-asap-latin.css">
+<link rel="stylesheet" href="release-files/corp-core-fonts-asap-greek.css">
+<link rel="stylesheet" href="release-files/corp-core-fonts-asap-cyrillic.css">
+<link rel="stylesheet" href="release-files/corp-core-fonts-asap-japanese.css">
+<link rel="stylesheet" href="release-files/corp-core-fonts-asap-simplified-chinese.css">
+<link rel="stylesheet" href="release-files/corp-core-fonts-asap-tamil.css">
+<link rel="stylesheet" href="release-files/corp-core-type-japanese.css">
+<link rel="stylesheet" href="release-files/corp-core-type-simplified-chinese.css">
+<link rel="stylesheet" href="release-files/corp-core-type-tamil.css">
+<style>
+body { margin: 0; padding: var(--corp-space-margin); background: var(--corp-color-page); color: var(--corp-color-text); }
+.title { font: var(--corp-type-screen-title-weight) var(--corp-type-screen-title-size)/var(--corp-type-screen-title-line-height) var(--corp-type-screen-title-family); margin: 0 0 var(--corp-space-gap); }
+.body { font: var(--corp-type-body-weight) var(--corp-type-body-size)/var(--corp-type-body-line-height) var(--corp-type-body-family); margin: 0; }
+.tab { font: var(--corp-type-tab-weight) var(--corp-type-tab-size)/var(--corp-type-tab-line-height) var(--corp-type-tab-family); margin: 0; }
+.note { font: var(--corp-type-note-weight) var(--corp-type-note-size)/var(--corp-type-note-line-height) var(--corp-type-note-family); color: var(--corp-color-text-secondary); margin: 0 0 var(--corp-card-gap); }
+.card { background: var(--corp-color-card); color: var(--corp-color-text); box-shadow: var(--corp-shadow-card); border-radius: var(--corp-radius-default); padding: var(--corp-space-inset); margin: 0 0 var(--corp-space-gap); }
+</style>
+</head>
+<body>
+<h1 class="title">The web outputs' browser proof</h1>
+<p class="note">The page follows the reader's light or dark setting. Run it in both: by the system's setting, or with the browser's emulation of prefers-color-scheme (Chrome: DevTools, Rendering; Firefox: the Inspector's light and dark buttons). Case 10 shows its override only in light, case 11 only in dark. <button id="reverse" type="button">Reverse the order of the linked sheets</button></p>
+
+<section class="card"><p class="note">1. Latin text holding an untagged Japanese name: Asap, then Glow Sans J Normal for the name only; no Fira Sans or Noto Sans Tamil download.</p>
+<p class="body">Customer: &#x5C71;&#x7530;&#x592A;&#x90CE;, order 4,250.00 &#x20AC;.</p></section>
+
+<section class="card"><p class="note">2. A Japanese span tagged lang="ja" inside English body text: Glow Sans J for the name; the span keeps the English line height.</p>
+<p class="body">Customer: <span lang="ja">&#x5C71;&#x7530;&#x592A;&#x90CE;</span>, order 4,250.00 &#x20AC;.</p></section>
+
+<section class="card" lang="ja"><p class="note">3. Japanese in a lang="ja" container: Glow Sans J, the dense line heights.</p>
+<p class="body">&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x672C;&#x6587;&#x3067;&#x3059;&#x3002;&#x884C;&#x306E;&#x9AD8;&#x3055;&#x306F;&#x5C11;&#x3057;&#x5E83;&#x304F;&#x306A;&#x308A;&#x307E;&#x3059;&#x3002;&#x6B21;&#x306E;&#x884C;&#x3082;&#x540C;&#x3058;&#x3067;&#x3059;&#x3002;</p></section>
+
+<section class="card"><p class="note">4. Han characters whose forms differ: in lang="zh-Hans" on the styled element, Glow Sans SC; in a zh-Hans span inside Japanese-styled text, Glow Sans J (spec.md rule 3).</p>
+<p class="body" lang="zh-Hans">&#x9AA8; &#x76F4; &#x89D2; &#x5199; &#x6D77;</p>
+<p class="body" lang="ja">&#x65E5;&#x672C;&#x8A9E; <span lang="zh-Hans">&#x9AA8; &#x76F4; &#x89D2; &#x5199; &#x6D77;</span></p></section>
+
+<section class="card"><p class="note">5. Greek, and a stressed Cyrillic word (&#x43E; with U+0301): Fira Sans, the accent on its letter.</p>
+<p class="body" lang="el">&#x395;&#x3BB;&#x3BB;&#x3B7;&#x3BD;&#x3B9;&#x3BA;&#x3AC; &#x3BA;&#x3B5;&#x3AF;&#x3BC;&#x3B5;&#x3BD;&#x3BF;</p>
+<p class="body" lang="bg">&#x43C;&#x43E;&#x43B;&#x43E;&#x301;&#x43A;&#x43E;</p></section>
+
+<section class="card" lang="ta"><p class="note">6. Tamil, body and condensed (the tab style): Noto Sans Tamil, the tall line heights; condensed at normal width (plan/open-items.md OI-21).</p>
+<p class="body">&#xBA4;&#xBAE;&#xBBF;&#xBB4;&#xBCD; &#xB89;&#xBB0;&#xBC8;</p>
+<p class="tab">&#xBA4;&#xBAE;&#xBBF;&#xBB4;&#xBCD; &#xB89;&#xBB0;&#xBC8;</p></section>
+
+<section class="card" lang="ja"><p class="note">7. A Japanese name with an ideographic variation selector (U+845B U+E0100): record which font draws it (section 12, finding 2).</p>
+<p class="body">&#x845B;&#xE0100;&#x57CE;</p></section>
+
+<section class="card"><p class="note">8. Emoji, a ZWJ sequence and a heart with VS16, in English text: no script font may download for them.</p>
+<p class="body">Family &#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467; and &#x2764;&#xFE0F;</p></section>
+
+<section class="card"><p class="note">9. French with a narrow no-break space (U+202F): Asap lacks it, so the platform's font may draw it (spec.md rule 3).</p>
+<p class="body" lang="fr">1&#x202F;234,50 &#x20AC;</p></section>
+
+<section class="card" data-corp-theme="dark"><p class="note">10. A section with data-corp-theme="dark": dark whatever the reader's setting.</p>
+<p class="body">Dark by its attribute.</p></section>
+
+<section class="card" data-corp-theme="light" lang="ja"><p class="note">11. A section with data-corp-theme="light" and lang="ja": light, with the Japanese line heights, in either order of the sheets.</p>
+<p class="body">&#x30E9;&#x30A4;&#x30C8;&#x3001;&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x884C;&#x3002;&#x6B21;&#x306E;&#x884C;&#x3002;</p></section>
+
+<section class="card"><p class="note">The font faces and their status (loaded faces were downloaded):</p>
+<ul class="note" id="faces"></ul></section>
+
+<script>
+// Lists every font face with its status, and reverses the linked sheets' order; DOM calls only, text as text.
+const faces = document.getElementById("faces");
+function report() {
+  faces.replaceChildren();
+  for (const face of document.fonts) {
+    const item = document.createElement("li");
+    item.textContent = `${face.family} ${face.style} ${face.weight} ${face.stretch}: ${face.status}`;
+    faces.append(item);
+  }
+}
+document.fonts.ready.then(report);
+document.fonts.addEventListener("loadingdone", report);
+document.getElementById("reverse").addEventListener("click", () => {
+  for (const link of [...document.querySelectorAll('link[rel="stylesheet"]')].reverse()) document.head.append(link);
+  report();
+});
+</script>
+</body>
+</html>

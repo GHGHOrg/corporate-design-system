@@ -1,12 +1,21 @@
-# The script fonts on each release (decisions.md D-99; spec.md section 6; iteration 07, plan/open-items.md OI-6).
-# The fonts are never committed: at a v* tag CI downloads them from the pinned sources the lists in fonts/scripts/
-# name, checks every file by git blob, and attaches them to the tag's release (creating a draft release if the owner
-# has not made one yet) with scripts/attach-release.mjs, which then checks the release holds every listed font.
-# A pull request that changes this workflow, its scripts or the lists rehearses the same upload against a throwaway
-# draft release that is deleted at the end (the rehearsal job), so a tag never runs an upload path untried; a pull
-# request from a fork, which gets no write permission, runs the read-only dry run instead.
+# The release's files (decisions.md D-96 to D-99, D-118, D-121; spec.md 4.7 and section 6; iteration 11,
+# plan/iterations/11-generators.md section 4). At a v* tag, `attach` fetches the script fonts from the pinned sources
+# the lists in fonts/scripts/ name, checks every file by git blob, builds the web outputs, stages fonts, Asap's files,
+# licences and outputs and checks all of it, and only then uploads them to the tag's draft release (made if none
+# exists; one already published is refused). `rebuild`, on a fresh runner from the tag's own checkout, builds
+# everything again and compares it with the release, file by file and name by name, and guards the names of the
+# highest published release below it (scripts/rebuild-check.mjs). The owner publishes the draft only after `rebuild`
+# passes; immutable releases then lock it.
+# A pull request from this repository that touches this workflow, scripts/, tokens/ or fonts/ rehearses the same path
+# on a throwaway draft that is never published (a published release would be locked with its tag): `rehearsal`
+# uploads and keeps it, `rehearsal-rebuild` checks it on a fresh runner and deletes it, whatever happened. The staged
+# files are kept for 7 days as the run's artifact "release-files" (gh run download <run id>), for the browser proof.
+# A pull request from a fork, which gets no write permission, runs the read-only dry run instead. By hand
+# (workflow_dispatch, which starts only once this file is on main): `rebuild` for one tag.
+# The downloads are cached (actions/cache, keyed on the lists in fonts/scripts/): a run takes the raw files from the
+# cache where it can, saves what it had to download, and checks every file by git blob either way.
 # Node's built-in modules only, no packages; gh is the runner's own.
-name: Release fonts
+name: Release
 
 on:
   push:
@@ -14,15 +23,21 @@ on:
   pull_request:
     paths:
       - ".github/workflows/release.yml"
-      - "scripts/fetch-script-fonts.mjs"
-      - "scripts/attach-release.mjs"
-      - "scripts/zip.mjs"
-      - "scripts/font-check.mjs"
-      - "scripts/blob.mjs"
-      - "fonts/scripts/**"
+      - "scripts/**"
+      - "tokens/**"
+      - "fonts/**"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The v* tag whose release is rebuilt and compared"
+        required: true
+        type: string
 
 permissions:
   contents: read
+
+env:
+  REHEARSAL_TAG: rehearsal-pr${{ github.event.pull_request.number }}-run${{ github.run_id }}-${{ github.run_attempt }}
 
 jobs:
   rehearsal:
@@ -36,15 +51,70 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+      - name: Versions
+        run: node --version && gh --version
+      - name: The script fonts' cache (keyed on the lists; every file is still checked by blob after)
+        uses: actions/cache@v6
+        with:
+          path: font-cache
+          key: script-fonts-${{ hashFiles('fonts/scripts/**/fonts.json') }}
       - name: Fetch the script fonts
-        run: node scripts/fetch-script-fonts.mjs --out release-fonts
+        run: node scripts/fetch-script-fonts.mjs --out release-fonts --cache font-cache --save font-cache
       - name: Check them by git blob
         run: node scripts/font-check.mjs --files release-fonts
-      - name: Rehearse the upload on a throwaway draft release, then delete it
+      - name: Read their tables (cmap formats, characters, variation selectors, axes)
+        run: node scripts/font-tables.mjs release-fonts/*
+      - name: Build, stage and check every release file, upload them to a throwaway draft, keep it for the rebuild
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: rehearsal-pr${{ github.event.pull_request.number }}-run${{ github.run_id }}-${{ github.run_attempt }}
-        run: node scripts/attach-release.mjs --rehearsal --tag "$TAG" --files release-fonts
+        run: node scripts/attach-release.mjs --rehearsal --keep --tag "$REHEARSAL_TAG" --files release-fonts
+      - name: Sizes of the staged files
+        run: |
+          ls -l release-fonts-staged
+          echo "outputs: $(du -cb release-fonts-staged/corp-* | tail -1)"
+          echo "all files: $(du -cb release-fonts-staged/* | tail -1)"
+      - name: Keep the staged files for the browser proof
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: release-fonts-staged/
+          retention-days: 7
+      - name: Delete the draft if this job failed or was cancelled after making it
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/attach-release.mjs --clean-up --tag "$REHEARSAL_TAG"
+
+  rehearsal-rebuild:
+    needs: rehearsal
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      # Draft releases are listed and read only with push access (GitHub's REST reference, "List releases").
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: The script fonts' cache (keyed on the lists; every file is still checked by blob after)
+        uses: actions/cache@v6
+        with:
+          path: font-cache
+          key: script-fonts-${{ hashFiles('fonts/scripts/**/fonts.json') }}
+      - name: Fetch the script fonts
+        run: node scripts/fetch-script-fonts.mjs --out release-fonts --cache font-cache --save font-cache
+      - name: Check them by git blob
+        run: node scripts/font-check.mjs --files release-fonts
+      - name: Rebuild everything on this fresh runner and compare it with the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/rebuild-check.mjs --rehearsal --tag "$REHEARSAL_TAG" --files release-fonts
+      - name: Delete the rehearsal draft, whatever happened
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/attach-release.mjs --clean-up --tag "$REHEARSAL_TAG"
 
   dry-run:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
@@ -57,11 +127,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+      - name: The script fonts' cache (keyed on the lists; every file is still checked by blob after)
+        uses: actions/cache@v6
+        with:
+          path: font-cache
+          key: script-fonts-${{ hashFiles('fonts/scripts/**/fonts.json') }}
       - name: Fetch the script fonts
-        run: node scripts/fetch-script-fonts.mjs --out release-fonts
+        run: node scripts/fetch-script-fonts.mjs --out release-fonts --cache font-cache --save font-cache
       - name: Check them by git blob
         run: node scripts/font-check.mjs --files release-fonts
-      - name: Stage them under their release names
+      - name: Build, stage and check every release file, uploading nothing
         run: node scripts/attach-release.mjs --stage-only --files release-fonts
 
   attach:
@@ -75,12 +150,52 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+      - name: Versions
+        run: node --version && gh --version
+      - name: The script fonts' cache (keyed on the lists; every file is still checked by blob after)
+        uses: actions/cache@v6
+        with:
+          path: font-cache
+          key: script-fonts-${{ hashFiles('fonts/scripts/**/fonts.json') }}
       - name: Fetch the script fonts
-        run: node scripts/fetch-script-fonts.mjs --out release-fonts
+        run: node scripts/fetch-script-fonts.mjs --out release-fonts --cache font-cache --save font-cache
       - name: Check them by git blob
         run: node scripts/font-check.mjs --files release-fonts
-      - name: Attach them to the tag's release and check it holds every listed font
+      - name: Build, stage and check every release file, then attach them to the tag's draft release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: node scripts/attach-release.mjs --tag "$TAG" --files release-fonts
+
+  rebuild:
+    needs: attach
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && needs.attach.result == 'success')) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      # Draft releases are listed and read only with push access (GitHub's REST reference, "List releases").
+      contents: write
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Versions
+        run: node --version && gh --version
+      - name: The script fonts' cache (keyed on the lists; every file is still checked by blob after)
+        uses: actions/cache@v6
+        with:
+          path: font-cache
+          key: script-fonts-${{ hashFiles('fonts/scripts/**/fonts.json') }}
+      - name: Fetch the script fonts
+        run: node scripts/fetch-script-fonts.mjs --out release-fonts --cache font-cache --save font-cache
+      - name: Check them by git blob
+        run: node scripts/font-check.mjs --files release-fonts
+      - name: Rebuild everything from the tag's own checkout and compare it with the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/rebuild-check.mjs --tag "$TAG" --files release-fonts

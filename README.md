@@ -35,6 +35,18 @@ The system works the same on every platform; only the units differ ([spec 4.1](s
 
 Another platform, such as an iPhone app or a desktop app that isn't a web page, needs its units added to the spec first: ask for a change (see [Asking for a change](#asking-for-a-change)).
 
+## Using it on the web
+
+Each release from v1.4.0 carries ready-made files for a web app, next to the fonts ([spec 4.7](spec/spec.md#47-outputs-and-versions), [spec 6](spec/spec.md#6-fonts)). Put the ones you use, and the font files they name, in one folder on your own site.
+
+- **The values as CSS:** `corp-core.css`, and `corp-finance.css` for the finance pack. Every color, size and text setting is a CSS variable named `--corp-` plus the token's name (`--corp-color-page`, `--corp-finance-color-gain`), light and dark. A page follows the reader's light or dark setting; `data-corp-theme="light"` or `"dark"` on any element fixes the theme for it and everything inside. The font families come from the font sheets below, not from these files.
+- **The values as JSON, for code:** `corp-core-light.json`, `corp-core-dark.json` and `corp-core-base.json`, and the finance pack's three. Each reads `{"tokens": {"color.page": {"value": "rgba(235, 240, 248, 1)"}, …}}`.
+- **The fonts:** always link `corp-core-fonts-asap-latin.css`, and the sheet of each other script the app carries (`corp-core-fonts-asap-greek.css`, `-cyrillic`, `-japanese`, `-simplified-chinese`, `-tamil`). A font downloads only when a page shows a character in its range: its script's letters, or a joining mark it holds that no earlier font has.
+- **Line heights for Japanese, Chinese and Tamil:** link `corp-core-type-japanese.css` (and the others) for the scripts the app carries.
+- **Tag languages:** set `lang` on the page, and on any element whose language you know, user content too. Chinese needs `zh-Hans`, `zh-SG` or `zh-CN` to be drawn in Chinese forms rather than Japanese. Both that and the line heights follow the tag of the element that carries the text style, or a container around it: a tag on a span inside styled text changes neither.
+- **Apply a text style's size and line height together**, for example `font: var(--corp-type-body-weight) var(--corp-type-body-size)/var(--corp-type-body-line-height) var(--corp-type-body-family)`.
+- **Known gaps** ([spec 2](spec/spec.md#2-concerns-and-conflicts-read-first), C11): condensed Tamil is drawn at normal width; untagged Japanese, Chinese or Tamil text gets Latin line heights; a Japanese name written with a variation selector may show that character in the computer's own font; Safari has not yet been tested (v1.4.0's browser proof ran in Chrome and Firefox only).
+
 ## Languages and their fonts
 
 The system covers the 28 official languages of the EU, the United States, Canada, Singapore and Japan, in six scripts ([spec 3](spec/spec.md#3-system-rules), the languages' table). Each app chooses its own launch languages and carries only the fonts those languages need.
@@ -49,7 +61,7 @@ The system covers the 28 official languages of the EU, the United States, Canada
 | Tamil | Tamil (Singapore) | Noto Sans Tamil | [fonts/scripts/tamil](fonts/scripts/tamil/fonts.json) |
 
 - **Asap always comes first**, so Latin letters, digits and currency signs look the same in every language.
-- **Getting the fonts:** Asap's files are in [fonts/](fonts/). The other scripts' fonts are attached to each release on GitHub, not kept in the folders; each list names its files, and the release page of your version has them. They are large for Japanese and Chinese (about 9 MB a file). The Tamil file appears on the release as `NotoSansTamil.wdth.wght.ttf`: GitHub turns the brackets and comma of its own name into dots.
+- **Getting the fonts:** Asap's files are in [fonts/](fonts/), and from v1.4.0 also on each release. The other scripts' fonts are attached to each release on GitHub, not kept in the folders; each list names its files, and the release page of your version has them. They are large for Japanese and Chinese (about 9 MB a file). On the release, a name's brackets and comma become dots: `NotoSansTamil.wdth.wght.ttf`, `Asap.wdth.wght.ttf` and `Asap-Italic.wdth.wght.ttf`.
 - **Each script has its own text settings** in [tokens/scripts/](tokens/scripts/): the font stacks and the line heights. Japanese and Chinese lines sit a little further apart, and Tamil further still, so their taller letters never touch ([spec 4.3](spec/spec.md#43-type)).
 - **On the web**, serve the fonts from your own site, never from a font service, and only the scripts a page uses. You may cut a font down to the characters a page needs: none of today's fonts forbids that.
 - **Japanese** sets short display text a little tighter and breaks lines by strict rules ([spec 4.3](spec/spec.md#43-type)).
@@ -86,7 +98,7 @@ The system doesn't decide these, so each app records its own choices:
 ## Applying it to an app
 
 1. **Pick a version.** Each release has a version number, such as v1.1.0. The app uses one version and keeps it until it chooses to move up (see [Versions](#versions)).
-2. **Hand the developers the token files** in [tokens/](tokens/): every color, size and text setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)), plus the files in [tokens/scripts/](tokens/scripts/) for each script the app uses. The developers turn them into the app's theme. Ready-made versions for each platform are planned ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
+2. **Hand the developers the token files** in [tokens/](tokens/): every color, size and text setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)), plus the files in [tokens/scripts/](tokens/scripts/) for each script the app uses. The developers turn them into the app's theme. For the web, ready-made files are on each release from v1.4.0 (see [Using it on the web](#using-it-on-the-web)); for Android they are planned ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
 3. **Include the fonts and icons, with their licences**: Asap, the script fonts for the app's languages, and the icons (see [Licences](#licences)).
 4. **Build screens from the components** in [spec 7](spec/spec.md#7-components), and make the app's own choices listed above.
 5. **Run the checks below** on each platform the app ships on.
@@ -114,7 +126,7 @@ On each platform the app ships on, in both themes:
 | [icons/](icons/) | The icons, their licence, the list of icons, and each icon's meaning and checks. |
 | [catalog/](catalog/) | The component drawing. |
 | [decisions.md](decisions.md) | Why each choice was made, numbered D-01 onward. The spec cites these numbers. |
-| [scripts/](scripts/) | The automatic checks run on every change: the token files and packs, the fonts, the icons, contrast, names and the component drawing. |
+| [scripts/](scripts/) | The automatic checks run on every change (the token files and packs, the fonts, the icons, contrast, names and the component drawing), and the generators that make the web files on each release. |
 
 ## Versions
 
@@ -126,7 +138,7 @@ A new version is released only through this repository. The version number tells
 | Middle number (v1.**2**.0) | A color or size changed, or something new added, such as a script's fonts, or a new pack's brand model | The app's look may change. Check the screens. |
 | First number (v**2**.0.0) | Something removed or renamed, or an industry's brand model changed | The developers have work to do before the app builds again. |
 
-An app sees a change only when it moves up to the new version. Anything to be removed is first marked as on its way out for at least one middle-number release, so an app can move across before it goes. Each release has notes saying what changed and what an app must do.
+An app sees a change only when it moves up to the new version. Anything to be removed is first marked as on its way out for at least one middle-number release, so an app can move across before it goes. Each release has notes saying what changed and what an app must do. A release is published only after its files have been built again on a fresh machine and compared with it; once published, it cannot change, and a fault is fixed by the next release.
 
 ## Licences
 
@@ -137,6 +149,8 @@ The fonts and icons are free to use, but their licence notices must ship with ev
 - Glow Sans J and SC (Japanese, Simplified Chinese): SIL Open Font License 1.1 ([fonts/scripts/japanese/OFL.txt](fonts/scripts/japanese/OFL.txt)).
 - Noto Sans Tamil: SIL Open Font License 1.1 ([fonts/scripts/tamil/OFL.txt](fonts/scripts/tamil/OFL.txt)).
 - Lucide icons: ISC, plus MIT for the icons that came from Feather ([icons/LICENSE-lucide](icons/LICENSE-lucide)).
+
+Each release from v1.4.0 also carries these licences next to the fonts: `OFL-asap.txt`, `OFL-fira-sans.txt`, `OFL-glow-sans.txt` and `OFL-noto-sans-tamil.txt`.
 
 An app ships the notices of the fonts it carries.
 

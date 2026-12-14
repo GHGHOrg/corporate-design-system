@@ -8,28 +8,28 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { cssName, readLayers, tokenBlock, checkTokens, checkIcons, checkFonts, checkLayers, checkScripts, checkAll } from "./catalog-check.mjs";
+import { cssName, readLayers, tokenBlock, checkTokens, checkIcons, checkFonts, checkLayers, checkScripts, checkVars, checkOwnNames, checkAll } from "./catalog-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const catalog = join(root, "catalog", "component-catalog.html");
 
 // A made-up catalog around real token and icon names, so only the broken part fails.
-const page = ({ base = "--space-gap: 8px;", light = "--color-page: #EBF0F8;", dark = "--color-page: #0A1A36;", icons = '{"lucide/check": "<path d=\\"M20 6 9 17l-5-5\\" />"}', fonts = "", sections = '<section data-layer="core"></section><section data-layer="finance"></section>' } = {}) =>
+const page = ({ base = "--corp-space-gap: 8px;", light = "--corp-color-page: #EBF0F8;", dark = "--corp-color-page: #0A1A36;", icons = '{"lucide/check": "<path d=\\"M20 6 9 17l-5-5\\" />"}', fonts = "", sections = '<section data-layer="core"></section><section data-layer="finance"></section>' } = {}) =>
   `<style>${fonts}</style><style id="catalog-tokens">:root { ${base} } .panel { ${light} } .panel.dark { ${dark} }</style>${sections}<script id="catalog-icons" type="application/json">${icons}</script>`;
 
-test("the real catalog passes every rule (tokens, icons, fonts, layers)", () => {
+test("the real catalog passes every rule (tokens, icons, fonts, layers, scripts, variables, own names)", () => {
   assert.deepEqual(checkAll(catalog, root), []);
 });
 
-test("a token's CSS name is its dotted name with dots as hyphens", () => {
-  assert.equal(cssName("color.main-action"), "--color-main-action");
-  assert.equal(cssName("finance.color.gain"), "--finance-color-gain");
+test("a token's CSS name is --corp- and its dotted name with dots as hyphens (D-109)", () => {
+  assert.equal(cssName("color.main-action"), "--corp-color-main-action");
+  assert.equal(cssName("finance.color.gain"), "--corp-finance-color-gain");
 });
 
 test("the token block reads :root, light and dark", () => {
   const block = tokenBlock(page());
-  assert.deepEqual(block, { base: new Map([["--space-gap", "8px"]]), light: new Map([["--color-page", "#EBF0F8"]]), dark: new Map([["--color-page", "#0A1A36"]]) });
+  assert.deepEqual(block, { base: new Map([["--corp-space-gap", "8px"]]), light: new Map([["--corp-color-page", "#EBF0F8"]]), dark: new Map([["--corp-color-page", "#0A1A36"]]) });
   assert.deepEqual(tokenBlock("<style>.x{}</style>"), null);
 });
 
@@ -38,18 +38,18 @@ test("a made-up catalog with right values passes", () => {
 });
 
 test("a value that differs, a name that is no token, a deprecated name and a colour in base fail", () => {
-  const block = tokenBlock(page({ base: "--space-gap: 9px; --space-huge: 99px;", light: "--color-page: #EBF0F8; --color-gold: #C9A227;", dark: "--color-page: #0A1A36; --color-gold: #E0BC4A;" }));
+  const block = tokenBlock(page({ base: "--corp-space-gap: 9px; --corp-space-huge: 99px;", light: "--corp-color-page: #EBF0F8; --corp-color-gold: #C9A227;", dark: "--corp-color-page: #0A1A36; --corp-color-gold: #E0BC4A;" }));
   const problems = checkTokens(block, readLayers(root)).join("\n");
-  assert.match(problems, /base --space-gap is 9px, the token space\.gap is 8px/);
-  assert.match(problems, /base --space-huge is no token of the core or a pack/);
-  assert.match(problems, /light --color-gold is the deprecated color\.gold; the catalog draws the final names/);
+  assert.match(problems, /base --corp-space-gap is 9px, the token space\.gap is 8px/);
+  assert.match(problems, /base --corp-space-huge is no token of the core or a pack/);
+  assert.match(problems, /light --corp-color-gold is the deprecated color\.gold; the catalog draws the final names/);
 });
 
 test("a finance pack colour is read from tokens/finance/ and compared in its theme", () => {
-  const ok = tokenBlock(page({ light: "--finance-color-gain: #1B6B1F;", dark: "--finance-color-gain: #7FD47A;" }));
+  const ok = tokenBlock(page({ light: "--corp-finance-color-gain: #1B6B1F;", dark: "--corp-finance-color-gain: #7FD47A;" }));
   assert.deepEqual(checkTokens(ok, readLayers(root)), []);
-  const bad = tokenBlock(page({ light: "--finance-color-gain: #1B6B1F;", dark: "--finance-color-gain: #1B6B1F;" }));
-  assert.match(checkTokens(bad, readLayers(root)).join("\n"), /dark --finance-color-gain is #1B6B1F, the token finance\.color\.gain is #7FD47A/);
+  const bad = tokenBlock(page({ light: "--corp-finance-color-gain: #1B6B1F;", dark: "--corp-finance-color-gain: #1B6B1F;" }));
+  assert.match(checkTokens(bad, readLayers(root)).join("\n"), /dark --corp-finance-color-gain is #1B6B1F, the token finance\.color\.gain is #7FD47A/);
 });
 
 test("an icon drawn from memory, or one with no file, fails; one equal to its file passes", () => {
@@ -84,6 +84,24 @@ test("a script that parses a string as HTML fails (CodeQL js/xss-through-dom on 
   assert.deepEqual(checkScripts('<SCRIPT TYPE="application/json">{"innerHTML": 1}</SCRIPT>'), []);
 });
 
+test("every var(--…) names a variable the catalog defines, so a missed rename cannot pass silently (D-109)", () => {
+  assert.deepEqual(checkVars(readFileSync(catalog, "utf8")), []);
+  assert.deepEqual(checkVars('<style>:root { --a: 1px; } .x { margin: var(--a); }</style><p style="gap: var(--a)"></p>'), []);
+  const bad = checkVars('<style>:root { --a: 1px; } .x { margin: var(--b); padding: var( --c , 2px); }</style><p style="gap:var(--d)"></p>').join("\n");
+  assert.match(bad, /var\(--b\) names no variable the catalog defines/);
+  assert.match(bad, /var\(--c\) names no variable the catalog defines/);
+  assert.match(bad, /var\(--d\) names no variable the catalog defines/);
+  assert.doesNotMatch(bad, /--a\b/);
+});
+
+test("outside the token block, the catalog's own variables are named --catalog-… (D-109)", () => {
+  assert.deepEqual(checkOwnNames(page({ fonts: ":root { --catalog-page-bg: #fff; } body { background: var(--catalog-page-bg); }" })), []);
+  const bad = checkOwnNames(page({ fonts: ":root { --page-bg: #fff; --corp-color-page: #000; }" }) + '<p style="--sans: x"></p>').join("\n");
+  assert.match(bad, /--page-bg: the catalog's own variables are named --catalog-…/);
+  assert.match(bad, /--corp-color-page: the catalog's own variables are named --catalog-…/);
+  assert.match(bad, /--sans: the catalog's own variables are named --catalog-…/);
+});
+
 test("the command exits 1 on a broken catalog, 0 on the real one", () => {
   const script = join(here, "catalog-check.mjs");
   const ok = spawnSync(process.execPath, [script], { encoding: "utf8" });
@@ -92,10 +110,10 @@ test("the command exits 1 on a broken catalog, 0 on the real one", () => {
   const dir = mkdtempSync(join(tmpdir(), "catalog-check-"));
   try {
     const file = join(dir, "c.html");
-    writeFileSync(file, page({ base: "--space-gap: 9px;" }));
+    writeFileSync(file, page({ base: "--corp-space-gap: 9px;" }));
     const bad = spawnSync(process.execPath, [script, file, root], { encoding: "utf8" });
     assert.equal(bad.status, 1, bad.stdout + bad.stderr);
-    assert.match(bad.stdout, /catalog-check: base --space-gap is 9px, the token space\.gap is 8px/);
+    assert.match(bad.stdout, /catalog-check: base --corp-space-gap is 9px, the token space\.gap is 8px/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

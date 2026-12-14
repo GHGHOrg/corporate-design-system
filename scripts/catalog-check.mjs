@@ -1,8 +1,11 @@
 // The Component Catalog's check (iteration 08 step 8; plan/iterations/08-core-pack-and-brand.md section 5, the owner's
 // B): the catalog draws from the release files, so it cannot drift from them again (iteration 06's findings 1 to 8).
 // - Tokens: its <style id="catalog-tokens"> holds :root (base sizes), .panel (light colours) and .panel.dark (dark
-//   colours), each custom property named after a token of the core or a pack (dots as hyphens: --color-main-action,
-//   --finance-color-gain), with that token's value in that theme, and never a deprecated token.
+//   colours), each custom property named after a token of the core or a pack as the web outputs name it (--corp- and
+//   dots as hyphens: --corp-color-main-action, --corp-finance-color-gain; D-109), with that token's value in that
+//   theme, and never a deprecated token.
+// - Variables (iteration 11, D-109): every var(--…) names a variable the catalog declares; outside the token block
+//   the catalog's own variables are named --catalog-….
 // - Icons: its <script id="catalog-icons" type="application/json"> maps "lucide/<name>" (icons/lucide/) and
 //   "<pack>/lucide/<name>" (icons/<pack>/lucide/) to markup equal to the file's own, byte for byte once whitespace
 //   is set aside.
@@ -22,7 +25,8 @@ import { readTokens, readPacks, resolveToken } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-export const cssName = (token) => `--${token.replace(/\./g, "-")}`;
+// A token's CSS name, as in the web outputs (spec.md 4.7, D-109): --corp- and its dotted name with dots as hyphens.
+export const cssName = (token) => `--corp-${token.replace(/\./g, "-")}`;
 
 // Every layer's tokens, merged per theme: the core's and each pack's.
 export function readLayers(root) {
@@ -147,13 +151,28 @@ export function checkScripts(html) {
   return problems;
 }
 
+// Every var(--…) names a custom property the catalog declares somewhere (a style block or a style attribute), so a
+// rename that misses a use cannot pass silently (D-109, iteration 11).
+export function checkVars(html) {
+  const defined = new Set([...html.matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)].map((m) => m[1]));
+  const used = new Set([...html.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)].map((m) => m[1]));
+  return [...used].filter((name) => !defined.has(name)).map((name) => `var(${name}) names no variable the catalog defines`);
+}
+
+// Outside the token block, every custom property the catalog declares is its own and named --catalog-… (D-109).
+export function checkOwnNames(html) {
+  const rest = html.replace(/<style id="catalog-tokens">[\s\S]*?<\/style>/, "");
+  const declared = new Set([...rest.matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)].map((m) => m[1]));
+  return [...declared].filter((name) => !name.startsWith("--catalog-")).map((name) => `${name}: the catalog's own variables are named --catalog-… (D-109)`);
+}
+
 export function checkLayers(html) {
   return ["core", "finance"].filter((l) => !html.includes(`data-layer="${l}"`)).map((l) => `no section marked data-layer="${l}"`);
 }
 
 export function checkAll(catalogPath, root) {
   const html = readFileSync(catalogPath, "utf8");
-  return [...checkTokens(tokenBlock(html), readLayers(root)), ...checkIcons(html, root), ...checkFonts(html, root), ...checkLayers(html), ...checkScripts(html)];
+  return [...checkTokens(tokenBlock(html), readLayers(root)), ...checkIcons(html, root), ...checkFonts(html, root), ...checkLayers(html), ...checkScripts(html), ...checkVars(html), ...checkOwnNames(html)];
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
