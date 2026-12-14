@@ -161,6 +161,38 @@ test("format 14 on a made-up font: every selector it lists counts as held, with 
   assert.deepEqual(selectors, [0xfe00, 0xfe0f, 0xe0100]);
 });
 
+test("format 4's glyph-array path on a made-up font: entries read through the range offset, a glyph-0 entry left out", () => {
+  // Two segments: 0x50..0x52 read through glyphIdArray [5, 0, 7] with delta 2, then the closing 0xFFFF segment.
+  // Layout for 2 segments: endCode at 14, startCode at 20, idDelta at 24, idRangeOffset at 28, glyphIdArray at 32;
+  // segment 0's range offset is 32 - 28 = 4. Delta is added to a non-zero entry only, so 0x51 stays glyph 0.
+  const b = Buffer.alloc(38);
+  b.writeUInt16BE(4, 0);
+  b.writeUInt16BE(b.length, 2);
+  b.writeUInt16BE(4, 6);
+  b.writeUInt16BE(0x52, 14);
+  b.writeUInt16BE(0xffff, 16);
+  b.writeUInt16BE(0x50, 20);
+  b.writeUInt16BE(0xffff, 22);
+  b.writeUInt16BE(2, 24);
+  b.writeUInt16BE(1, 26);
+  b.writeUInt16BE(4, 28);
+  b.writeUInt16BE(0, 30);
+  [5, 0, 7].forEach((g, k) => b.writeUInt16BE(g, 32 + 2 * k));
+  const { byFormat } = readCmap(sfnt({ cmap: cmap([{ platform: 3, encoding: 1, data: b }]) }));
+  assert.deepEqual(byFormat[4], [0x50, 0x52]);
+});
+
+test("a truncated format 12 or 14 table, and a format 12 group past U+10FFFF, fail with their message", () => {
+  const twelve = format12([{ start: 0x41, end: 0x41, glyph: 1 }]);
+  twelve.writeUInt32BE(5, 12);
+  const fourteen = format14([{ selector: 0xfe00, bases: [] }]);
+  fourteen.writeUInt32BE(3, 6);
+  const font = (platform, encoding, data) => sfnt({ cmap: cmap([{ platform, encoding, data }]) });
+  assert.throws(() => readCmap(font(3, 10, twelve)), /cmap format 12: past its end/);
+  assert.throws(() => readCmap(font(0, 5, fourteen)), /cmap format 14: past its end/);
+  assert.throws(() => readCmap(font(3, 10, format12([{ start: 0x10fffe, end: 0x110000, glyph: 1 }]))), /cmap format 12: a group outside Unicode/);
+});
+
 test("a broken or unsupported file fails with its message", () => {
   assert.throws(() => readFontTables(Buffer.alloc(8)), /too short/);
   assert.throws(() => readFontTables(sfnt({ cmap: cmap([]) }, 0x774f4646)), /WOFF/);
