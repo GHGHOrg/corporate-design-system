@@ -232,7 +232,7 @@ The web outputs are built at every tag since iteration 11 (intent/intent-cr-06-g
   - icons: SVG and Android drawables, under their system names (5.1) (a later change request).
 - Each output format has its own tests. An app may use the outputs or run the generators itself; the first app keeps its own Kotlin generator until it chooses to switch.
 - **Versions** (CLAUDE.md section 4): source and outputs share one tag. MAJOR when an existing output's names or structure change, even with no token changed; MINOR for a new output format or field; PATCH for a generator fix that leaves every output byte-identical. CI rebuilds each tag's outputs and checks them against the release.
-- **Web output files** (D-113): each named `corp-<layer>[-<part>].<ext>`. The layer is `core` or a pack's name: one word, no hyphens, none of the reserved words `light`, `dark`, `base`, `type`, `fonts`. A script's name (as in tokens/scripts/) always comes last, so it may hold hyphens.
+- **Web output files** (D-113): each named `corp-<layer>[-<part>].<ext>`. The layer is `core` or a pack's name: one word, no hyphens, none of the reserved words `core`, `light`, `dark`, `base`, `type`, `fonts`. A script's name (as in tokens/scripts/) always comes last, so it may hold hyphens.
   - `corp-<layer>.css`: the layer's tokens, both themes (`corp-core.css`, `corp-finance.css`).
   - `corp-<layer>-light.json`, `corp-<layer>-dark.json`, `corp-<layer>-base.json`: one file per theme, and base. A new theme later is a new file (MINOR).
   - `corp-core-type-<script>.css` and `.json`: Japanese, Simplified Chinese and Tamil only (below).

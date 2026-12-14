@@ -83,6 +83,18 @@ export function checkPackModel(name, text) {
   return problems;
 }
 
+// Check 9 (D-113; iteration 11): a pack's name, its folder and top group, is one word of lower-case letters and
+// digits, starting with a letter, and none of the words the output file names reserve (core, whose names a pack of
+// that name would take, and light, dark, base, type, fonts), so every release name (corp-<layer>[-<part>].<ext>)
+// reads one way. The same rule holds for a brand's name (plan/open-items.md OI-10).
+export const RESERVED_NAMES = ["core", "light", "dark", "base", "type", "fonts"];
+
+export function checkPackName(name) {
+  if (!/^[a-z][a-z0-9]*$/.test(name)) return [`${name} pack: its name must be one word of lower-case letters and digits, starting with a letter, so release names read one way (D-113)`];
+  if (RESERVED_NAMES.includes(name)) return [`${name} pack: its name is a reserved word of the release names (${RESERVED_NAMES.join(", ")}) (D-113)`];
+  return [];
+}
+
 const isReference = (value) => typeof value === "string" && value.startsWith("{");
 
 // Follows a reference chain (at most 4 steps, as ATS did). Returns the token or an error text.
@@ -283,6 +295,7 @@ export function checkAll({ light, dark, base }, packs = {}) {
     ...checkCoreRefersToNoPack(core, Object.keys(packs)),
     ...checkDeprecations(core, packs),
     ...Object.entries(packs).flatMap(([name, pack]) => checkPackModel(name, pack.packJson)),
+    ...Object.keys(packs).flatMap(checkPackName),
   ];
 }
 

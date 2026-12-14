@@ -21,7 +21,9 @@ import {
   checkCoreRefersToNoPack,
   checkDeprecations,
   checkPackModel,
+  checkPackName,
   MODELS,
+  RESERVED_NAMES,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -184,6 +186,24 @@ test("check 7 compares a deprecated number with its replacement color's alpha in
 test("check 8 passes a pack.json naming each of the three models", () => {
   assert.deepEqual(MODELS, ["branded-house", "endorsed", "house-of-brands"]);
   for (const model of MODELS) assert.deepEqual(checkPackModel("finance", `{"model": "${model}"}\r\n`), [], model);
+});
+
+test("check 9 passes a pack named by one lower-case word, as finance is (D-113)", () => {
+  assert.deepEqual(RESERVED_NAMES, ["core", "light", "dark", "base", "type", "fonts"]);
+  for (const name of ["finance", "health", "retail2"]) assert.deepEqual(checkPackName(name), [], name);
+  assert.deepEqual(Object.keys(readPacks(tokensDir)).flatMap(checkPackName), [], "the real packs");
+});
+
+test("check 9 fails on a hyphen, a reserved word, a capital or a leading digit, naming D-113", () => {
+  for (const name of ["core", "health-care", "type", "Finance", "light", "fonts", "2finance", "finance_pack"]) {
+    const problems = checkPackName(name);
+    assert.equal(problems.length, 1, name);
+    assert.match(problems[0], new RegExp(`^${name} pack: .*\\(D-113\\)$`), name);
+  }
+  assert.match(checkPackName("type")[0], /a reserved word/);
+  assert.match(checkPackName("core")[0], /a reserved word/, "a pack named core would take the core's own release names");
+  assert.match(checkPackName("health-care")[0], /one word of lower-case letters and digits/);
+  assert.match(checkAll(readTokens(tokensDir), { "health-care": readPacks(tokensDir).finance }).join("\n"), /health-care pack: .*\(D-113\)/, "checkAll runs check 9");
 });
 
 test("readPacks reads each pack's pack.json as its text, or null when there is none", () => {
