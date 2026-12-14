@@ -1,6 +1,6 @@
 # plan/iterations/11-generators.md
 
-Stage: Build. Status: approved by the owner 2026-12-14 (CLAUDE.md section 1, rule 4), after one gap and four fixes the same day (section 11); drafted 2026-12-14; section 10's decisions 1 to 5 open. Agent: Claude Code (CLAUDE.md section 6).
+Stage: Build. Status: approved by the owner 2026-12-14 (CLAUDE.md section 1, rule 4), after one gap and four fixes the same day (section 11); drafted 2026-12-14; section 10's decision 1 answered (A), 2 to 5 open. Agent: Claude Code (CLAUDE.md section 6).
 Source: intent/intent-cr-06-generators.md (accepted 2026-12-13, c5d2f9f; amended in Design); spec.md 3 rule 3, 4.7, sections 2, 6 and 7 and decisions.md D-108 to D-121 as committed in Design (db25539, 33e0958); decisions.md D-01 to D-121; plan/open-items.md OI-5, OI-19 to OI-21. Branch iter-11-generators from 387c0b4.
 
 ## 1. Outcome
@@ -45,7 +45,7 @@ intent-cr-06's eight outcomes for the web, in one MINOR release, v1.4.0 (CLAUDE.
 ## 5. Files
 New:
 - scripts/font-tables.mjs: reads a TTF or OTF file's table directory, its `cmap` (formats 4 and 12 for the characters, format 14 for the variation selectors; other formats reported, not guessed) and `fvar` (each axis's tag, minimum and maximum); returns the code points, the selectors format 14 lists, and the axes. A variation selector counts as held if format 14 lists it, since formats 4 and 12 need not; without this, a Japanese name with a variation selector could split between fonts. Built-in modules only.
-- scripts/web-tokens.mjs: the layer generator (`corp-<layer>.css`, `corp-<layer>-light.json`, `-dark.json`, `-base.json`) and the type generator (`corp-core-type-<script>.css` and `.json`), from `collect()` and `readPacks()` in scripts/token-check.mjs; references resolved; rgba colors; px and rem by role; `shadow.card` as layers; deprecated tokens and family tokens left out.
+- scripts/web-tokens.mjs: the layer generator (`corp-<layer>.css`, `corp-<layer>-light.json`, `-dark.json`, `-base.json`) and the type generator (`corp-core-type-<script>.css` and `.json`), from `collect()` and `readPacks()` in scripts/token-check.mjs; references resolved; rgba colors; px and rem by role; `shadow.card` as layers; deprecated tokens and family tokens left out. Its platform-neutral parts (reading a layer, resolving references) are exported under neutral names; the Android change request moves them to a shared module if it reuses them (section 10, decision 1).
 - scripts/web-fonts.mjs: the font sheet generator (`corp-core-fonts-asap-<script>.css` and `.json`): aliases, the combined stacks and the Chinese-first copy of all 16 family variables, faces from the lists with `fvar` ranges, `unicode-range` from cmap ∩ spec.md section 6's block table plus the joining characters, the opening comment, the licence field; the block table held in one exported constant.
 - scripts/release-files.mjs: the release-name rule (`[` and `,` to `.`, `]` dropped), the licence names (`OFL-` plus the typeface), the merge by blob, the uniqueness check over fonts and licences (37 names today), and `stageAll()`, which stages fonts, Asap, licences and outputs into one folder and checks every file before anything is uploaded; on a bad file it throws, and the upload is never called.
 - scripts/rebuild-check.mjs: downloads a release (with section 4 (c)'s fallback), rebuilds from the checkout, compares every file and the set of names, finds the PATCH predecessor (section 4 (d)), and prints each file that differs.
@@ -103,7 +103,7 @@ None.
 
 ## 10. Decisions needed from you
 0. This file.
-1. **The generators' layout** (Build): one file per output kind as section 5 lists (web-tokens, web-fonts, release-files, rebuild-check), or one web generator file. Asked after approval, with its measures.
+1. **The generators' layout** (Build): one file per output kind as section 5 lists (web-tokens, web-fonts, release-files, rebuild-check), or one web generator file. Answered 2026-12-14 (the owner's A): one file per kind of output, as section 5 lists. web-tokens.mjs exports its platform-neutral parts (reading a layer, resolving references) under neutral names; the Android change request moves them to a shared module if it reuses them.
 2. **Where the browser proof page lives** (Build): committed in the repository (for example a proof/ folder, checked by no test) or kept outside it with its result recorded here. Asked after approval.
 3. **The cache** (Build): with `actions/cache` keyed on the lists' blobs (leaning), or a download each run; decided when the times are measured at step 6.
 4. **The release**: v1.4.0, MINOR (a new output format; no source file changes). Confirmed at step 9.
@@ -112,6 +112,7 @@ None.
 ## 11. Status and notes
 - 2026-12-14: Design committed (db25539, 33e0958); open question 6 answered (section 4). This file drafted.
 - 2026-12-14: after the owner's read, one gap and four fixes: cmap format 14 read for the variation selectors (section 5, step 2, step 6, risk 1); "a failing case uploads nothing" proved in step 4's unit test, not the rehearsal (section 5, step 4, section 9); step 8 says the owner takes the rehearsal's files from its workflow artifact; section 4 (a)'s cache a leaning decided at step 6; step 6 names the draft pull request as the iteration's own, ready at step 9.
+- 2026-12-14: approved; step 1 committed (c9f171e, the owner's yes). Decision 1 answered (A, with the neutral exports in web-tokens.mjs). Step 2, test first: scripts/font-tables.test.mjs written (seven tests); run before the module existed: 100 tests, 99 pass, 1 fail (ERR_MODULE_NOT_FOUND for scripts/font-tables.mjs). scripts/font-tables.mjs written (the table directory; cmap formats 4, 12 and 14; fvar; a command): 106 of 106 pass. On Asap's files: every one holds cmap format 4 only (no format 12 or 14), 650 characters in the two variable files and 651 in each Asap Condensed file; U+202F not held; the variable files' axes wdth 75..125 and wght 100..900; the static files none. So format 12, format 14 and the agreement of 4 with 12 are shown on the made-up font only; the real CJK files meet them first in the rehearsal (step 6). Not cross-checked against a second font tool.
 
 ## 12. Findings
 None yet.
