@@ -1,41 +1,25 @@
-// Tests of scripts/attach-release.mjs (plan/iterations/07-readme-and-script-fonts.md, the release fixes): staging by
-// release name, retries, and the attach sequence through a stand-in for gh, so nothing is uploaded by the checks.
+// Tests of scripts/attach-release.mjs (plan/iterations/07-readme-and-script-fonts.md, the release fixes; iteration 11,
+// step 6): the outputs built from the token files, retries, and the attach sequence through a stand-in for gh, so
+// nothing is uploaded by the checks. Staging and its checks are scripts/release-files.mjs's (release-files.test.mjs).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from "node:fs";
+import { mkdtempSync, copyFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { gitBlob } from "./blob.mjs";
-import { stage, retry, attach, releaseName, cleanUpRehearsal } from "./attach-release.mjs";
-import { wanted } from "./fetch-script-fonts.mjs";
+import { retry, attach, cleanUpRehearsal, outputsOf } from "./attach-release.mjs";
+import { fontFiles } from "./release-files.mjs";
 
-const font = (n) => Buffer.from([0, 1, 0, 0, n, n]);
+const root = join(import.meta.dirname, "..");
+const staged = [
+  { name: "Plain.ttf", path: "/staged/Plain.ttf" },
+  { name: "T.w.h.ttf", path: "/staged/T.w.h.ttf" },
+  { name: "corp-core.css", path: "/staged/corp-core.css" },
+];
 
-// A made-up fonts folder: one release list with a plain name and a name GitHub would change (with its asset name).
-function makeFolder() {
-  const dir = mkdtempSync(join(tmpdir(), "attach-release-"));
-  const fonts = join(dir, "fonts");
-  const script = join(fonts, "scripts", "tamil");
-  mkdirSync(script, { recursive: true });
-  writeFileSync(join(fonts, "A.ttf"), font(1));
-  writeFileSync(join(fonts, "OFL.txt"), "l\n");
-  writeFileSync(join(fonts, "fonts.json"), JSON.stringify({ licence: "OFL.txt", fonts: [{ file: "A.ttf", gitBlob: gitBlob(font(1)) }] }));
-  writeFileSync(join(script, "OFL.txt"), "l\n");
-  writeFileSync(join(script, "fonts.json"), JSON.stringify({ licence: "OFL.txt", fonts: [
-    { file: "Plain.ttf", gitBlob: gitBlob(font(2)), url: "https://example.org/Plain.ttf" },
-    { file: "T[w,h].ttf", asset: "T.w.h.ttf", gitBlob: gitBlob(font(3)), url: "https://example.org/T.ttf" },
-  ] }));
-  const files = join(dir, "files");
-  mkdirSync(files);
-  writeFileSync(join(files, "Plain.ttf"), font(2));
-  writeFileSync(join(files, "T[w,h].ttf"), font(3));
-  return { dir, fonts, files, stageDir: join(dir, "staged") };
-}
-
-// A stand-in for gh holding one repository's releases; records every call.
-function fakeGh({ existing = [], failUploads = 0, dropAsset = null } = {}) {
-  const releases = new Map(existing.map((t) => [t, []]));
+// A stand-in for gh holding one repository's releases (drafts, or published when named so); records every call.
+function fakeGh({ existing = [], published = [], failUploads = 0, dropAsset = null } = {}) {
+  const releases = new Map([...existing, ...published].map((t) => [t, []]));
   const calls = [];
   let fails = failUploads;
   const gh = (args) => {
@@ -43,7 +27,7 @@ function fakeGh({ existing = [], failUploads = 0, dropAsset = null } = {}) {
     const [, verb, tag] = args;
     if (verb === "view") {
       if (!releases.has(tag)) throw new Error("release not found");
-      return JSON.stringify({ tagName: tag, assets: releases.get(tag).map((name) => ({ name })) });
+      return JSON.stringify({ tagName: tag, isDraft: !published.includes(tag), assets: releases.get(tag).map((name) => ({ name })) });
     }
     if (verb === "create") return releases.set(tag, []), "https://example.org/draft";
     if (verb === "upload") {
@@ -52,7 +36,10 @@ function fakeGh({ existing = [], failUploads = 0, dropAsset = null } = {}) {
       if (name !== dropAsset && !releases.get(tag).includes(name)) releases.get(tag).push(name);
       return "";
     }
-    if (verb === "delete") return releases.delete(tag), "";
+    if (verb === "delete") {
+      if (!releases.has(tag)) throw new Error("release not found");
+      return releases.delete(tag), "";
+    }
     if (args[0] === "api" && args.includes("DELETE")) throw new Error("HTTP 422: Reference does not exist");
     throw new Error(`unexpected gh ${args.join(" ")}`);
   };
@@ -60,21 +47,17 @@ function fakeGh({ existing = [], failUploads = 0, dropAsset = null } = {}) {
 }
 const noWait = async () => {};
 
-test("the real lists stage under safe release names, the Tamil font under GitHub's name", () => {
-  const names = wanted(join(import.meta.dirname, "..", "fonts")).map(releaseName);
-  assert.equal(names.length, 25);
-  assert.ok(names.includes("NotoSansTamil.wdth.wght.ttf"));
-  for (const n of names) assert.match(n, /^[A-Za-z0-9._-]+$/);
-});
-
-test("stage copies each font under its release name", () => {
-  const { dir, fonts, files, stageDir } = makeFolder();
+test("the outputs of the real token files and font lists: 14 token outputs and 12 font sheet files, none a font's name", () => {
+  // The pull request checks never fetch: each script font is a copy of Asap's variable file under its list's name.
+  const files = mkdtempSync(join(tmpdir(), "attach-release-files-"));
   try {
-    const staged = stage(fonts, files, stageDir);
-    assert.deepEqual(staged.map((s) => s.name), ["Plain.ttf", "T.w.h.ttf"]);
-    assert.deepEqual(readdirSync(stageDir).sort(), ["Plain.ttf", "T.w.h.ttf"]);
+    for (const f of fontFiles(join(root, "fonts")).filter((f) => f.from === "fetched")) copyFileSync(join(root, "fonts", "Asap[wdth,wght].ttf"), join(files, f.file));
+    const outputs = outputsOf({ root, filesDir: files });
+    assert.equal(outputs.size, 26);
+    assert.equal([...outputs.keys()].filter((n) => n.startsWith("corp-core-fonts-")).length, 12);
+    for (const name of outputs.keys()) assert.match(name, /^corp-[a-z0-9-]+\.(css|json)$/);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(files, { recursive: true, force: true });
   }
 });
 
@@ -85,77 +68,72 @@ test("retry tries three times, then gives up with the last error", async () => {
   await assert.rejects(retry(async () => { n++; throw new Error(`fail ${n}`); }, { wait: noWait }), /fail 3/);
 });
 
-test("attach at a tag makes a verified draft if none exists, uploads each file under its release name, and finds none missing", async () => {
-  const { dir, fonts, files, stageDir } = makeFolder();
-  try {
-    const { gh, calls, releases } = fakeGh();
-    const missing = await attach({ tag: "v9.9.9", fontsDir: fonts, staged: stage(fonts, files, stageDir), gh, wait: noWait });
-    assert.deepEqual(missing, []);
-    const create = calls.find((c) => c[1] === "create");
-    assert.ok(create.includes("--draft") && create.includes("--verify-tag"), create.join(" "));
-    assert.deepEqual(releases.get("v9.9.9"), ["Plain.ttf", "T.w.h.ttf"]);
-    assert.ok(calls.filter((c) => c[1] === "upload").every((c) => c.includes("--clobber")));
-    assert.ok(!calls.some((c) => c[1] === "delete"), "a tag's release is never deleted");
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test("attach at a tag makes a verified draft if none exists, uploads each staged file, and finds none missing", async () => {
+  const { gh, calls, releases } = fakeGh();
+  const missing = await attach({ tag: "v9.9.9", staged, gh, wait: noWait });
+  assert.deepEqual(missing, []);
+  const create = calls.find((c) => c[1] === "create");
+  assert.ok(create.includes("--draft") && create.includes("--verify-tag"), create.join(" "));
+  assert.deepEqual(releases.get("v9.9.9"), ["Plain.ttf", "T.w.h.ttf", "corp-core.css"]);
+  assert.ok(calls.filter((c) => c[1] === "upload").every((c) => c.includes("--clobber")));
+  assert.ok(!calls.some((c) => c[1] === "delete"), "a tag's release is never deleted");
 });
 
-test("attach reuses an existing release, retries a failed upload, and a rerun replaces rather than duplicates", async () => {
-  const { dir, fonts, files, stageDir } = makeFolder();
-  try {
-    const { gh, calls, releases } = fakeGh({ existing: ["v9.9.9"], failUploads: 2 });
-    const staged = stage(fonts, files, stageDir);
-    assert.deepEqual(await attach({ tag: "v9.9.9", fontsDir: fonts, staged, gh, wait: noWait }), []);
-    assert.ok(!calls.some((c) => c[1] === "create"));
-    assert.deepEqual(await attach({ tag: "v9.9.9", fontsDir: fonts, staged, gh, wait: noWait }), []);
-    assert.deepEqual(releases.get("v9.9.9"), ["Plain.ttf", "T.w.h.ttf"]);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test("attach reuses an existing draft, retries a failed upload, and a rerun replaces rather than duplicates", async () => {
+  const { gh, calls, releases } = fakeGh({ existing: ["v9.9.9"], failUploads: 2 });
+  assert.deepEqual(await attach({ tag: "v9.9.9", staged, gh, wait: noWait }), []);
+  assert.ok(!calls.some((c) => c[1] === "create"));
+  assert.deepEqual(await attach({ tag: "v9.9.9", staged, gh, wait: noWait }), []);
+  assert.deepEqual(releases.get("v9.9.9"), ["Plain.ttf", "T.w.h.ttf", "corp-core.css"]);
 });
 
-test("attach names a font the release lacks", async () => {
-  const { dir, fonts, files, stageDir } = makeFolder();
-  try {
-    const { gh } = fakeGh({ dropAsset: "T.w.h.ttf" });
-    assert.deepEqual(await attach({ tag: "v9.9.9", fontsDir: fonts, staged: stage(fonts, files, stageDir), gh, wait: noWait }), ["T.w.h.ttf"]);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test("attach refuses a tag whose release is already published, and uploads nothing (the release stays a draft until the rebuild passes)", async () => {
+  const { gh, calls, releases } = fakeGh({ published: ["v9.9.9"] });
+  await assert.rejects(attach({ tag: "v9.9.9", staged, gh, wait: noWait }), /v9\.9\.9's release is already published; the outputs go onto a draft, published after the rebuild passes/);
+  assert.ok(!calls.some((c) => c[1] === "upload"));
+  assert.deepEqual(releases.get("v9.9.9"), []);
+});
+
+test("attach names a staged file the release lacks", async () => {
+  const { gh } = fakeGh({ dropAsset: "corp-core.css" });
+  assert.deepEqual(await attach({ tag: "v9.9.9", staged, gh, wait: noWait }), ["corp-core.css"]);
 });
 
 test("a rehearsal makes an unverified draft and deletes it with its tag, also when an upload fails for good", async () => {
-  const { dir, fonts, files, stageDir } = makeFolder();
-  try {
-    const ok = fakeGh();
-    assert.deepEqual(await attach({ tag: "rehearsal-1", fontsDir: fonts, staged: stage(fonts, files, stageDir), rehearsal: true, gh: ok.gh, wait: noWait }), []);
-    assert.ok(!ok.calls.find((c) => c[1] === "create").includes("--verify-tag"));
-    assert.ok(ok.calls.some((c) => c.join(" ") === "release delete rehearsal-1 --yes"));
-    assert.deepEqual(ok.calls.at(-1), ["api", "--method", "DELETE", "repos/{owner}/{repo}/git/refs/tags/rehearsal-1"]);
-    assert.equal(ok.releases.size, 0, "the draft is deleted, and a missing tag is not an error");
+  const ok = fakeGh();
+  assert.deepEqual(await attach({ tag: "rehearsal-1", staged, rehearsal: true, gh: ok.gh, wait: noWait }), []);
+  assert.ok(!ok.calls.find((c) => c[1] === "create").includes("--verify-tag"));
+  assert.ok(ok.calls.some((c) => c.join(" ") === "release delete rehearsal-1 --yes"));
+  assert.deepEqual(ok.calls.at(-1), ["api", "--method", "DELETE", "repos/{owner}/{repo}/git/refs/tags/rehearsal-1"]);
+  assert.equal(ok.releases.size, 0, "the draft is deleted, and a missing tag is not an error");
 
-    const bad = fakeGh({ failUploads: 99 });
-    await assert.rejects(attach({ tag: "rehearsal-2", fontsDir: fonts, staged: stage(fonts, files, stageDir), rehearsal: true, gh: bad.gh, wait: noWait }), /HTTP 502/);
-    assert.equal(bad.releases.size, 0, "the draft is deleted even after a failure");
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const bad = fakeGh({ failUploads: 99 });
+  await assert.rejects(attach({ tag: "rehearsal-2", staged, rehearsal: true, gh: bad.gh, wait: noWait }), /HTTP 502/);
+  assert.equal(bad.releases.size, 0, "the draft is deleted even after a failure");
 });
 
-test("the clean-up touches only rehearsal names", () => {
+test("a rehearsal with keep leaves its draft for the rebuild when it succeeds, and still deletes it when it fails", async () => {
+  const ok = fakeGh();
+  assert.deepEqual(await attach({ tag: "rehearsal-4", staged, rehearsal: true, keep: true, gh: ok.gh, wait: noWait }), []);
+  assert.ok(ok.releases.has("rehearsal-4"), "kept for the rebuild; the workflow's clean-up step deletes it");
+  const bad = fakeGh({ failUploads: 99 });
+  await assert.rejects(attach({ tag: "rehearsal-5", staged, rehearsal: true, keep: true, gh: bad.gh, wait: noWait }), /HTTP 502/);
+  assert.equal(bad.releases.size, 0);
+  await assert.rejects(attach({ tag: "v9.9.9", staged, keep: true, gh: ok.gh }), /keep is for a rehearsal only/);
+});
+
+test("the clean-up touches only rehearsal names, and a draft already gone is not an error", () => {
   const calls = [];
   assert.throws(() => cleanUpRehearsal({ tag: "v1.1.2", gh: (a) => calls.push(a) }), /not a rehearsal name; nothing deleted/);
   assert.deepEqual(calls, []);
+  const { gh } = fakeGh();
+  const log = [];
+  cleanUpRehearsal({ tag: "rehearsal-6", gh, log: (m) => log.push(m) });
+  assert.match(log.join("\n"), /no rehearsal draft rehearsal-6 to delete/);
 });
 
 test("a rehearsal refuses a name that already has a release, and deletes nothing", async () => {
-  const { dir, fonts, files, stageDir } = makeFolder();
-  try {
-    const { gh, releases } = fakeGh({ existing: ["rehearsal-3"] });
-    await assert.rejects(attach({ tag: "rehearsal-3", fontsDir: fonts, staged: stage(fonts, files, stageDir), rehearsal: true, gh, wait: noWait }), /already has a release/);
-    assert.ok(releases.has("rehearsal-3"));
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const { gh, releases } = fakeGh({ existing: ["rehearsal-3"] });
+  await assert.rejects(attach({ tag: "rehearsal-3", staged, rehearsal: true, gh, wait: noWait }), /already has a release/);
+  assert.ok(releases.has("rehearsal-3"));
 });
