@@ -1,0 +1,226 @@
+// Tests of scripts/web-tokens.mjs (iteration 11, step 3; spec.md 4.7; decisions.md D-108 to D-113, D-115): the
+// layer outputs (corp-<layer>.css and its light, dark and base JSON) and the type outputs for Japanese, Simplified
+// Chinese and Tamil, made from the real token files and from made-up ones.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { generateWebTokens, readLayers, resolveValue, rgba, remOf, TYPE_SCRIPTS } from "./web-tokens.mjs";
+import { readTokens } from "./token-check.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const tokensDir = join(here, "..", "tokens");
+const out = generateWebTokens(tokensDir);
+const json = (name) => JSON.parse(out.get(name));
+const cssVar = (css, name) => {
+  const m = css.match(new RegExp(`^  --corp-${name.replaceAll(".", "-")}: (.+);$`, "m"));
+  return m ? m[1] : undefined;
+};
+// The body of the CSS block whose selector line(s) end in exactly `selector {`.
+const block = (css, selector) => {
+  const start = css.indexOf(`${selector} {\n`);
+  if (start < 0) return undefined;
+  const indent = selector.match(/^ */)[0];
+  const body = css.slice(start + selector.length + 3);
+  return body.slice(0, body.indexOf(`\n${indent}}`));
+};
+
+const EXPECTED_FILES = [
+  "corp-core.css", "corp-core-light.json", "corp-core-dark.json", "corp-core-base.json",
+  "corp-finance.css", "corp-finance-light.json", "corp-finance-dark.json", "corp-finance-base.json",
+  "corp-core-type-japanese.css", "corp-core-type-japanese.json",
+  "corp-core-type-simplified-chinese.css", "corp-core-type-simplified-chinese.json",
+  "corp-core-type-tamil.css", "corp-core-type-tamil.json",
+];
+
+// --- The real files.
+test("the real token files give exactly the planned outputs, each ending in one line end, LF only", () => {
+  assert.deepEqual([...out.keys()].sort(), [...EXPECTED_FILES].sort());
+  for (const [name, text] of out) {
+    assert.ok(text.endsWith("\n") && !text.endsWith("\n\n"), `${name}: one final line end`);
+    assert.ok(!text.includes("\r"), `${name}: LF only`);
+    assert.doesNotMatch(text, /v\d+\.\d+\.\d+|\b20\d\d-\d\d-\d\d\b/, `${name}: no tag and no date`);
+  }
+});
+
+test("the CSS's blocks and selectors (spec.md 4.7, D-110): plain :root, light, dark, dark by the system", () => {
+  for (const layer of ["core", "finance"]) {
+    const css = out.get(`corp-${layer}.css`);
+    const heads = [...css.matchAll(/^(\S.*) \{$/gm)].map((m) => m[1]);
+    assert.deepEqual(heads, [":root", '[data-corp-theme="light"]', '[data-corp-theme="dark"]', "@media (prefers-color-scheme: dark)"], `${layer}: block heads (a selector list's last line)`);
+    assert.match(css, /^:root,\n\[data-corp-theme="light"\] \{$/m);
+    assert.match(css, /^@media \(prefers-color-scheme: dark\) \{\n  :root:not\(\[data-corp-theme="light"\]\) \{$/m);
+    const light = block(css, ':root,\n[data-corp-theme="light"]');
+    const dark = block(css, '[data-corp-theme="dark"]');
+    const system = block(css, '  :root:not([data-corp-theme="light"])');
+    assert.match(light, /^  color-scheme: light;$/m);
+    assert.match(dark, /^  color-scheme: dark;$/m);
+    assert.match(system, /^    color-scheme: dark;$/m);
+    // The system's dark block equals the dark block, indented once more.
+    assert.equal(system, dark.split("\n").map((l) => `  ${l}`).join("\n"));
+  }
+});
+
+test("values the same in both themes sit only in the plain :root block; colors and the shadow only in the theme blocks", () => {
+  const css = out.get("corp-core.css");
+  const base = block(css, ":root");
+  const light = block(css, ':root,\n[data-corp-theme="light"]');
+  assert.match(base, /--corp-space-margin: 12px;/);
+  assert.match(base, /--corp-type-body-line-height: 1\.5rem;/);
+  assert.doesNotMatch(base, /rgba|color-scheme/);
+  assert.doesNotMatch(light, /--corp-space-|--corp-type-/);
+  assert.match(light, /--corp-shadow-card: /);
+  assert.equal(Object.keys(json("corp-core-base.json").tokens).includes("shadow.card"), false);
+  assert.ok("shadow.card" in json("corp-core-light.json").tokens);
+});
+
+test("colors: rgba(R, G, B, A) with commas, from the hex, A the exact alpha or 1 (D-112)", () => {
+  const css = out.get("corp-core.css");
+  assert.equal(cssVar(css, "color.page"), "rgba(235, 240, 248, 1)");
+  assert.equal(cssVar(css, "color.press"), "rgba(10, 26, 54, 0.1)");
+  assert.equal(cssVar(css, "color.bar-line"), "rgba(0, 0, 0, 0)");
+  assert.equal(json("corp-core-light.json").tokens["color.hover"].value, "rgba(10, 26, 54, 0.05)");
+  assert.equal(rgba({ colorSpace: "srgb", components: [1, 0.5, 0], hex: "#FF8000" }), "rgba(255, 128, 0, 1)");
+  assert.equal(rgba({ colorSpace: "srgb", components: [1, 0.5, 0], alpha: 0.26, hex: "#FF8000" }), "rgba(255, 128, 0, 0.26)");
+});
+
+test("references are resolved, within a layer and into the core (D-111)", () => {
+  const core = readTokens(tokensDir);
+  for (const theme of ["light", "dark"]) {
+    const t = json(`corp-core-${theme}.json`).tokens;
+    assert.equal(t["color.icon-action"].value, t["color.button-text"].value, `${theme}: icon-action`);
+    const f = json(`corp-finance-${theme}.json`).tokens;
+    assert.equal(f["finance.color.cash"].value, t["color.data-7"].value, `${theme}: finance.color.cash`);
+    assert.equal(resolveValue(core[theme], "color.icon-action").hex, resolveValue(core[theme], "color.button-text").hex);
+  }
+  for (const text of out.values()) assert.doesNotMatch(text, /\{[a-z][\w.-]*\}/, "no reference left");
+});
+
+test("units by role: type sizes and line heights in rem, every other dimension in px (D-59, D-112)", () => {
+  const base = json("corp-core-base.json").tokens;
+  const raw = readTokens(tokensDir).base;
+  assert.deepEqual(base["type.body.size"], { value: 1, unit: "rem" });
+  assert.deepEqual(base["type.note.size"], { value: 0.75, unit: "rem" });
+  assert.deepEqual(base["type.body.line-height"], { value: 1.5, unit: "rem" });
+  assert.deepEqual(base["bar.line-height"], { value: 3, unit: "px" }, "a line height outside type stays px");
+  assert.deepEqual(base["checkbox.dense-outline"], { value: 1.5, unit: "px" });
+  assert.equal(cssVar(out.get("corp-core.css"), "checkbox.dense-outline"), "1.5px");
+  for (const [name, entry] of Object.entries(base)) {
+    if (entry.unit !== "rem") continue;
+    assert.ok(/^type\.[^.]+\.(size|line-height)$/.test(name), `${name}: rem only for type sizes and line heights`);
+    assert.equal(entry.value * 16, raw.get(name).value.value, `${name}: rem × 16 equals px exactly`);
+  }
+  for (const text of [...out.values()]) assert.doesNotMatch(text, /\d\.\d*0(rem|px)\b|\d\.(rem|px)\b/, "no trailing zeros");
+  assert.equal(remOf(13), "0.8125");
+  assert.equal(remOf(24), "1.5");
+  assert.throws(() => remOf(0.1), /not exact/);
+});
+
+test("numbers and weights are bare numbers; the shadow is a list of layers, in CSS one box-shadow value", () => {
+  const base = json("corp-core-base.json").tokens;
+  assert.deepEqual(base["opacity.disabled"], { value: 0.38 });
+  assert.deepEqual(base["type.body.weight"], { value: 400 });
+  const light = json("corp-core-light.json").tokens["shadow.card"].value;
+  assert.deepEqual(light[0], { color: "rgba(10, 26, 54, 0.26)", offsetX: { value: 0, unit: "px" }, offsetY: { value: 1, unit: "px" }, blur: { value: 3, unit: "px" }, spread: { value: 0, unit: "px" } });
+  assert.equal(light.length, 2);
+  assert.equal(cssVar(out.get("corp-core.css"), "shadow.card"), "0px 1px 3px 0px rgba(10, 26, 54, 0.26), 0px 4px 12px 0px rgba(10, 26, 54, 0.16)");
+});
+
+test("deprecated tokens and family tokens are left out of every output (D-115, D-120)", () => {
+  for (const [name, text] of out) {
+    for (const gone of ["color.gold", "color.accent", "color.gain", "opacity.pressed", "donut.size", "chip.gap", "color.slice-1"]) {
+      assert.ok(!text.includes(`"${gone}"`) && !text.includes(`--corp-${gone.replaceAll(".", "-")}:`), `${name}: ${gone} left out`);
+    }
+    assert.doesNotMatch(text, /family|--corp-font-|"font\./, `${name}: no family token`);
+  }
+});
+
+test("the JSON's shape: {\"tokens\": {…}}, each entry an object with \"value\", keys in token-file order (D-112)", () => {
+  for (const name of EXPECTED_FILES.filter((n) => n.endsWith(".json"))) {
+    const data = json(name);
+    assert.deepEqual(Object.keys(data), ["tokens"], name);
+    for (const [key, entry] of Object.entries(data.tokens)) {
+      assert.ok(entry && typeof entry === "object" && "value" in entry, `${name}: ${key}`);
+    }
+  }
+  const order = [...readTokens(tokensDir).light.keys()].filter((k) => k in json("corp-core-light.json").tokens);
+  assert.deepEqual(Object.keys(json("corp-core-light.json").tokens), order);
+});
+
+test("type outputs: line heights only, under the core's names, scoped by :lang() (D-108)", () => {
+  assert.deepEqual(TYPE_SCRIPTS, { japanese: ["ja"], "simplified-chinese": ["zh-Hans", "zh-SG", "zh-CN"], tamil: ["ta"] });
+  const ja = out.get("corp-core-type-japanese.css");
+  assert.match(ja, /^:root:lang\(ja\),\n:lang\(ja\) \{$/m);
+  const zh = out.get("corp-core-type-simplified-chinese.css");
+  assert.match(zh, /^:root:lang\(zh-Hans\),\n:lang\(zh-Hans\),\n:root:lang\(zh-SG\),\n:lang\(zh-SG\),\n:root:lang\(zh-CN\),\n:lang\(zh-CN\) \{$/m);
+  for (const script of Object.keys(TYPE_SCRIPTS)) {
+    const css = out.get(`corp-core-type-${script}.css`);
+    const vars = [...css.matchAll(/^  (--[\w-]+): (.+);$/gm)];
+    assert.equal(vars.length, 14, `${script}: 14 line heights`);
+    for (const [, name, value] of vars) {
+      assert.match(name, /^--corp-type-[a-z-]+-line-height$/);
+      assert.match(value, /^\d+(\.\d+)?rem$/);
+    }
+    const data = json(`corp-core-type-${script}.json`).tokens;
+    assert.equal(Object.keys(data).length, 14);
+  }
+  assert.deepEqual(json("corp-core-type-japanese.json").tokens["type.screen-title.line-height"], { value: 2, unit: "rem" });
+  assert.deepEqual(json("corp-core-type-tamil.json").tokens["type.big-figure.line-height"], { value: 3.25, unit: "rem" });
+});
+
+// --- Made-up token files.
+function makeTokens({ light = {}, dark = light, base = {} } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "web-tokens-"));
+  writeFileSync(join(dir, "color.light.tokens.json"), JSON.stringify(light));
+  writeFileSync(join(dir, "color.dark.tokens.json"), JSON.stringify(dark));
+  writeFileSync(join(dir, "base.tokens.json"), JSON.stringify(base));
+  mkdirSync(join(dir, "scripts"));
+  return dir;
+}
+const color = (hex, alpha) => ({ $type: "color", $value: { colorSpace: "srgb", components: [0, 0, 0], ...(alpha === undefined ? {} : { alpha }), hex } });
+
+test("made-up files: a reference chain resolved, a deprecated token left out, an unknown type refused", () => {
+  const dir = makeTokens({
+    light: { color: { a: color("#102030"), b: { $type: "color", $value: "{color.a}" }, c: { $type: "color", $value: "{color.b}" }, old: { ...color("#FFFFFF"), $deprecated: "Use {color.a}. Removed in v9.0.0." } } },
+    base: { space: { $type: "dimension", one: { $value: { value: 4, unit: "px" } } } },
+  });
+  try {
+    const made = generateWebTokens(dir);
+    assert.deepEqual([...made.keys()].sort(), ["corp-core-base.json", "corp-core-dark.json", "corp-core-light.json", "corp-core.css"]);
+    const light = JSON.parse(made.get("corp-core-light.json")).tokens;
+    assert.deepEqual(Object.keys(light), ["color.a", "color.b", "color.c"]);
+    assert.equal(light["color.c"].value, "rgba(16, 32, 48, 1)");
+    assert.deepEqual(readLayers(dir).map((l) => l.name), ["core"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const odd = makeTokens({ base: { x: { $type: "duration", $value: { value: 1, unit: "s" } } } });
+  try {
+    assert.throws(() => generateWebTokens(odd), /x: type duration has no web output rule yet/);
+  } finally {
+    rmSync(odd, { recursive: true, force: true });
+  }
+});
+
+test("as a command: --out writes every file; two runs at different tags give identical bytes (D-97)", () => {
+  const dirs = [mkdtempSync(join(tmpdir(), "web-tokens-a-")), mkdtempSync(join(tmpdir(), "web-tokens-b-"))];
+  try {
+    for (const [i, dir] of dirs.entries()) {
+      const env = { ...process.env, GITHUB_REF_NAME: ["v1.4.0", "v9.9.9"][i], SOURCE_DATE_EPOCH: String(1e9 + i) };
+      const run = spawnSync(process.execPath, [join(here, "web-tokens.mjs"), "--out", dir], { encoding: "utf8", env });
+      assert.equal(run.status, 0, run.stderr);
+      assert.match(run.stdout, /web-tokens: ok/);
+    }
+    const [a, b] = dirs.map((d) => readdirSync(d).sort());
+    assert.deepEqual(a, [...EXPECTED_FILES].sort());
+    assert.deepEqual(a, b);
+    for (const name of a) assert.ok(readFileSync(join(dirs[0], name)).equals(readFileSync(join(dirs[1], name))), name);
+    for (const name of a) assert.equal(readFileSync(join(dirs[0], name), "utf8"), out.get(name), `${name}: the command writes what generateWebTokens makes`);
+  } finally {
+    for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  }
+});
