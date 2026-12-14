@@ -45,7 +45,7 @@ Each release from v1.4.0 carries ready-made files for a web app, next to the fon
 - **Line heights for Japanese, Chinese and Tamil:** link `corp-core-type-japanese.css` (and the others) for the scripts the app carries.
 - **Tag languages:** set `lang` on the page, and on any element whose language you know, user content too. Chinese needs `zh-Hans`, `zh-SG` or `zh-CN` to be drawn in Chinese forms rather than Japanese. Both that and the line heights follow the tag of the element that carries the text style, or a container around it: a tag on a span inside styled text changes neither.
 - **Apply a text style's size and line height together**, for example `font: var(--corp-type-body-weight) var(--corp-type-body-size)/var(--corp-type-body-line-height) var(--corp-type-body-family)`.
-- **Known gaps** ([spec 2](spec/spec.md#2-concerns-and-conflicts-read-first), C11): condensed Tamil is drawn at normal width; untagged Japanese, Chinese or Tamil text gets Latin line heights; Safari has not yet been tested (v1.4.0's browser proof ran in Chrome and Firefox only).
+- **Known gaps** ([spec 2](spec/spec.md#2-concerns-and-conflicts-read-first), C11): condensed Tamil is drawn at normal width; untagged Japanese, Chinese or Tamil text gets Latin line heights; a Japanese name written with a variation selector may show that character in the computer's own font; Safari has not yet been tested (v1.4.0's browser proof ran in Chrome and Firefox only).
 
 ## Languages and their fonts
 
