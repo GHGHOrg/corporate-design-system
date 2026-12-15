@@ -4,8 +4,9 @@
 // the tag (by number, not date; drafts and prereleases left out):
 // - the name guard, at every non-MAJOR tag: every release file name of the predecessor (outputs, fonts and licences
 //   alike, D-97), and each key of each JSON file's tokens, each declared --corp- variable and each @font-face family
-//   alias of its outputs, is still there, in the file of the same name (plan/open-items.md OI-22). Its names come from
-//   its asset list, and only its corp-* files are downloaded;
+//   alias of its outputs, is still there, in the file of the same name (plan/open-items.md OI-22); and in each of its
+//   Android zips (iteration 12, decision 2), each R name across the zip, each res/ folder and LICENSE-lucide.txt, read
+//   as bytes. Its names come from its asset list, and only its corp-* files are downloaded;
 // - at a PATCH tag, every file equal to the predecessor's; a PATCH with no published vX.Y.(lower) fails.
 // A predecessor that carries no outputs (v1.3.0 and before) is not guarded; a MAJOR tag is not guarded.
 // The release is read with `gh release download`; a draft that it cannot find by its tag is read through the
@@ -20,6 +21,8 @@ import { join, resolve as resolvePath } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { buildRelease } from "./attach-release.mjs";
+import { readZip } from "./zip.mjs";
+import { resourcesOf } from "./android-tokens.mjs";
 
 export function parseVersion(tag) {
   const m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(tag ?? "");
@@ -76,6 +79,32 @@ export function compareDirs(expectedDir, actualDir, { expected = "rebuilt", actu
 export const carriesOutputs = (names) => names.some((n) => n.startsWith("corp-"));
 
 const GUARD = " (MAJOR, or keep it: plan/open-items.md OI-22)";
+
+// What an app sees in an Android zip (iteration 12, decision 2): its R names across the whole zip (the names in
+// res/values*/ files, and R.drawable.<file> for res/drawable/), its res/ folders, and LICENSE-lucide.txt at its root.
+// Not which file of a folder holds a name, so regrouping resources between files is never refused.
+function zipNames(bytes) {
+  const zip = readZip(bytes);
+  const names = new Set();
+  const folders = new Set();
+  for (const entry of zip.names) {
+    const m = /^res\/([^/]+)\/([^/]+)\.xml$/.exec(entry);
+    if (!m) continue;
+    folders.add(`res/${m[1]}/`);
+    if (m[1] === "drawable") names.add(`R.drawable.${m[2]}`);
+    else if (m[1].startsWith("values")) for (const r of resourcesOf(zip.data(entry).toString("utf8"))) names.add(r);
+  }
+  return { names, folders, licence: zip.names.includes("LICENSE-lucide.txt") };
+}
+
+function zipGuard(name, before, after) {
+  const [was, now] = [zipNames(before), zipNames(after)];
+  const problems = [];
+  for (const r of [...was.names].sort()) if (!now.names.has(r)) problems.push(`${name}: the released ${r} is gone${GUARD}`);
+  for (const f of [...was.folders].sort()) if (!now.folders.has(f)) problems.push(`${name}: the released folder ${f} is gone${GUARD}`);
+  if (was.licence && !now.licence) problems.push(`${name}: the released LICENSE-lucide.txt is gone${GUARD}`);
+  return problems;
+}
 const jsonKeys = (text) => Object.keys(JSON.parse(text).tokens ?? {});
 const cssVariables = (text) => [...text.matchAll(/^\s*(--corp-[A-Za-z0-9_-]+)\s*:/gm)].map((m) => m[1]);
 const cssAliases = (text) => [...text.matchAll(/@font-face\s*\{[^}]*?font-family:\s*"([^"]+)"/g)].map((m) => m[1]);
@@ -92,6 +121,10 @@ export function nameGuard(previousDir, newDir, previousNames = files(previousDir
       continue;
     }
     if (!name.startsWith("corp-") || !existsSync(join(previousDir, name))) continue;
+    if (name.endsWith(".zip")) {
+      problems.push(...zipGuard(name, readFileSync(join(previousDir, name)), readFileSync(newPath)));
+      continue;
+    }
     const [before, after] = [readFileSync(join(previousDir, name), "utf8"), readFileSync(newPath, "utf8")];
     if (name.endsWith(".json")) {
       const kept = new Set(jsonKeys(after));

@@ -9,7 +9,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { generateWebTokens, readLayers, resolveValue, rgba, remOf, TYPE_SCRIPTS } from "./web-tokens.mjs";
+import { generateWebTokens, rgba, remOf, TYPE_SCRIPTS } from "./web-tokens.mjs";
 import { readTokens } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -89,13 +89,11 @@ test("colors: rgba(R, G, B, A) with commas, from the hex, A the exact alpha or 1
 });
 
 test("references are resolved, within a layer and into the core (D-111)", () => {
-  const core = readTokens(tokensDir);
   for (const theme of ["light", "dark"]) {
     const t = json(`corp-core-${theme}.json`).tokens;
     assert.equal(t["color.icon-action"].value, t["color.button-text"].value, `${theme}: icon-action`);
     const f = json(`corp-finance-${theme}.json`).tokens;
     assert.equal(f["finance.color.cash"].value, t["color.data-7"].value, `${theme}: finance.color.cash`);
-    assert.equal(resolveValue(core[theme], "color.icon-action").hex, resolveValue(core[theme], "color.button-text").hex);
   }
   for (const text of out.values()) assert.doesNotMatch(text, /\{[a-z][\w.-]*\}/, "no reference left");
 });
@@ -194,7 +192,6 @@ test("made-up files: a reference chain resolved, a deprecated token left out, an
     const light = JSON.parse(made.get("corp-core-light.json")).tokens;
     assert.deepEqual(Object.keys(light), ["color.a", "color.b", "color.c"]);
     assert.equal(light["color.c"].value, "rgba(16, 32, 48, 1)");
-    assert.deepEqual(readLayers(dir).map((l) => l.name), ["core"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

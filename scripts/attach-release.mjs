@@ -1,7 +1,8 @@
 // Attaches a release's files to its draft release (decisions.md D-99, D-118, D-121; iteration 11, plan/iterations/
 // 11-generators.md section 4; .github/workflows/release.yml). The same code runs at a v* tag and in the pull request's
 // rehearsal, so a tag never runs an upload path untried.
-// - Builds the outputs (scripts/web-tokens.mjs, scripts/web-fonts.mjs) and stages them with the fonts and licences
+// - Builds the outputs (scripts/web-tokens.mjs, scripts/web-fonts.mjs; since iteration 12 scripts/icon-outputs.mjs's
+//   SVGs and scripts/android-outputs.mjs's zips) and stages them with the fonts and licences
 //   (scripts/release-files.mjs's stageAll(), which checks every file first): nothing is uploaded unless all of it is
 //   staged and checked. Every name is the release's own, so `--clobber` replaces it on a rerun, and gh's glob
 //   reading of arguments meets no special character.
@@ -22,19 +23,30 @@ import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateWebTokens } from "./web-tokens.mjs";
 import { generateFontSheets } from "./web-fonts.mjs";
-import { stageAll } from "./release-files.mjs";
+import { generateIconOutputs } from "./icon-outputs.mjs";
+import { generateAndroidOutputs } from "./android-outputs.mjs";
+import { stageAll, mergeOutputs } from "./release-files.mjs";
 
 const repository = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-// Every generated output of the repository at root, from its token files, font lists and the fetched script fonts.
+// Every generated output of the repository at root, from its token files, font lists, the fetched script fonts and
+// its icons: the web's (iteration 11), the icons' SVGs and Android's zips (iteration 12, D-124). Text or bytes (the
+// zips); a name two generators make is refused (mergeOutputs()).
 export function outputsOf({ root = repository, filesDir }) {
   const tokensDir = join(root, "tokens");
-  return new Map([...generateWebTokens(tokensDir), ...generateFontSheets({ fontsDir: join(root, "fonts"), tokensDir, filesDir })]);
+  const iconsDir = join(root, "icons");
+  const icons = generateIconOutputs(iconsDir);
+  return mergeOutputs([
+    ["the web tokens", generateWebTokens(tokensDir)],
+    ["the font sheets", generateFontSheets({ fontsDir: join(root, "fonts"), tokensDir, filesDir })],
+    ["the icon SVGs", new Map([...icons.values()].flatMap(({ svgs }) => [...svgs]))],
+    ["the Android zips", generateAndroidOutputs({ tokensDir, iconsDir, icons })],
+  ]);
 }
 
 // Builds the outputs and stages every release file into stageDir, each checked; [{ name, path }].
 export function buildRelease({ root = repository, filesDir, stageDir, committed }) {
-  return stageAll({ fontsDir: join(root, "fonts"), filesDir, outputs: outputsOf({ root, filesDir }), stageDir, ...(committed ? { committed } : {}) });
+  return stageAll({ fontsDir: join(root, "fonts"), iconsDir: join(root, "icons"), filesDir, outputs: outputsOf({ root, filesDir }), stageDir, ...(committed ? { committed } : {}) });
 }
 
 // Runs fn up to `tries` times, waiting between tries; rethrows the last error.

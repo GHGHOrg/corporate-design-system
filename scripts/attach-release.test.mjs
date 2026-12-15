@@ -53,9 +53,27 @@ test("the outputs of the real token files and font lists: 14 token outputs and 1
   try {
     for (const f of fontFiles(join(root, "fonts")).filter((f) => f.from === "fetched")) copyFileSync(join(root, "fonts", "Asap[wdth,wght].ttf"), join(files, f.file));
     const outputs = outputsOf({ root, filesDir: files });
-    assert.equal(outputs.size, 26);
-    assert.equal([...outputs.keys()].filter((n) => n.startsWith("corp-core-fonts-")).length, 12);
-    for (const name of outputs.keys()) assert.match(name, /^corp-[a-z0-9-]+\.(css|json)$/);
+    const web = [...outputs.keys()].filter((n) => /\.(css|json)$/.test(n));
+    assert.equal(web.length, 26);
+    assert.equal(web.filter((n) => n.startsWith("corp-core-fonts-")).length, 12);
+    for (const name of web) assert.match(name, /^corp-[a-z0-9-]+\.(css|json)$/);
+  } finally {
+    rmSync(files, { recursive: true, force: true });
+  }
+});
+
+test("the outputs also hold the icons' 21 SVGs and the two Android zips, 49 in all, each name once (D-124)", () => {
+  const files = mkdtempSync(join(tmpdir(), "attach-release-files-"));
+  try {
+    for (const f of fontFiles(join(root, "fonts")).filter((f) => f.from === "fetched")) copyFileSync(join(root, "fonts", "Asap[wdth,wght].ttf"), join(files, f.file));
+    const outputs = outputsOf({ root, filesDir: files });
+    assert.equal(outputs.size, 49);
+    const svgs = [...outputs.keys()].filter((n) => n.endsWith(".svg"));
+    assert.equal(svgs.length, 21);
+    for (const name of svgs) assert.match(name, /^corp-(core|finance)-icon-[a-z0-9-]+\.svg$/);
+    assert.deepEqual([...outputs.keys()].filter((n) => n.endsWith(".zip")).sort(), ["corp-core-android.zip", "corp-finance-android.zip"]);
+    assert.ok(Buffer.isBuffer(outputs.get("corp-core-android.zip")), "a zip is bytes");
+    assert.equal(typeof outputs.get("corp-core-icon-date.svg"), "string");
   } finally {
     rmSync(files, { recursive: true, force: true });
   }

@@ -85,9 +85,10 @@ export function checkPackModel(name, text) {
 
 // Check 9 (D-113; iteration 11): a pack's name, its folder and top group, is one word of lower-case letters and
 // digits, starting with a letter, and none of the words the output file names reserve (core, whose names a pack of
-// that name would take, and light, dark, base, type, fonts), so every release name (corp-<layer>[-<part>].<ext>)
-// reads one way. The same rule holds for a brand's name (plan/open-items.md OI-10).
-export const RESERVED_NAMES = ["core", "light", "dark", "base", "type", "fonts"];
+// that name would take, and light, dark, base, type, fonts; android and icon since iteration 12, which put them right
+// after the layer, D-124), so every release name (corp-<layer>[-<part>].<ext>) reads one way. The same rule holds for
+// a brand's name (plan/open-items.md OI-10).
+export const RESERVED_NAMES = ["core", "light", "dark", "base", "type", "fonts", "android", "icon"];
 
 export function checkPackName(name) {
   if (!/^[a-z][a-z0-9]*$/.test(name)) return [`${name} pack: its name must be one word of lower-case letters and digits, starting with a letter, so release names read one way (D-113)`];

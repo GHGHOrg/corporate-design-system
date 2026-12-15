@@ -22,7 +22,8 @@ import { fileURLToPath } from "node:url";
 import { collect } from "./token-check.mjs";
 import { readCmap, readFvar } from "./font-tables.mjs";
 import { fontFiles, licenceFiles } from "./release-files.mjs";
-import { TYPE_SCRIPTS, numberText } from "./web-tokens.mjs";
+import { TYPE_SCRIPTS } from "./web-tokens.mjs";
+import { numberText } from "./token-layers.mjs";
 
 export const SHEETS = ["latin", "greek", "cyrillic", "japanese", "simplified-chinese", "tamil"];
 export const STACK_ORDER = ["greek", "cyrillic", "tamil", "japanese", "simplified-chinese"];

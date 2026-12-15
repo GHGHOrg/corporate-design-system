@@ -26,6 +26,7 @@ on:
       - "scripts/**"
       - "tokens/**"
       - "fonts/**"
+      - "icons/**"
   workflow_dispatch:
     inputs:
       tag:

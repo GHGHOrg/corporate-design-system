@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { collect, readTokens } from "./token-check.mjs";
-import { luminance, ratio, blend, checkPairs, checkAll, readPairs } from "./contrast-check.mjs";
+import { luminance, ratio, blend, checkPairs, checkAll, readPairs, expand, colourOf, fullName } from "./contrast-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokensDir = join(here, "..", "tokens");
@@ -76,6 +76,35 @@ test("a foreground's own alpha counts, times the pair's opacity", () => {
   const quarter = checkPairs(themes, [{ fg: "ink", bg: "card", themes: ["light"], min: 3, opacity: 0.5, source: "test" }]);
   assert.ok(half.results[0].ratio > quarter.results[0].ratio);
   assert.equal(quarter.results[0].ratio.toFixed(2), ratio(blend([0, 0, 0], [1, 1, 1], 0.25), [1, 1, 1]).toFixed(2));
+});
+
+// D-131: an Android colour holds its alpha in 8 bits, AA = round(alpha × 255); every pair is also measured with that
+// rounded alpha, so a colour that passes exactly but fails once rounded is caught.
+test("D-131: no pair names a translucent colour today, so the rounded check measures none on the real files", () => {
+  const { light, dark } = readTokens(tokensDir);
+  const themes = { light, dark };
+  const translucent = expand(readPairs(pairsPath)).filter((t) => {
+    const tokens = themes[t.theme];
+    const name = t.planned && !tokens.has(fullName(t.fg)) ? t.today : t.fg;
+    if (!name || !tokens.has(fullName(name))) return false;
+    return colourOf(tokens, name).alpha < 1;
+  });
+  assert.deepEqual(translucent.map((t) => `${t.theme} ${t.fg} on ${t.bg}`), []);
+  assert.deepEqual(checkAll(tokensDir, pairsPath).problems, []);
+});
+
+test("D-131: a translucent colour that passes exactly but not once its alpha is rounded to 8 bits fails, naming both", () => {
+  // 0.4019 × 255 = 102.48…, which rounds down to 102 (0.4), so the colour Android draws is a little paler.
+  const exact = ratio(blend([0, 0, 0], [1, 1, 1], 0.4019), [1, 1, 1]);
+  const rounded = ratio(blend([0, 0, 0], [1, 1, 1], 102 / 255), [1, 1, 1]);
+  assert.ok(rounded < exact);
+  const themes = { light: theme({ card: hex("#FFFFFF"), ink: hex("#000000", 0.4019) }) };
+  const pair = (min) => [{ fg: "ink", bg: "card", themes: ["light"], min, source: "test" }];
+  const { problems } = checkPairs(themes, pair(exact));
+  assert.deepEqual(problems, [`light ink on card: ${rounded.toFixed(2)}:1 with its alpha 0.4019 rounded to Android's 102/255 (#66), needs ${exact}:1 (D-131)`]);
+  assert.deepEqual(checkPairs(themes, pair(rounded)).problems, [], "it passes where the rounded value clears the minimum");
+  const half = { light: theme({ card: hex("#FFFFFF"), ink: hex("#000000", 0.5) }) };
+  assert.deepEqual(checkPairs(half, pair(ratio(blend([0, 0, 0], [1, 1, 1], 0.5), [1, 1, 1]))).problems, [], "0.5 rounds up to 128/255, so it is never paler");
 });
 
 test("an accepted exception is reported, not failed", () => {

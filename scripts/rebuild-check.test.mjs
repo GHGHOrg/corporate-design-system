@@ -8,6 +8,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSyn
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { parseVersion, compareVersions, predecessor, levelOf, compareDirs, nameGuard, carriesOutputs, downloadRelease, rebuildCheck } from "./rebuild-check.mjs";
+import { writeZip } from "./zip.mjs";
 
 const tmp = (name) => mkdtempSync(join(tmpdir(), `rebuild-check-${name}-`));
 function folder(files) {
@@ -89,6 +90,45 @@ test("the name guard: each corp- file, JSON key, declared --corp- variable and @
     assert.equal(carriesOutputs(["Asap.wdth.wght.ttf", "OFL-asap.txt"]), false);
   } finally {
     for (const d of [prev, same, dropped]) rmSync(d, { recursive: true, force: true });
+  }
+});
+
+// The zips: what an app sees is guarded, the set of R.<class>.<name> across the zip, its res/ folders and
+// LICENSE-lucide.txt; not which file of a folder holds a name (decision 2, section 4).
+const res = (inner) => `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${inner}\n</resources>\n`;
+const ZIP = {
+  "LICENSE-lucide.txt": "ISC\n",
+  "res/values/corp_core.xml": res('    <color name="corp_color_link">#FF0000FF</color>\n    <dimen name="corp_space_gap">8dp</dimen>\n    <dimen name="corp_type_body_line_height">24sp</dimen>\n    <item name="corp_opacity_disabled" type="dimen" format="float">0.38</item>\n    <integer name="corp_type_body_weight">400</integer>'),
+  "res/values-night/corp_core.xml": res('    <color name="corp_color_link">#FF8888FF</color>'),
+  "res/values-ja/corp_core.xml": res('    <dimen name="corp_type_body_line_height">28sp</dimen>'),
+  "res/drawable/corp_ic_date.xml": "<vector/>\n",
+};
+const zipOf = (entries) => writeZip(Object.entries(entries).map(([name, data]) => ({ name, data })));
+const without = (name, change = {}) => Object.fromEntries(Object.entries({ ...ZIP, ...change }).filter(([n]) => n !== name));
+
+test("the name guard into a zip: each R name, each res/ folder and LICENSE-lucide.txt stays; regrouping passes", () => {
+  const prev = folder({ "corp-core-android.zip": zipOf(ZIP) });
+  const cases = {
+    same: zipOf(ZIP),
+    regrouped: zipOf({ ...without("res/values/corp_core.xml"), "res/values/corp_core_colors.xml": res('    <color name="corp_color_link">#FF0000FF</color>'), "res/values/corp_core_sizes.xml": res('    <dimen name="corp_space_gap">8dp</dimen>\n    <dimen name="corp_type_body_line_height">24sp</dimen>\n    <item name="corp_opacity_disabled" type="dimen" format="float">0.38</item>\n    <integer name="corp_type_body_weight">400</integer>') }),
+    droppedName: zipOf({ ...ZIP, "res/values/corp_core.xml": res('    <color name="corp_color_link">#FF0000FF</color>\n    <dimen name="corp_type_body_line_height">24sp</dimen>\n    <item name="corp_opacity_disabled" type="dimen" format="float">0.38</item>\n    <integer name="corp_type_body_weight">400</integer>') }),
+    droppedDrawable: zipOf(without("res/drawable/corp_ic_date.xml")),
+    droppedFolder: zipOf(without("res/values-ja/corp_core.xml")),
+    droppedLicence: zipOf(without("LICENSE-lucide.txt")),
+  };
+  const dirs = Object.fromEntries(Object.entries(cases).map(([k, zip]) => [k, folder({ "corp-core-android.zip": zip })]));
+  try {
+    assert.deepEqual(nameGuard(prev, dirs.same), []);
+    assert.deepEqual(nameGuard(prev, dirs.regrouped), [], "regrouping resources between values/ files is not refused");
+    assert.deepEqual(nameGuard(prev, dirs.droppedName), ["corp-core-android.zip: the released R.dimen.corp_space_gap is gone (MAJOR, or keep it: plan/open-items.md OI-22)"]);
+    assert.deepEqual(nameGuard(prev, dirs.droppedDrawable), [
+      "corp-core-android.zip: the released R.drawable.corp_ic_date is gone (MAJOR, or keep it: plan/open-items.md OI-22)",
+      "corp-core-android.zip: the released folder res/drawable/ is gone (MAJOR, or keep it: plan/open-items.md OI-22)",
+    ]);
+    assert.deepEqual(nameGuard(prev, dirs.droppedFolder), ["corp-core-android.zip: the released folder res/values-ja/ is gone (MAJOR, or keep it: plan/open-items.md OI-22)"], "its name stays in values/, but the folder is gone");
+    assert.deepEqual(nameGuard(prev, dirs.droppedLicence), ["corp-core-android.zip: the released LICENSE-lucide.txt is gone (MAJOR, or keep it: plan/open-items.md OI-22)"]);
+  } finally {
+    for (const d of [prev, ...Object.values(dirs)]) rmSync(d, { recursive: true, force: true });
   }
 });
 

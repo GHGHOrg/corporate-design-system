@@ -7,8 +7,8 @@
 // dimension in px (D-59, D-112); numbers and weights bare; shadow.card a list of layers; deprecated tokens and family
 // tokens left out (D-115, D-120); keys in token-file order; nothing from the tag, the date or the machine, so two
 // runs give the same bytes (D-97). Built-in modules only.
-// The platform-neutral parts, readLayers() and resolveValue(), are exported under neutral names; the Android change
-// request moves them to a shared module if it reuses them (plan/iterations/11-generators.md, decision 1).
+// The platform-neutral parts, readLayers(), resolveValue() and numberText(), live in scripts/token-layers.mjs since
+// iteration 12 (plan/iterations/12-android-and-icons.md, decision 1).
 //
 // As a command: node scripts/web-tokens.mjs --out <folder> [tokens folder]
 //   writes every output into <folder>, prints each name and "web-tokens: ok".
@@ -16,40 +16,13 @@
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
-import { collect, readTokens, readPacks, resolveToken } from "./token-check.mjs";
+import { collect } from "./token-check.mjs";
+import { readLayers, resolveValue, numberText } from "./token-layers.mjs";
 
 export const TYPE_SCRIPTS = { japanese: ["ja"], "simplified-chinese": ["zh-Hans", "zh-SG", "zh-CN"], tamil: ["ta"] };
 const REM = /^type\.[^.]+\.(size|line-height)$/;
 
-// --- Platform-neutral: the layers and their references.
-
-// [{ name, light, dark, base, scope }]: the core first, then each pack by name; scope holds the maps a layer's
-// references resolve in (a pack's own tokens and the core's).
-export function readLayers(dir) {
-  const core = readTokens(dir);
-  const layers = [{ name: "core", ...core, scope: core }];
-  for (const [name, pack] of Object.entries(readPacks(dir))) {
-    const scope = Object.fromEntries(["light", "dark", "base"].map((t) => [t, new Map([...core[t], ...pack[t]])]));
-    layers.push({ name, light: pack.light, dark: pack.dark, base: pack.base, scope });
-  }
-  return layers;
-}
-
-// The literal value a token ends at, following its references.
-export function resolveValue(tokens, name) {
-  const { token, error } = resolveToken(tokens, name);
-  if (error) throw new Error(error);
-  return token.value;
-}
-
 // --- The web's forms.
-
-export function numberText(n) {
-  if (typeof n !== "number" || !Number.isFinite(n)) throw new Error(`${n}: not a number`);
-  const text = String(n);
-  if (/e/i.test(text)) throw new Error(`${n}: no plain decimal form`);
-  return text;
-}
 
 // rem = px ÷ 16 for a whole px value, which always ends within four decimal places, so it is exact.
 export function remOf(px) {
