@@ -4,6 +4,23 @@ The Corporate Design System is the shared foundation of the group's apps: one sh
 
 This page is for anyone who applies the system to an app, new or existing. You don't need to read code to use it. The detail sits in [spec/spec.md](spec/spec.md), which this page points to throughout. Where this page says **planned**, the spec describes it but the files don't hold it yet.
 
+## Table of contents
+
+- [What the system gives you](#what-the-system-gives-you)
+- [Layers: core, packs and brands](#layers-core-packs-and-brands)
+- [Platforms](#platforms)
+- [Using it on the web](#using-it-on-the-web)
+- [Using it on Android](#using-it-on-android)
+- [Languages and their fonts](#languages-and-their-fonts)
+- [Rules every app follows](#rules-every-app-follows)
+- [What each app decides for itself](#what-each-app-decides-for-itself)
+- [Applying it to an app](#applying-it-to-an-app)
+- [Checks each app runs](#checks-each-app-runs)
+- [Where things are](#where-things-are)
+- [Versions](#versions)
+- [Licences](#licences)
+- [Asking for a change](#asking-for-a-change)
+
 ## What the system gives you
 
 | Part | What it is | Details |
