@@ -1,0 +1,135 @@
+// Android's token outputs (iteration 12, step 4; spec.md 4.7.2; decisions.md D-122, D-125 to D-132): for the core and
+// each pack, the values resources of its `res/` tree, one file per folder named after the layer, so two layers' trees
+// copy into one app without a clash: values/corp_<layer>.xml (the light colours, and the dimens, floats and integers,
+// none of which differs by theme) and values-night/corp_<layer>.xml (the dark colours only); for the core also
+// values-<qualifier>/corp_core.xml with the line heights of Japanese, Simplified Chinese and Tamil (D-108's shape,
+// D-132), under the core's names. The zips are scripts/android-outputs.mjs's.
+// Rules: names `corp_` plus the token's name with each . and - as _ (D-127); every reference resolved (D-111); a colour
+// #AARRGGBB, RRGGBB from the hex and AA = round(alpha × 255), halves up (D-131); a dimension in dp, type.*.size and
+// type.*.line-height in sp (D-59, D-69), the number as in the token file; a fontWeight an <integer>, refused unless a
+// whole number from 1 to 1000; a number a float item, <item type="dimen" format="float"> (D-128, D-133); deprecated
+// tokens, family tokens and shadow.card left out (D-125, D-126, D-129); a theme file may hold colours only, since
+// values-night/ holds colours only; resources in token-file order; UTF-8, LF; nothing from the tag, the date or the
+// machine, so two runs give the same bytes (D-97). Built-in modules only.
+
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { collect } from "./token-check.mjs";
+import { readLayers, resolveValue, numberText, alphaByte } from "./token-layers.mjs";
+import { TYPE_SCRIPTS } from "./web-tokens.mjs";
+
+// Each script with a type output and its Android qualifier (D-132), drawn from the web's list so the two keep the
+// same scripts; the web's tags are its own (TYPE_SCRIPTS).
+const ANDROID_QUALIFIER = { japanese: "ja", "simplified-chinese": "b+zh+Hans", tamil: "ta" };
+export const QUALIFIERS = Object.fromEntries(
+  Object.keys(TYPE_SCRIPTS).map((script) => {
+    if (!ANDROID_QUALIFIER[script]) throw new Error(`${script}: a script with a type output and no Android qualifier`);
+    return [script, ANDROID_QUALIFIER[script]];
+  }),
+);
+
+const SP = /^type\.[^.]+\.(size|line-height)$/;
+
+export const resourceName = (name) => `corp_${name.replace(/[.-]/g, "_")}`;
+
+const byte = (n) => n.toString(16).toUpperCase().padStart(2, "0");
+
+export function androidColor(color) {
+  const hex = /^#([0-9a-f]{6})$/i.exec(color.hex ?? "");
+  if (!hex) throw new Error(`${JSON.stringify(color.hex)}: not a 6-digit hex`);
+  return `#${byte(alphaByte(color.alpha ?? 1))}${hex[1].toUpperCase()}`;
+}
+
+function px(name, dimension) {
+  if (dimension?.unit !== "px") throw new Error(`${name}: a dimension in ${dimension?.unit}, not px`);
+  return dimension.value;
+}
+
+// One resource element for one token's resolved value.
+function element(name, type, value) {
+  const id = resourceName(name);
+  switch (type) {
+    case "color":
+      return `<color name="${id}">${androidColor(value)}</color>`;
+    case "dimension":
+      return `<dimen name="${id}">${numberText(px(name, value))}${SP.test(name) ? "sp" : "dp"}</dimen>`;
+    case "number":
+      return `<item name="${id}" type="dimen" format="float">${numberText(value)}</item>`;
+    case "fontWeight":
+      if (!Number.isInteger(value) || value < 1 || value > 1000) throw new Error(`${name}: a fontWeight of ${value} is not a whole number from 1 to 1000`);
+      return `<integer name="${id}">${numberText(value)}</integer>`;
+    default:
+      throw new Error(`${name}: type ${type} has no Android output rule yet`);
+  }
+}
+
+// The elements of a map's tokens, in file order, without deprecated tokens, family tokens or shadow.card.
+function elements(tokens, scope, { themed = false } = {}) {
+  const list = [];
+  for (const [name, token] of tokens) {
+    if (token.deprecated !== undefined || token.type === "fontFamily" || token.type === "shadow") continue;
+    if (themed && token.type !== "color") throw new Error(`${name}: a ${token.type} in a theme file; only colours differ by theme on Android (values-night/ holds colours only)`);
+    list.push(`    ${element(name, token.type, resolveValue(scope, name))}`);
+  }
+  return list;
+}
+
+const resources = (what, lines) => `<?xml version="1.0" encoding="utf-8"?>\n<!-- Corporate Design System: ${what} as Android resources (spec.md 4.7.2). Generated from the token files; do not edit. -->\n<resources>\n${lines.join("\n")}\n</resources>\n`;
+
+// Map of res path -> text for one layer's values and values-night.
+export function layerResources(layer) {
+  const file = `corp_${layer.name}.xml`;
+  const light = elements(layer.light, layer.scope.light, { themed: true });
+  const dark = elements(layer.dark, layer.scope.dark, { themed: true });
+  const base = elements(layer.base, layer.scope.base);
+  return new Map([
+    [`values/${file}`, resources(`the ${layer.name} layer's tokens, light and theme-free`, [...light, ...base])],
+    [`values-night/${file}`, resources(`the ${layer.name} layer's dark colours`, dark)],
+  ]);
+}
+
+// Map of res path -> text for one script's line heights, under the core's names (D-108's shape).
+export function scriptResources(script, scriptTokens) {
+  const lineHeights = new Map([...scriptTokens].filter(([name]) => /^type\.[^.]+\.line-height$/.test(name)));
+  return new Map([[`values-${QUALIFIERS[script]}/corp_core.xml`, resources(`${script} line heights, the core's names`, elements(lineHeights, scriptTokens))]]);
+}
+
+// Map of layer name -> Map of res path -> text, for every layer of the tokens folder.
+export function generateAndroidTokens(dir) {
+  const out = new Map();
+  for (const layer of readLayers(dir)) out.set(layer.name, layerResources(layer));
+  const core = out.get("core");
+  for (const script of Object.keys(QUALIFIERS)) {
+    const path = join(dir, "scripts", `${script}.tokens.json`);
+    if (!existsSync(path)) continue;
+    for (const [name, text] of scriptResources(script, collect(JSON.parse(readFileSync(path, "utf8"))))) core.set(name, text);
+  }
+  return out;
+}
+
+// The R class each resource element goes to: a float item is a dimen (D-128).
+const R_CLASS = { color: "color", dimen: "dimen", integer: "integer" };
+function rClass(kind, attrs) {
+  if (kind !== "item") return R_CLASS[kind];
+  return /\btype="([a-z]+)"/.exec(attrs)?.[1];
+}
+
+// Problems where one R.<class>.<name> appears twice in one folder (values/, values-night/, …), across every layer, so
+// an app copying the trees into one res/ gets a clash (D-127). One name in values/ and values-night/ is its light and
+// dark value, not a clash.
+export function checkResourceNames(layers) {
+  const seen = new Map();
+  const problems = [];
+  for (const files of layers.values()) {
+    for (const [path, xml] of files) {
+      const folder = path.slice(0, path.indexOf("/") + 1);
+      for (const m of xml.matchAll(/<(color|dimen|integer|item) name="([^"]+)"([^>]*)>/g)) {
+        const key = `R.${rClass(m[1], m[3])}.${m[2]}`;
+        const at = `${key} ${folder}`;
+        if (seen.has(at)) problems.push(`${key}: twice in ${folder} (${seen.get(at)}, ${path})`);
+        else seen.set(at, path);
+      }
+    }
+  }
+  return problems;
+}

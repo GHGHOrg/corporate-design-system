@@ -4,6 +4,9 @@
 // - readLayers(): the core and each pack, each with the maps its references resolve in.
 // - resolveValue(): the literal value a token ends at, following its references (D-111).
 // - numberText(): a number as plain decimal text, refusing one with no plain decimal form.
+// - alphaByte(): an alpha as the 8 bits Android's #AARRGGBB holds, round(alpha × 255) with halves up (D-131); here, not
+//   in the Android generator, so scripts/contrast-check.mjs and scripts/android-tokens.mjs share it without the check
+//   loading a generator (iteration 12, step 4).
 // Built-in modules only.
 
 import { readTokens, readPacks, resolveToken } from "./token-check.mjs";
@@ -33,3 +36,6 @@ export function numberText(n) {
   if (/e/i.test(text)) throw new Error(`${n}: no plain decimal form`);
   return text;
 }
+
+// An 8-bit alpha, round(alpha × 255) with halves up (JavaScript's Math.round), as Android's #AARRGGBB holds it (D-131).
+export const alphaByte = (alpha) => Math.round(alpha * 255);

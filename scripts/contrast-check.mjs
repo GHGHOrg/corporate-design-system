@@ -3,7 +3,10 @@
 // contrast ratio, with the colours read from the token files by name, so a pair follows its tokens. A foreground
 // drawn at an opacity (its own alpha times the pair's opacity) is blended over its background in sRGB first, as
 // browsers draw it. A pack's colour is named in full (finance.color.gain) and measured on the core's surfaces
-// (iteration 08). Built-in modules only, no packages.
+// (iteration 08). A translucent colour that passes is measured again with its alpha rounded to 8 bits, as Android's
+// #AARRGGBB holds it (iteration 12, D-131; the rounding is scripts/token-layers.mjs's alphaByte(), which the Android
+// generator uses too), so one that
+// passes exactly but not once rounded fails. Built-in modules only, no packages.
 //
 // As a command: node scripts/contrast-check.mjs [tokens folder] [pairs file]
 // prints each problem and exits 1 if there is any, else prints the known items (accepted exceptions, pairs waiting
@@ -13,6 +16,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readTokens, readPacks, resolveToken } from "./token-check.mjs";
+import { alphaByte } from "./token-layers.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = (x) => (Array.isArray(x) ? x : [x]);
@@ -79,7 +83,17 @@ export function checkPairs(themes, pairs) {
     const value = ratio(blend(fg.components, bg.components, alpha), bg.components);
     const shown = `${what}${fgName !== t.fg ? ` (as ${fgName} until ${t.planned})` : ""}`;
     results.push({ ...t, ratio: value });
-    if (value >= t.min) continue;
+    if (value >= t.min) {
+      // D-131: on Android the colour's own alpha is held in 8 bits, round(alpha × 255); measured again with it.
+      if (fg.alpha >= 1) continue;
+      const byte = alphaByte(fg.alpha);
+      const rounded = ratio(blend(fg.components, bg.components, (byte / 255) * (t.opacity ?? 1)), bg.components);
+      if (rounded >= t.min) continue;
+      const text = `${shown}: ${rounded.toFixed(2)}:1 with its alpha ${fg.alpha} rounded to Android's ${byte}/255 (#${byte.toString(16).toUpperCase().padStart(2, "0")})`;
+      if (t.exception) known.push(`${text}, below ${t.min}:1, accepted (${t.exception})`);
+      else problems.push(`${text}, needs ${t.min}:1 (D-131)`);
+      continue;
+    }
     if (t.exception) known.push(`${shown}: ${value.toFixed(2)}:1, below ${t.min}:1, accepted (${t.exception})`);
     else problems.push(`${shown}: ${value.toFixed(2)}:1, needs ${t.min}:1 (${t.source})`);
   }

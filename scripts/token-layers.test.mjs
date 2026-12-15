@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { readLayers, resolveValue, numberText } from "./token-layers.mjs";
+import { readLayers, resolveValue, numberText, alphaByte } from "./token-layers.mjs";
 import { readTokens } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -58,4 +58,14 @@ test("numberText writes plain decimals exactly, and refuses what has none", () =
   assert.throws(() => numberText(Number.NaN), /not a number/);
   assert.throws(() => numberText("1"), /not a number/);
   assert.throws(() => numberText(1e-7), /no plain decimal form/);
+});
+
+test("alphaByte: round(alpha × 255), halves up, as Android's #AARRGGBB holds it (D-131)", () => {
+  assert.equal(alphaByte(0.5), 128, "127.5 rounds up");
+  assert.equal(alphaByte(0.05), 13);
+  assert.equal(alphaByte(0.06), 15);
+  assert.equal(alphaByte(0.1), 26);
+  assert.equal(alphaByte(0.6), 153);
+  assert.equal(alphaByte(0), 0);
+  assert.equal(alphaByte(1), 255);
 });
