@@ -1,7 +1,8 @@
 // Android's release files (iteration 12, step 6; spec.md 4.7.2; decisions.md D-124): one zip per layer,
 // corp-<layer>-android.zip, holding a ready res/ tree (the values resources of scripts/android-tokens.mjs and the
-// drawables of scripts/icon-outputs.mjs) and, at the zip's root beside it, LICENSE-lucide.txt as git stores it, since a
-// file that is not a resource inside res/ would fail an app's resource build. Written by scripts/zip.mjs's writeZip(),
+// drawables of scripts/icon-outputs.mjs) and, at the zip's root beside it, LICENSE-lucide.txt as git stores it, so res/
+// holds only resources and an app copies it whole (a .txt at res/'s top built without error on the Android Gradle
+// Plugin 9.4.1, compileSdk 37, at iteration 12's step 8). Written by scripts/zip.mjs's writeZip(),
 // stored with fixed bytes, so two runs give the same zip (D-97). The R names are checked once more across the layers'
 // trees (D-127) before any zip is written. Built-in modules only.
 
