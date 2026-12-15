@@ -21,12 +21,20 @@ import { TYPE_SCRIPTS } from "./web-tokens.mjs";
 // Each script with a type output and its Android qualifier (D-132), drawn from the web's list so the two keep the
 // same scripts; the web's tags are its own (TYPE_SCRIPTS).
 const ANDROID_QUALIFIER = { japanese: "ja", "simplified-chinese": "b+zh+Hans", tamil: "ta" };
-export const QUALIFIERS = Object.fromEntries(
-  Object.keys(TYPE_SCRIPTS).map((script) => {
-    if (!ANDROID_QUALIFIER[script]) throw new Error(`${script}: a script with a type output and no Android qualifier`);
-    return [script, ANDROID_QUALIFIER[script]];
-  }),
-);
+
+// { script: qualifier } for each script, refusing one with no qualifier, naming it.
+export function qualifiersFor(scripts, qualifiers) {
+  return Object.fromEntries(
+    scripts.map((script) => {
+      if (!qualifiers[script]) throw new Error(`${script}: a script with a type output and no Android qualifier (spec.md 4.7.2, D-132)`);
+      return [script, qualifiers[script]];
+    }),
+  );
+}
+
+// Built when this module loads, on purpose: a script given a type output without an Android qualifier stops every
+// generator and the rebuild that import this file, until its qualifier is chosen.
+export const QUALIFIERS = qualifiersFor(Object.keys(TYPE_SCRIPTS), ANDROID_QUALIFIER);
 
 const SP = /^type\.[^.]+\.(size|line-height)$/;
 
@@ -114,6 +122,9 @@ function rClass(kind, attrs) {
   return /\btype="([a-z]+)"/.exec(attrs)?.[1];
 }
 
+// The R names a values file declares: ["R.color.corp_color_link", …], a float item as R.dimen.
+export const resourcesOf = (xml) => [...xml.matchAll(/<(color|dimen|integer|item) name="([^"]+)"([^>]*)>/g)].map((m) => `R.${rClass(m[1], m[3])}.${m[2]}`);
+
 // Problems where one R.<class>.<name> appears twice in one folder (values/, values-night/, …), across every layer, so
 // an app copying the trees into one res/ gets a clash (D-127). One name in values/ and values-night/ is its light and
 // dark value, not a clash.
@@ -123,8 +134,7 @@ export function checkResourceNames(layers) {
   for (const files of layers.values()) {
     for (const [path, xml] of files) {
       const folder = path.slice(0, path.indexOf("/") + 1);
-      for (const m of xml.matchAll(/<(color|dimen|integer|item) name="([^"]+)"([^>]*)>/g)) {
-        const key = `R.${rClass(m[1], m[3])}.${m[2]}`;
+      for (const key of resourcesOf(xml)) {
         const at = `${key} ${folder}`;
         if (seen.has(at)) problems.push(`${key}: twice in ${folder} (${seen.get(at)}, ${path})`);
         else seen.set(at, path);

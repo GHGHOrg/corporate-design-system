@@ -91,6 +91,11 @@ test("made-up records: an icon left out by its leaving field, not by a list; a m
     assert.deepEqual([...made.drawables.keys()], ["drawable/corp_ic_checked.xml"]);
     writeFileSync(join(dir, "meanings.json"), JSON.stringify({ icons: [record("check", "checked"), record("gone", "missing")] }));
     assert.throws(() => generateIconOutputs(dir), /core: gone\.svg, the source of missing, is not in lucide\//);
+    // An Android resource file name is lower-case letters, digits and _ only; a release name here, letters, digits and -.
+    for (const meaning of ["Checked", "checked.mark", "checked_mark", "9checked", "check mark"]) {
+      writeFileSync(join(dir, "meanings.json"), JSON.stringify({ icons: [record("check", meaning)] }));
+      assert.throws(() => generateIconOutputs(dir), new RegExp(`^Error: core: the meaning "${meaning.replace(".", "\\.")}" gives no valid drawable or SVG name \\(a meaning is lower-case words joined by hyphens, D-122\\)$`), meaning);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

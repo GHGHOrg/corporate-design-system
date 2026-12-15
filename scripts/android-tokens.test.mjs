@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { generateAndroidTokens, resourceName, androidColor, QUALIFIERS, checkResourceNames } from "./android-tokens.mjs";
+import { generateAndroidTokens, resourceName, androidColor, QUALIFIERS, qualifiersFor, checkResourceNames } from "./android-tokens.mjs";
 import { TYPE_SCRIPTS } from "./web-tokens.mjs";
 import { readTokens, readPacks } from "./token-check.mjs";
 
@@ -38,6 +38,11 @@ test("the real token files give the planned files, each a resources file ending 
 test("the qualifiers: one for each script with a type output, drawn from the same list (D-108, D-132)", () => {
   assert.deepEqual(Object.keys(QUALIFIERS), Object.keys(TYPE_SCRIPTS));
   assert.deepEqual(QUALIFIERS, { japanese: "ja", "simplified-chinese": "b+zh+Hans", tamil: "ta" });
+});
+
+test("a script with a type output and no Android qualifier is refused, naming it (QUALIFIERS is built so when the module loads)", () => {
+  assert.deepEqual(qualifiersFor(["japanese"], { japanese: "ja", tamil: "ta" }), { japanese: "ja" });
+  assert.throws(() => qualifiersFor(["japanese", "korean"], { japanese: "ja" }), /^Error: korean: a script with a type output and no Android qualifier \(spec\.md 4\.7\.2, D-132\)$/);
 });
 
 test("names: corp_ plus the token's name, each . and - as _ (D-127)", () => {

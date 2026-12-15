@@ -4,7 +4,8 @@
 // - a vector drawable per icon, drawable/corp_ic_<meaning>.xml in the core and drawable/corp_<layer>_ic_<meaning>.xml in
 //   a pack, each - as _, written by scripts/vector-drawable.mjs, autoMirrored where the record mirrors, each checked by
 //   the lasting guard of D-83 before it is returned;
-// - an icon whose record has `leaving` (D-98) left out of its layer's outputs (D-123), by that field, never a list.
+// - an icon whose record has `leaving` (D-98) left out of its layer's outputs (D-123), by that field, never a list;
+// - a meaning that would give an invalid drawable or SVG name (not lower-case words joined by hyphens) refused.
 // The system name is the icon's meaning (D-122). Nothing from the tag, the date or the machine, so two runs give the
 // same bytes (D-97). The Android zips are scripts/android-outputs.mjs's. Built-in modules only.
 
@@ -36,6 +37,12 @@ export function generateIconOutputs(iconsDir) {
     const meanings = new Set();
     for (const record of records) {
       if (record.leaving) continue;
+      // A meaning names a drawable (lower-case letters, digits and _ only, as Android's resource file names) and an SVG
+      // (letters, digits and - on the release), so it is lower-case words joined by hyphens, starting with a letter.
+      const drawable = drawableName(layer, record.meaning ?? "");
+      if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(record.meaning ?? "") || !/^[a-z][a-z0-9_]*$/.test(drawable)) {
+        throw new Error(`${layer}: the meaning ${JSON.stringify(record.meaning)} gives no valid drawable or SVG name (a meaning is lower-case words joined by hyphens, D-122)`);
+      }
       if (meanings.has(record.meaning)) throw new Error(`${layer}: the meaning ${record.meaning} twice`);
       meanings.add(record.meaning);
       const source = `${record.source}/${record.file}.svg`;
@@ -45,7 +52,7 @@ export function generateIconOutputs(iconsDir) {
       const svg = svgName(layer, record.meaning);
       svgs.set(svg, text);
       sources.set(svg, source);
-      const res = `drawable/${drawableName(layer, record.meaning)}.xml`;
+      const res = `drawable/${drawable}.xml`;
       const xml = toVectorDrawable(text, { name: record.meaning, source: record.file, mirror: record.mirror === true });
       const problems = checkDrawable(xml, `${layer} ${res}`);
       if (problems.length) throw new Error(problems.join("\n"));
