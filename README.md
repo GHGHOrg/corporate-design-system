@@ -45,7 +45,22 @@ Each release from v1.4.0 carries ready-made files for a web app, next to the fon
 - **Line heights for Japanese, Chinese and Tamil:** link `corp-core-type-japanese.css` (and the others) for the scripts the app carries.
 - **Tag languages:** set `lang` on the page, and on any element whose language you know, user content too. Chinese needs `zh-Hans`, `zh-SG` or `zh-CN` to be drawn in Chinese forms rather than Japanese. Both that and the line heights follow the tag of the element that carries the text style, or a container around it: a tag on a span inside styled text changes neither.
 - **Apply a text style's size and line height together**, for example `font: var(--corp-type-body-weight) var(--corp-type-body-size)/var(--corp-type-body-line-height) var(--corp-type-body-family)`.
+- **The icons as SVG** (from the release that first carries them): `corp-core-icon-<name>.svg`, and `corp-finance-icon-<name>.svg` for the finance pack, named by the icon's meaning (`corp-core-icon-date.svg`, `corp-core-icon-move-up.svg`), each exactly the icon's file, so it takes the text color (`currentColor`). Settings, ellipsis and plus are not among them: they are on their way to being each app's own, so until then take them from [icons/](icons/) of the version you use ([spec 5](spec/spec.md#5-icons)).
 - **Known gaps** ([spec 2](spec/spec.md#2-concerns-and-conflicts-read-first), C11): condensed Tamil is drawn at normal width; untagged Japanese, Chinese or Tamil text gets Latin line heights; a Japanese name written with a variation selector may show that character in the computer's own font; Safari has not yet been tested (v1.4.0's browser proof ran in Chrome and Firefox only).
+
+## Using it on Android
+
+From the release that first carries them, each release has a ready-made zip per layer: `corp-core-android.zip`, and `corp-finance-android.zip` for the finance pack ([spec 4.7](spec/spec.md#47-outputs-and-versions), [spec 5](spec/spec.md#5-icons)). Copy the zip's `res/` folder into the app's resources; `LICENSE-lucide.txt` sits beside it in the zip.
+
+- **Names:** `corp_` plus the token's name with dots and hyphens as underscores: `R.color.corp_color_link`, `R.dimen.corp_space_touch`, `R.color.corp_finance_color_gain`. Icons are `R.drawable.corp_ic_<meaning>` (`corp_ic_date`), and the finance pack's `corp_finance_ic_<meaning>`.
+- **Colors** switch with the system's dark setting (`values-night`). Read them with `colorResource()` in Compose, or `getColor(id, theme)`.
+- **Sizes** are dp; read them with `dimensionResource()` or `getDimension()`.
+- **Text:** each style has `…_size` and `…_line_height` in sp, and `…_weight` as an integer (`integerResource()`, `getInteger()`); apply a style's size and line height together. How Compose should read an sp size without applying the font scale twice is not documented: our note is from memory and not yet checked ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
+- **The five plain numbers** (`icon.stroke`, the two opacities, `chart.donut-label-threshold` and the finance pack's gap) are floats: read them with `ResourcesCompat.getFloat()`, never `getDimension()` or `dimensionResource()`.
+- **Not in the zip, read from the token files of the version you use:** each text style's font (four styles use Asap Condensed: `column-head`, `day-head`, `one-day`, `tab`; the rest Asap), until a later version brings Android fonts; and the card shadow, `shadow.card`, in the two theme files. The app ships the fonts itself: Asap from [fonts/](fonts/) and each script's font from the release. Tabular digits (every style but `day-head`) and the tab's 700 when selected are in the token files' descriptions only.
+- **Japanese, Chinese and Tamil line heights** follow the app's language setting, not a single piece of text. Simplified Chinese applies from Android 7.0; Traditional Chinese gets none, as on the web; plain `zh` gets the Simplified ones on Android, unlike the web.
+- **Icons:** the core's icons and the finance pack's three as vector drawables, tinted by the icon colors; chevron-left and chevron-right mirror in right-to-left. Settings, ellipsis and plus are not included: until they become each app's own, take them from [icons/](icons/) of the version you use and convert them yourself.
+- Names on their way out are not in the zip: an app still on one moves to its new name first ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
 
 ## Languages and their fonts
 
@@ -98,7 +113,7 @@ The system doesn't decide these, so each app records its own choices:
 ## Applying it to an app
 
 1. **Pick a version.** Each release has a version number, such as v1.1.0. The app uses one version and keeps it until it chooses to move up (see [Versions](#versions)).
-2. **Hand the developers the token files** in [tokens/](tokens/): every color, size and text setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)), plus the files in [tokens/scripts/](tokens/scripts/) for each script the app uses. The developers turn them into the app's theme. For the web, ready-made files are on each release from v1.4.0 (see [Using it on the web](#using-it-on-the-web)); for Android they are planned ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
+2. **Hand the developers the token files** in [tokens/](tokens/): every color, size and text setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)), plus the files in [tokens/scripts/](tokens/scripts/) for each script the app uses. The developers turn them into the app's theme. For the web, ready-made files are on each release from v1.4.0 (see [Using it on the web](#using-it-on-the-web)); for Android and the icons, from the release that first carries them (see [Using it on Android](#using-it-on-android)).
 3. **Include the fonts and icons, with their licences**: Asap, the script fonts for the app's languages, and the icons (see [Licences](#licences)).
 4. **Build screens from the components** in [spec 7](spec/spec.md#7-components), and make the app's own choices listed above.
 5. **Run the checks below** on each platform the app ships on.
@@ -126,7 +141,7 @@ On each platform the app ships on, in both themes:
 | [icons/](icons/) | The icons, their licence, the list of icons, and each icon's meaning and checks. |
 | [catalog/](catalog/) | The component drawing. |
 | [decisions.md](decisions.md) | Why each choice was made, numbered D-01 onward. The spec cites these numbers. |
-| [scripts/](scripts/) | The automatic checks run on every change (the token files and packs, the fonts, the icons, contrast, names and the component drawing), and the generators that make the web files on each release. |
+| [scripts/](scripts/) | The automatic checks run on every change (the token files and packs, the fonts, the icons, contrast, names and the component drawing), and the generators that make the web and Android files and the icons on each release. |
 
 ## Versions
 
@@ -150,7 +165,7 @@ The fonts and icons are free to use, but their licence notices must ship with ev
 - Noto Sans Tamil: SIL Open Font License 1.1 ([fonts/scripts/tamil/OFL.txt](fonts/scripts/tamil/OFL.txt)).
 - Lucide icons: ISC, plus MIT for the icons that came from Feather ([icons/LICENSE-lucide](icons/LICENSE-lucide)).
 
-Each release from v1.4.0 also carries these licences next to the fonts: `OFL-asap.txt`, `OFL-fira-sans.txt`, `OFL-glow-sans.txt` and `OFL-noto-sans-tamil.txt`.
+Each release from v1.4.0 also carries these licences next to the fonts: `OFL-asap.txt`, `OFL-fira-sans.txt`, `OFL-glow-sans.txt` and `OFL-noto-sans-tamil.txt`. From the release that first carries the icons, it also carries Lucide's as `LICENSE-lucide.txt`, which is also in each Android zip.
 
 An app ships the notices of the fonts it carries.
 
