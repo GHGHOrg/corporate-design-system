@@ -1,6 +1,6 @@
 # plan/iterations/12-android-and-icons.md
 
-Stage: Build. Status: drafted 2026-12-15, for the owner's approval (CLAUDE.md section 1, rule 4). Agent: Claude Code.
+Stage: Build. Status: the plan approved by the owner 2026-12-15 (CLAUDE.md section 1, rule 4), after a check for completeness, accuracy and sequencing and ten fixes the same day (section 11), and committed as step 1 (0c90bc3); section 10's decisions 1 and 2 asked before step 2, 3 to 6 as they come. Agent: Claude Code.
 Source: intent/intent-cr-07-android-and-icons.md (drafted ec0e363, accepted 2026-12-15 in f08a60a; its status line 46d4873); spec.md 4.7, 4.7.1, 4.7.2, 5, 5.1, 6 and 9 as approved by the owner 2026-12-15 at df2b8de; decisions.md D-122 to D-133 (D-113 and D-124 amended); decisions.md D-01 to D-133; plan/open-items.md OI-5 (its remaining part). Branch iter-12-android-and-icons from 0400879.
 
 ## 1. Outcome
@@ -102,6 +102,7 @@ None.
 
 ## 11. Status and notes
 - 2026-12-15: drafted after Design closed (spec.md approved at df2b8de). Checked the same day for completeness, accuracy and sequencing, at the owner's request; ten fixes made before approval: the intent's commits named rightly; release.yml's paths (only `icons/**` is new); `stageAll()` already holding the uniqueness check and taking byte outputs; `LICENSE-lucide.txt` staged and checked like the font licences; D-131's rounded-colour test and D-127's name uniqueness added to step 4; the browser proof's rerun at this MINOR (CLAUDE.md section 3); "the release that first carries them" matched to the tag at step 9; the rehearsal artifact's 7 days; the Android build allowed early, after step 6.
+- 2026-12-15: approved by the owner and committed as step 1 (0c90bc3). Three notes of the owner's with the approval: (1) `stageAll()`'s clash message (scripts/release-files.mjs, "an output with a font's or a licence's name") is said for any clash, an output's included; at step 6 it names the asset it really clashes with, shown by step 6's tests; (2) step 2 holds two concerns, the shared module and check 9's reserved words, and may be split into 2a and 2b, each its own commit, if the owner wishes; (3) the owner pushes the branch before step 2.
 
 ## 12. Findings
 None yet.
