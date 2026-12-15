@@ -189,19 +189,21 @@ test("check 8 passes a pack.json naming each of the three models", () => {
 });
 
 test("check 9 passes a pack named by one lower-case word, as finance is (D-113)", () => {
-  assert.deepEqual(RESERVED_NAMES, ["core", "light", "dark", "base", "type", "fonts"]);
+  assert.deepEqual(RESERVED_NAMES, ["core", "light", "dark", "base", "type", "fonts", "android", "icon"]);
   for (const name of ["finance", "health", "retail2"]) assert.deepEqual(checkPackName(name), [], name);
   assert.deepEqual(Object.keys(readPacks(tokensDir)).flatMap(checkPackName), [], "the real packs");
 });
 
 test("check 9 fails on a hyphen, a reserved word, a capital or a leading digit, naming D-113", () => {
-  for (const name of ["core", "health-care", "type", "Finance", "light", "fonts", "2finance", "finance_pack"]) {
+  for (const name of ["core", "health-care", "type", "Finance", "light", "fonts", "2finance", "finance_pack", "android", "icon"]) {
     const problems = checkPackName(name);
     assert.equal(problems.length, 1, name);
     assert.match(problems[0], new RegExp(`^${name} pack: .*\\(D-113\\)$`), name);
   }
   assert.match(checkPackName("type")[0], /a reserved word/);
   assert.match(checkPackName("core")[0], /a reserved word/, "a pack named core would take the core's own release names");
+  assert.match(checkPackName("android")[0], /a reserved word/, "android follows the layer in corp-<layer>-android.zip (D-124)");
+  assert.match(checkPackName("icon")[0], /a reserved word/, "icon follows the layer in corp-<layer>-icon-<name>.svg (D-124)");
   assert.match(checkPackName("health-care")[0], /one word of lower-case letters and digits/);
   assert.match(checkAll(readTokens(tokensDir), { "health-care": readPacks(tokensDir).finance }).join("\n"), /health-care pack: .*\(D-113\)/, "checkAll runs check 9");
 });
