@@ -6,7 +6,9 @@
 // recorded chain, with at most one role hop on any path. The listed literals keep their own alpha, tied to a slot of
 // their file by `$extensions.corp.base`; the "none" pair is #000000 at alpha 0 and untied; deprecated colours are
 // left to token-check's check 7. Hues and slots are the same in both theme files. A computed step is marked by
-// `$extensions.corp.provisional` and its `$description`. Files are read through token-check's collect() and
+// `$extensions.corp.provisional` and its `$description`, and recomputed from its ramp's placed steps by
+// scripts/hue-steps.mjs within 1 per 8-bit component; a placed step sits on its step by spec.md 4.2's Placement rule
+// (both since step 3). Files are read through token-check's collect() and
 // readPacks(), with no second parser (plan/iterations/14-palette-and-cascade.md, section 10 decision 1).
 // Built-in modules only.
 //
@@ -16,9 +18,10 @@
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readTokens, readPacks } from "./token-check.mjs";
+import { PROVISIONAL_TEXT, lStar, placeLs, computeRamp } from "./hue-steps.mjs";
 
 export const STEPS = 15;
-export const PROVISIONAL_TEXT = "Provisional: computed (spec.md 4.2); replaced when its brand or pack owner approves a value";
+export { PROVISIONAL_TEXT };
 
 // The core's listed literals (spec.md 4.2, Literals; D-139): tied to a slot, in both themes; and the "none" pair.
 export const TIED_LITERALS = ["color.press", "color.hover", "color.scrim", "shadow.card"];
@@ -216,15 +219,67 @@ export function checkThemesAgree(light, dark, layer) {
   return problems;
 }
 
+// The two rules that need the colour maths (iteration 14, step 3; scripts/hue-steps.mjs; spec.md 4.2; D-135, D-136),
+// on each whole ramp of one theme file (a ramp missing a step, or a step that is no literal colour, is checkTiers'
+// problem and is left out here): its placed steps, those not marked provisional, sit on their steps by spec.md 4.2's
+// Placement rule; and each provisional step equals the step computed from the placed ones, within 1 per 8-bit
+// component, since engines may differ in the last bit.
+export function checkRamps(tokens, { layer, theme }) {
+  const problems = [];
+  const hue = `${prefixOf(layer)}hue.`;
+  const ramps = new Map();
+  for (const [name, token] of tokens) {
+    if (!name.startsWith(hue)) continue;
+    const step = stepOf(name.slice(hue.length));
+    if (!step || Number(step[2]) > STEPS) continue;
+    const v = token.value;
+    const ok = v && typeof v === "object" && typeof v.hex === "string" && /^#[0-9A-Fa-f]{6}$/.test(v.hex);
+    if (!ramps.has(step[1])) ramps.set(step[1], { steps: new Map(), sound: true });
+    const ramp = ramps.get(step[1]);
+    if (!ok) ramp.sound = false;
+    else ramp.steps.set(Number(step[2]), { name, hex: v.hex.toUpperCase(), marked: token.extensions?.corp?.provisional === true });
+  }
+  for (const [word, { steps, sound }] of ramps) {
+    if (!sound || steps.size !== STEPS) continue;
+    const placed = [...steps].filter(([, s]) => !s.marked);
+    if (placed.length === 0) {
+      problems.push(`${layer} ${theme} ramp ${word}: no placed colour, so its provisional steps cannot be recomputed (D-136)`);
+      continue;
+    }
+    let where;
+    try {
+      where = placeLs(placed.map(([, s]) => lStar(s.hex)));
+    } catch (error) {
+      problems.push(`${layer} ${theme} ramp ${word}: ${error.message} (D-135)`);
+      continue;
+    }
+    placed.forEach(([step, s], i) => {
+      if (where[i] !== step) problems.push(`${layer} ${theme} ${s.name}: a placed colour (unmarked), whose step by spec.md 4.2's Placement rule is ${where[i]} (D-135)`);
+    });
+    const computed = computeRamp(new Map(placed.map(([step, s]) => [step, s.hex])));
+    for (const [step, s] of steps) {
+      if (!s.marked) continue;
+      const want = computed[step - 1].hex;
+      const off = [1, 3, 5].some((i) => Math.abs(parseInt(s.hex.slice(i, i + 2), 16) - parseInt(want.slice(i, i + 2), 16)) > 1);
+      if (off) problems.push(`${layer} ${theme} ${s.name}: ${s.hex} is more than 1 off the computed ${want} in a component (D-136)`);
+    }
+  }
+  return problems;
+}
+
 export function checkAll(core, packs = {}) {
   return [
     ...checkTiers(core.light, { layer: "core", theme: "light" }),
     ...checkTiers(core.dark, { layer: "core", theme: "dark" }),
     ...checkThemesAgree(core.light, core.dark, "core"),
+    ...checkRamps(core.light, { layer: "core", theme: "light" }),
+    ...checkRamps(core.dark, { layer: "core", theme: "dark" }),
     ...Object.entries(packs).flatMap(([name, pack]) => [
       ...checkTiers(pack.light, { layer: name, theme: "light", core: core.light }),
       ...checkTiers(pack.dark, { layer: name, theme: "dark", core: core.dark }),
       ...checkThemesAgree(pack.light, pack.dark, name),
+      ...checkRamps(pack.light, { layer: name, theme: "light" }),
+      ...checkRamps(pack.dark, { layer: name, theme: "dark" }),
     ]),
   ];
 }

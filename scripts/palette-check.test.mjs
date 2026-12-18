@@ -11,29 +11,35 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { collect } from "./token-check.mjs";
-import { STEPS, PROVISIONAL_TEXT, TIED_LITERALS, NONE_LITERALS, CHAINS, checkTiers, checkThemesAgree, checkAll } from "./palette-check.mjs";
+import { STEPS, PROVISIONAL_TEXT, TIED_LITERALS, NONE_LITERALS, CHAINS, checkTiers, checkThemesAgree, checkRamps, checkAll } from "./palette-check.mjs";
+import { PLACED, place, computeRamp } from "./hue-steps.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
 const byte = (n) => n.toString(16).toUpperCase().padStart(2, "0");
 const lit = (r, g, b, extra = {}) => ({ colorSpace: "srgb", components: [r, g, b].map((v) => Math.round((v / 255) * 10000) / 10000), hex: `#${byte(r)}${byte(g)}${byte(b)}`, ...extra });
+const hexLit = (hex, extra = {}) => lit(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), extra);
 const ref = (name) => ({ $value: `{${name}}` });
 const steps = (fn) => Object.fromEntries(Array.from({ length: 15 }, (_, i) => fn(i + 1)));
-const grey = (n) => 255 - 16 * n;
 const mark = { $description: PROVISIONAL_TEXT, $extensions: { corp: { provisional: true } } };
 const none = () => ({ $value: lit(0, 0, 0, { alpha: 0 }) });
 
-// A made-up core theme file in the three tiers: two ramps (navy, gold), white and black; the families primary,
-// neutral and action; paper and ink; roles as references, two chains, a deprecated literal, the tied and "none"
-// literals, and the card shadow tied to its slot.
+// Ramps as hue-steps computes them from today's placed colours: placed steps unmarked, computed ones marked.
+const rampOf = (layer, word) => computeRamp(place(PLACED[layer][word]));
+const rampHues = (layer, word) => Object.fromEntries(rampOf(layer, word).map((s) => [`${word}-${s.step}`, { $value: hexLit(s.hex), ...(s.provisional ? mark : {}) }]));
+const NAVY_13 = rampOf("core", "navy")[12].hex;
+const NAVY_14 = rampOf("core", "navy")[13].hex;
+
+// A made-up core theme file in the three tiers: two ramps (navy, gold) as hue-steps computes them, white and black;
+// the families primary, neutral and action; paper and ink; roles as references, two chains, a deprecated literal,
+// the tied and "none" literals, and the card shadow tied to its slot.
 function coreFile(theme) {
   const hue = {
-    ...steps((n) => [`navy-${n}`, { $value: lit(grey(n), grey(n), grey(n)) }]),
-    ...steps((n) => [`gold-${n}`, { $value: lit(grey(n), grey(n), 0) }]),
+    ...rampHues("core", "navy"),
+    ...rampHues("core", "gold"),
     white: { $value: lit(255, 255, 255) },
     black: { $value: lit(0, 0, 0) },
   };
-  hue["navy-4"] = { ...hue["navy-4"], ...mark };
   const palette = {
     ...steps((n) => [`primary-${n}`, ref(`color.hue.navy-${n}`)]),
     ...steps((n) => [`neutral-${n}`, ref(`color.hue.navy-${n}`)]),
@@ -41,7 +47,7 @@ function coreFile(theme) {
     paper: ref("color.hue.white"),
     ink: ref("color.hue.black"),
   };
-  const navy14 = (alpha) => lit(grey(14), grey(14), grey(14), { alpha });
+  const navy14 = (alpha) => hexLit(NAVY_14, { alpha });
   const layer = (alpha) => ({ color: navy14(alpha), offsetX: { value: 0, unit: "px" }, offsetY: { value: 1, unit: "px" }, blur: { value: 3, unit: "px" }, spread: { value: 0, unit: "px" } });
   const tie = (slot) => ({ $extensions: { corp: { base: slot } } });
   return {
@@ -55,7 +61,7 @@ function coreFile(theme) {
       "button-text": ref("color.palette.primary-13"),
       "icon-action": ref("color.button-text"),
       "main-action": ref("color.palette.action-6"),
-      gold: { $value: lit(grey(6), grey(6), 0), $deprecated: "Use {color.main-action}. Removed in v2.0.0." },
+      gold: { $value: hexLit("#C9A227"), $deprecated: "Use {color.main-action}. Removed in v2.0.0." },
       "bar-pill": theme === "light" ? ref("color.palette.primary-11") : none(),
       "bar-line": theme === "light" ? none() : ref("color.palette.action-5"),
       press: { $value: navy14(0.1), ...tie("color.palette.primary-14") },
@@ -72,7 +78,7 @@ function financeFile() {
     finance: {
       color: {
         $type: "color",
-        hue: steps((n) => [`green-${n}`, { $value: lit(0, grey(n), 0) }]),
+        hue: rampHues("finance", "green"),
         palette: steps((n) => [`gain-${n}`, ref(`finance.color.hue.green-${n}`)]),
         gain: ref("finance.color.palette.gain-10"),
         "gain-on-summary": ref("color.palette.primary-4"),
@@ -264,8 +270,8 @@ test("a listed literal stays literal, tied to a slot of its file whose colour it
   const problems = run((raw) =>
     inBoth(raw, (t) => {
       const r = roles(raw, t);
-      r.hover = { $value: lit(grey(14), grey(14), grey(14), { alpha: 0.05 }) };
-      r.scrim = { $value: lit(grey(13), grey(13), grey(13), { alpha: 0.5 }), $extensions: { corp: { base: "color.palette.primary-14" } } };
+      r.hover = { $value: hexLit(NAVY_14, { alpha: 0.05 }) };
+      r.scrim = { $value: hexLit(NAVY_13, { alpha: 0.5 }), $extensions: { corp: { base: "color.palette.primary-14" } } };
       r.press = { $value: "{color.palette.primary-14}" };
       raw.core[t].shadow.card.$extensions.corp.base = "color.page";
     }),
@@ -273,12 +279,13 @@ test("a listed literal stays literal, tied to a slot of its file whose colour it
   expect(
     problems,
     "core light color.hover: a listed literal is tied to its slot by $extensions.corp.base (D-139)",
-    "core light color.scrim: its colour #2F2F2F differs from its base color.palette.primary-14's #1F1F1F (D-139)",
+    `core light color.scrim: its colour ${NAVY_13} differs from its base color.palette.primary-14's ${NAVY_14} (D-139)`,
     "core light color.press: a listed literal keeps its own alpha and stays literal (D-139)",
     "core light shadow.card: its base color.page is no slot in this file (D-139)",
   );
-  const layer = run((raw) => inBoth(raw, (t) => (raw.core[t].shadow.card.$value[1].color = lit(grey(13), grey(13), grey(13), { alpha: 0.16 }))));
-  expect(layer, "core light shadow.card layer 2: its colour #2F2F2F differs from its base color.palette.primary-14's #1F1F1F (D-139)");
+  assert.deepEqual([NAVY_13, NAVY_14], ["#0E2B47", "#0A1A36"], "the fixture's navy-13 and navy-14 are today's");
+  const layer = run((raw) => inBoth(raw, (t) => (raw.core[t].shadow.card.$value[1].color = hexLit(NAVY_13, { alpha: 0.16 }))));
+  expect(layer, `core light shadow.card layer 2: its colour ${NAVY_13} differs from its base color.palette.primary-14's ${NAVY_14} (D-139)`);
 });
 
 test("the none pair is #000000 at alpha 0 and untied; a base sits only on a listed literal (spec.md 4.2, D-139)", () => {
@@ -315,6 +322,49 @@ test("the provisional mark: on a ramp's hue only, true, with its $description; n
     "core light color.page: only a ramp's hue is marked provisional (D-136)",
     "core light color.hue.navy-9: $extensions.corp holds tint; only base and provisional (spec.md 4.1)",
   );
+});
+
+// Iteration 14, step 3: the two rules that need the colour maths (scripts/hue-steps.mjs; spec.md 4.2; D-135, D-136).
+const shift = (hex, by) => `#${byte(Math.min(255, parseInt(hex.slice(1, 3), 16) + by))}${hex.slice(3)}`;
+
+test("a provisional step is recomputed from its ramp's placed steps, within 1 per 8-bit component (D-136)", () => {
+  const gold1 = rampOf("core", "gold")[0];
+  assert.equal(gold1.provisional, true);
+  const within = run((raw) => inBoth(raw, (t) => (hues(raw, t)["gold-1"] = { $value: hexLit(shift(gold1.hex, -1)), ...mark })));
+  assert.deepEqual(within, [], "1 off in a component passes");
+  const off = run((raw) => inBoth(raw, (t) => (hues(raw, t)["gold-1"] = { $value: hexLit(shift(gold1.hex, -2)), ...mark })));
+  expect(off, `core light color.hue.gold-1: ${shift(gold1.hex, -2)} is more than 1 off the computed ${gold1.hex} in a component (D-136)`);
+  const finance = run((raw) => inBoth(raw, (t) => (raw.finance[t].finance.color.hue["green-1"] = { $value: hexLit("#000000"), ...mark })));
+  expect(finance, `finance light finance.color.hue.green-1: #000000 is more than 1 off the computed ${rampOf("finance", "green")[0].hex} in a component (D-136)`);
+});
+
+test("a placed step, unmarked, is on its step by spec.md 4.2's Placement rule (D-135)", () => {
+  const problems = run((raw) =>
+    inBoth(raw, (t) => {
+      const [one, two] = [hues(raw, t)["navy-1"], hues(raw, t)["navy-2"]];
+      hues(raw, t)["navy-1"] = two;
+      hues(raw, t)["navy-2"] = one;
+    }),
+  );
+  expect(
+    problems,
+    "core light color.hue.navy-1: a placed colour (unmarked), whose step by spec.md 4.2's Placement rule is 2 (D-135)",
+    "core light color.hue.navy-2: a placed colour (unmarked), whose step by spec.md 4.2's Placement rule is 1 (D-135)",
+  );
+});
+
+test("a ramp with no placed step cannot be recomputed, and says so (D-136)", () => {
+  const problems = run((raw) => inBoth(raw, (t) => {
+    for (const [name, token] of Object.entries(hues(raw, t))) if (name.startsWith("gold-")) hues(raw, t)[name] = { ...token, ...mark };
+  }));
+  expect(problems, "core light ramp gold: no placed colour, so its provisional steps cannot be recomputed (D-136)");
+});
+
+test("checkRamps checks one theme file's ramps; a ramp missing a step is left to checkTiers", () => {
+  assert.deepEqual(checkRamps(collect(coreFile("light")), { layer: "core", theme: "light" }), []);
+  const file = coreFile("dark");
+  delete file.color.hue["gold-15"];
+  assert.deepEqual(checkRamps(collect(file), { layer: "core", theme: "dark" }), []);
 });
 
 test("checkTiers checks one theme file of one layer", () => {
