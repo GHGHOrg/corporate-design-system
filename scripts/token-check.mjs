@@ -20,7 +20,9 @@ import { fileURLToPath } from "node:url";
 
 export const FILES = ["color.light.tokens.json", "color.dark.tokens.json", "base.tokens.json"];
 
-// A DTCG token is an object with "$value"; a group passes its "$type" down to the tokens inside it.
+// A DTCG token is an object with "$value"; a group passes its "$type" down to the tokens inside it. A token's own
+// $extensions and $description are kept as `extensions` and `description` when it has them (iteration 14: the
+// palette check reads the `corp` extension and the provisional text, spec.md 4.1, 4.2); no generator writes them.
 export function collect(group, prefix = "", inherited = null, into = new Map()) {
   const type = typeof group.$type === "string" ? group.$type : inherited;
   for (const [key, child] of Object.entries(group)) {
@@ -29,6 +31,8 @@ export function collect(group, prefix = "", inherited = null, into = new Map()) 
     if ("$value" in child) {
       const token = { type: typeof child.$type === "string" ? child.$type : type, value: child.$value };
       if ("$deprecated" in child) token.deprecated = child.$deprecated;
+      if ("$extensions" in child) token.extensions = child.$extensions;
+      if (typeof child.$description === "string") token.description = child.$description;
       into.set(name, token);
     } else {
       collect(child, name, type, into);
@@ -44,8 +48,10 @@ export function readTokens(dir) {
 
 // The industry packs: every folder of the tokens folder that holds the core's first file (tokens/scripts/ and
 // tokens/motion/ hold other files and are not packs). Keyed by folder name, which is the pack's top group. Each
-// pack also carries its pack.json as text (packJson), or null when it has none (D-106).
+// pack also carries its pack.json as text (packJson), or null when it has none (D-106), and its palette file, where
+// it re-points core slots (iteration 14; spec.md 4.1, the cascade; D-134), collected as tokens (palette), or null.
 export const PACK_FILE = "pack.json";
+export const PALETTE_FILE = "palette.tokens.json";
 
 export function readPacks(dir) {
   const packs = {};
@@ -53,7 +59,12 @@ export function readPacks(dir) {
     const sub = join(dir, name);
     if (!(statSync(sub).isDirectory() && existsSync(join(sub, FILES[0])))) continue;
     const packFile = join(sub, PACK_FILE);
-    packs[name] = { ...readTokens(sub), packJson: existsSync(packFile) ? readFileSync(packFile, "utf8") : null };
+    const paletteFile = join(sub, PALETTE_FILE);
+    packs[name] = {
+      ...readTokens(sub),
+      packJson: existsSync(packFile) ? readFileSync(packFile, "utf8") : null,
+      palette: existsSync(paletteFile) ? collect(JSON.parse(readFileSync(paletteFile, "utf8"))) : null,
+    };
   }
   return packs;
 }
@@ -185,8 +196,13 @@ export function checkCardShadow(tokens, label) {
 const merge = (...maps) => new Map(maps.flatMap((m) => [...m]));
 const PARTS = ["light", "dark", "base"];
 
+// The core slots a pack may re-point in its palette file (spec.md 4.1, the cascade; D-134). Empty until
+// intent-cr-08 builds the locks: the interim guard (intent-cr-09 section 5), so a pack re-points nothing.
+export const ALLOWED_REPOINTINGS = [];
+
 // 5. A pack, checked with the core (D-52): light and dark hold the same tokens; its colors are sound; every token
-// sits under the pack's own top group; its references resolve, within the pack or into the core.
+// sits under the pack's own top group; its references resolve, within the pack or into the core. Since iteration 14
+// (D-134): its palette file holds re-pointings of core slots only, each on the allowed list.
 export function checkPack(core, pack, name) {
   const problems = [
     ...checkSameTokens(pack.light, pack.dark).map((p) => `${name} pack: ${p}`),
@@ -203,6 +219,14 @@ export function checkPack(core, pack, name) {
       const { token: target, error } = resolveToken(within, token);
       if (error) problems.push(`${name} ${part} ${error}`);
       else if (target.type !== value.type) problems.push(`${name} ${part} ${token} is ${value.type} but refers to a ${target.type}`);
+    }
+  }
+  for (const token of (pack.palette ?? new Map()).keys()) {
+    const isCoreSlot = token.startsWith("color.palette.") && core.light.has(token);
+    if (!isCoreSlot) {
+      problems.push(`${name} pack: ${PALETTE_FILE} holds ${token}, which is no core slot; it holds re-pointings of core slots only (spec.md 4.1, D-134)`);
+    } else if (!ALLOWED_REPOINTINGS.includes(token)) {
+      problems.push(`${name} pack: ${PALETTE_FILE} re-points ${token}; the allowed list is empty, so a pack re-points nothing until intent-cr-08 builds the locks (spec.md 4.1, D-134)`);
     }
   }
   return problems;
