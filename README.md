@@ -39,7 +39,8 @@ To see the components, open [catalog/component-catalog.html](catalog/component-c
 
 - **The core** is what every app takes: the colors, fonts, icons, components and rules on this page.
 - **Industry packs** add what one industry needs and others don't, such as gain and loss figures for finance. An app takes only its own industry's pack. The finance pack is the first, in [tokens/finance/](tokens/finance/) and [icons/finance/](icons/finance/). Its colors and sizes used to sit in the core, where they stay under their old names until v2.0.0, so an app that used them moves across first ([spec 4.1](spec/spec.md#41-files-and-format)). Every pack names its brand model, which says how alike its brands look. The finance pack's is endorsed: its brands form a visible family and show that they belong to the group ([tokens/finance/pack.json](tokens/finance/pack.json)).
-- **Brands**: today's colors are held as the enterprise's own. A brand's own palette will sit inside its industry's pack, under the same color roles, so apps don't change (planned, [spec 4.1](spec/spec.md#41-files-and-format)).
+- **How the colors are built** (from v1.6.0): the token files hold three tiers. **Hues** are ramps of 15 steps, light to dark, such as `color.hue.navy-1` to `navy-15`; a step with no provisional mark is a chosen color (today's, or a value approved later), and a marked one is computed until the brand team proposes a value. **Slots**, such as `color.palette.primary-14`, each point to a hue; a pack or brand will later re-point them. **Color roles**, such as `color.text`, point to slots, and are what designs and apps use; slots and hues are in no ready-made file ([spec 4.1](spec/spec.md#41-files-and-format), [spec 4.2](spec/spec.md#42-color-roles)). No color changed: every role keeps its value.
+- **Brands**: today's colors are held as the enterprise's own. A brand's own palette will sit inside its industry's pack and re-point slots, under the same color roles, so apps don't change. No pack re-points anything yet (planned, [spec 4.1](spec/spec.md#41-files-and-format)).
 
 ## Platforms
 
@@ -58,6 +59,7 @@ Each release from v1.4.0 carries ready-made files for a web app, next to the fon
 
 - **The values as CSS:** `corp-core.css`, and `corp-finance.css` for the finance pack. Every color, size and text setting is a CSS variable named `--corp-` plus the token's name (`--corp-color-page`, `--corp-finance-color-gain`), light and dark. A page follows the reader's light or dark setting; `data-corp-theme="light"` or `"dark"` on any element fixes the theme for it and everything inside. The font families come from the font sheets below, not from these files.
 - **The values as JSON, for code:** `corp-core-light.json`, `corp-core-dark.json` and `corp-core-base.json`, and the finance pack's three. Each reads `{"tokens": {"color.page": {"value": "rgba(235, 240, 248, 1)"}, …}}`.
+- **On the finance pack** (from v1.6.0): use `corp-core-finance.css` and `corp-core-finance-light.json`, `-dark.json` and `-base.json` in place of `corp-core.css` and its three, never beside them. They are the core's values as the finance pack sees them, under the same names; today the values are the same, so a later change to the pack's colors reaches the app with no new files to take. `corp-finance.css` and its files are used as before.
 - **The fonts:** always link `corp-core-fonts-asap-latin.css`, and the sheet of each other script the app carries (`corp-core-fonts-asap-greek.css`, `-cyrillic`, `-japanese`, `-simplified-chinese`, `-tamil`). A font downloads only when a page shows a character in its range: its script's letters, or a joining mark it holds that no earlier font has.
 - **Line heights for Japanese, Chinese and Tamil:** link `corp-core-type-japanese.css` (and the others) for the scripts the app carries.
 - **Tag languages:** set `lang` on the page, and on any element whose language you know, user content too. Chinese needs `zh-Hans`, `zh-SG` or `zh-CN` to be drawn in Chinese forms rather than Japanese. Both that and the line heights follow the tag of the element that carries the text style, or a container around it: a tag on a span inside styled text changes neither.
@@ -70,6 +72,7 @@ Each release from v1.4.0 carries ready-made files for a web app, next to the fon
 From v1.5.0, each release has a ready-made zip per layer: `corp-core-android.zip`, and `corp-finance-android.zip` for the finance pack ([spec 4.7](spec/spec.md#47-outputs-and-versions), [spec 5](spec/spec.md#5-icons)). Copy the zip's `res/` folder into the app's resources; `LICENSE-lucide.txt` sits beside it in the zip.
 
 - **Names:** `corp_` plus the token's name with dots and hyphens as underscores: `R.color.corp_color_link`, `R.dimen.corp_space_touch`, `R.color.corp_finance_color_gain`. Icons are `R.drawable.corp_ic_<meaning>` (`corp_ic_date`), and the finance pack's `corp_finance_ic_<meaning>`.
+- **On the finance pack** (from v1.6.0): copy `corp-core-finance-android.zip`'s `res/` in place of `corp-core-android.zip`'s, never beside it: it holds the same files and names, its colors as the finance pack sees them. `corp-finance-android.zip` is used as before.
 - **Colors** switch with the system's dark setting (`values-night`). Read them with `colorResource()` in Compose, or `getColor(id, theme)`.
 - **Sizes** are dp; read them with `dimensionResource()` or `getDimension()`.
 - **Text:** each style has `…_size` and `…_line_height` in sp, and `…_weight` as an integer (`integerResource()`, `getInteger()`); apply a style's size and line height together. In Compose, read an sp size as `TextUnit` with `with(LocalDensity.current) { resources.getDimension(id).toSp() }`: `getDimension()` applies the font scale and `toSp()` takes it out again, so the scale is not applied twice ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
@@ -130,7 +133,7 @@ The system doesn't decide these, so each app records its own choices:
 ## Applying it to an app
 
 1. **Pick a version.** Each release has a version number, such as v1.1.0. The app uses one version and keeps it until it chooses to move up (see [Versions](#versions)).
-2. **Hand the developers the token files** in [tokens/](tokens/): every color, size and text setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)), plus the files in [tokens/scripts/](tokens/scripts/) for each script the app uses. The developers turn them into the app's theme. For the web, ready-made files are on each release from v1.4.0 (see [Using it on the web](#using-it-on-the-web)); for Android and the icons, from v1.5.0 (see [Using it on Android](#using-it-on-android)).
+2. **Hand the developers the token files** in [tokens/](tokens/): every color, size and text setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)), plus the files in [tokens/scripts/](tokens/scripts/) for each script the app uses. The developers turn them into the app's theme. For the web, ready-made files are on each release from v1.4.0 (see [Using it on the web](#using-it-on-the-web)); for Android and the icons, from v1.5.0 (see [Using it on Android](#using-it-on-android)). If the app's build turns the token files into code, it must skip or handle tokens and groups it doesn't use: v1.6.0 adds `color.hue.*` and `color.palette.*` (see [Versions](#versions)).
 3. **Include the fonts and icons, with their licences**: Asap, the script fonts for the app's languages, and the icons (see [Licences](#licences)).
 4. **Build screens from the components** in [spec 7](spec/spec.md#7-components), and make the app's own choices listed above.
 5. **Run the checks below** on each platform the app ships on.
@@ -150,7 +153,7 @@ On each platform the app ships on, in both themes:
 | Folder or file | What's in it |
 | --- | --- |
 | [spec/spec.md](spec/spec.md) | The full description: every rule, color role, text style and component. |
-| [tokens/](tokens/) | The exact values. This is the source of truth: if anything else disagrees, these files win. |
+| [tokens/](tokens/) | The exact values: hues, slots and the color roles that point to them. This is the source of truth: if anything else disagrees, these files win. |
 | [tokens/scripts/](tokens/scripts/) | The text settings for each script: font stacks and line heights. |
 | [fonts/](fonts/) | Asap's files and licence. |
 | [fonts/scripts/](fonts/scripts/) | One folder per script: the list of its font files and their licence. The files themselves are on each release. |
@@ -158,7 +161,7 @@ On each platform the app ships on, in both themes:
 | [icons/](icons/) | The icons, their licence, the list of icons, and each icon's meaning and checks. |
 | [catalog/](catalog/) | The component drawing. |
 | [decisions.md](decisions.md) | Why each choice was made, numbered D-01 onward. The spec cites these numbers. |
-| [scripts/](scripts/) | The automatic checks run on every change (the token files and packs, the fonts, the icons, contrast, names and the component drawing), and the generators that make the web and Android files and the icons on each release. |
+| [scripts/](scripts/) | The automatic checks run on every change (the token files and packs, the fonts, the icons, contrast, names and the component drawing), and the generators that make the web and Android files (each pack's core copies among them) and the icons on each release, and the hue steps. |
 
 ## Versions
 
@@ -171,6 +174,48 @@ A new version is released only through this repository. The version number tells
 | First number (v**2**.0.0) | Something removed or renamed, or an industry's brand model changed | The developers have work to do before the app builds again. |
 
 An app sees a change only when it moves up to the new version. Anything to be removed is first marked as on its way out for at least one middle-number release, so an app can move across before it goes. Each release has notes saying what changed and what an app must do. A release is published only after its files have been built again on a fresh machine and compared with it; once published, it cannot change, and a fault is fixed by the next release.
+
+A middle-number release may add tokens and groups anywhere in the token files ([spec 4.7](spec/spec.md#47-outputs-and-versions)). An app whose build generates code from them must skip or handle those it doesn't use; ATS's generator is fixed in its own change request before ATS moves up to v1.6.0. An app that takes the ready-made files sees no change.
+
+### Color names from v2.0.0
+
+At v2.0.0, 33 color roles take the name of their family, renamed outright with no old name kept ([spec 4.2](spec/spec.md#42-color-roles)). The other 12 keep theirs: `text`, `text-secondary`, `data-1` to `data-7`, `icon-action`, `icon-chevron` and `icon-band`, and so do the finance pack's.
+
+| Today | From v2.0.0 |
+| --- | --- |
+| `page` | `background-page` |
+| `card` | `background-surface` |
+| `float` | `background-elevated` |
+| `band` | `background-band` |
+| `summary` | `background-summary` |
+| `bar` | `background-bar` |
+| `scrim` | `background-overlay` |
+| `main-action` | `fill-main-action` |
+| `chip-on` | `fill-chip-on` |
+| `check` | `fill-check` |
+| `bar-pill` | `fill-bar-pill` |
+| `on-band` | `text-on-band` |
+| `on-summary` | `text-on-summary` |
+| `on-summary-muted` | `text-on-summary-muted` |
+| `on-main-action` | `text-on-main-action` |
+| `on-chip-on` | `text-on-chip-on` |
+| `on-check` | `text-on-check` |
+| `bar-label` | `text-on-bar` |
+| `bar-selected` | `text-on-bar-selected` |
+| `slice-label` | `text-on-data` |
+| `link` | `text-link` |
+| `button-text` | `text-button` |
+| `button-on-summary-text` | `text-button-on-summary` |
+| `divider` | `border-divider` |
+| `button-line` | `border-button` |
+| `button-on-summary-line` | `border-button-on-summary` |
+| `field-line` | `border-field` |
+| `focus` | `border-focus` |
+| `focus-inverse` | `border-focus-inverse` |
+| `bar-line` | `border-bar-selected` |
+| `error` | `status-error` |
+| `press` | `interaction-pressed` |
+| `hover` | `interaction-hover` |
 
 ## Licences
 
