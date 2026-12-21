@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { collect } from "./token-check.mjs";
+import { collect, readTokens } from "./token-check.mjs";
 import { STEPS, PROVISIONAL_TEXT, TIED_LITERALS, NONE_LITERALS, CHAINS, checkTiers, checkThemesAgree, checkRamps, checkAll } from "./palette-check.mjs";
 import { PLACED, place, computeRamp } from "./hue-steps.mjs";
 
@@ -103,6 +103,26 @@ const inBoth = (raw, fn) => ["light", "dark"].forEach((theme) => fn(theme));
 const expect = (problems, ...messages) => {
   for (const m of messages) assert.ok(problems.includes(m), `missing: ${m}\ngot:\n${problems.join("\n")}`);
 };
+
+// Iteration 14, step 5: the core's real theme files hold the three tiers (the finance pack's from step 6).
+test("the real core theme files pass every tier rule: 152 hues (119 provisional), 167 slots, roles as references (D-134 to D-139)", () => {
+  const core = readTokens(join(here, "..", "tokens"));
+  const problems = [
+    ...checkTiers(core.light, { layer: "core", theme: "light" }),
+    ...checkTiers(core.dark, { layer: "core", theme: "dark" }),
+    ...checkThemesAgree(core.light, core.dark, "core"),
+    ...checkRamps(core.light, { layer: "core", theme: "light" }),
+    ...checkRamps(core.dark, { layer: "core", theme: "dark" }),
+  ];
+  assert.deepEqual(problems, []);
+  for (const theme of ["light", "dark"]) {
+    const names = [...core[theme].keys()];
+    const hues = names.filter((n) => n.startsWith("color.hue."));
+    assert.equal(hues.length, 152, `${theme}: hues`);
+    assert.equal(hues.filter((n) => core[theme].get(n).extensions?.corp?.provisional === true).length, 119, `${theme}: provisional hues`);
+    assert.equal(names.filter((n) => n.startsWith("color.palette.")).length, 167, `${theme}: slots`);
+  }
+});
 
 test("the lists: 15 steps, the provisional text, the listed literals and the recorded chains (spec.md 4.2, D-139)", () => {
   assert.equal(STEPS, 15);
