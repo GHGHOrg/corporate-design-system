@@ -14,6 +14,50 @@ import { readTokens } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokensDir = join(here, "..", "tokens");
+
+// Iteration 14, step 7 (D-138; spec.md 4.7, 4.7.1): each pack's core copies. A made-up core and pack whose palette file
+// re-points the core's slot primary-14 to the pack's hue (as scripts/token-layers.test.mjs's).
+function writeRepointed(dir) {
+  const lit = (hex) => ({ $value: { colorSpace: "srgb", components: [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 10000) / 10000), hex } });
+  const core = { color: { $type: "color", hue: { "navy-14": lit("#0A1A36") }, palette: { "primary-14": { $value: "{color.hue.navy-14}" } }, text: { $value: "{color.palette.primary-14}" } } };
+  const pack = { finance: { color: { $type: "color", hue: { "green-10": lit("#1B6B1F") }, palette: { "gain-10": { $value: "{finance.color.hue.green-10}" } }, gain: { $value: "{finance.color.palette.gain-10}" } } } };
+  for (const theme of ["light", "dark"]) writeFileSync(join(dir, `color.${theme}.tokens.json`), JSON.stringify(core));
+  writeFileSync(join(dir, "base.tokens.json"), "{}");
+  mkdirSync(join(dir, "finance"));
+  for (const theme of ["light", "dark"]) writeFileSync(join(dir, "finance", `color.${theme}.tokens.json`), JSON.stringify(pack));
+  writeFileSync(join(dir, "finance", "base.tokens.json"), "{}");
+  writeFileSync(join(dir, "finance", "palette.tokens.json"), JSON.stringify({ color: { $type: "color", palette: { "primary-14": { $value: "{finance.color.hue.green-10}" } } } }));
+}
+
+test("each pack's core copies: corp-core-<pack>.css and its three JSON files, the core's own but for the CSS's first line, which names the pack (D-138; spec.md 4.7.1)", () => {
+  const out = generateWebTokens(tokensDir);
+  for (const part of [".css", "-light.json", "-dark.json", "-base.json"]) {
+    const [core, copy] = [out.get(`corp-core${part}`), out.get(`corp-core-finance${part}`)];
+    assert.ok(copy, `corp-core-finance${part} is made`);
+    if (part === ".css") {
+      const [a, b] = [core.split("\n"), copy.split("\n")];
+      assert.deepEqual(b.slice(1), a.slice(1), "every line but the first");
+      assert.notEqual(b[0], a[0]);
+      assert.match(b[0], /^\/\* Corporate Design System: the core layer's tokens, resolved through the finance pack, as CSS custom properties \(spec\.md 4\.7\)\. Generated from the token files; do not edit\. \*\/$/);
+    } else assert.equal(copy, core, `corp-core-finance${part} equals corp-core${part} byte for byte`);
+  }
+});
+
+test("a re-pointing in the pack's palette file reaches its core copy, and not the core's own outputs (D-138)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "web-tokens-copies-"));
+  try {
+    writeRepointed(dir);
+    const out = generateWebTokens(dir);
+    for (const theme of ["light", "dark"]) {
+      assert.deepEqual(JSON.parse(out.get(`corp-core-${theme}.json`)).tokens, { "color.text": { value: "rgba(10, 26, 54, 1)" } });
+      assert.deepEqual(JSON.parse(out.get(`corp-core-finance-${theme}.json`)).tokens, { "color.text": { value: "rgba(27, 107, 31, 1)" } });
+    }
+    assert.match(out.get("corp-core-finance.css"), /--corp-color-text: rgba\(27, 107, 31, 1\);/);
+    assert.doesNotMatch(out.get("corp-core.css"), /rgba\(27, 107, 31, 1\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 const out = generateWebTokens(tokensDir);
 const json = (name) => JSON.parse(out.get(name));
 const cssVar = (css, name) => {
@@ -35,6 +79,8 @@ const EXPECTED_FILES = [
   "corp-core-type-japanese.css", "corp-core-type-japanese.json",
   "corp-core-type-simplified-chinese.css", "corp-core-type-simplified-chinese.json",
   "corp-core-type-tamil.css", "corp-core-type-tamil.json",
+  // The finance pack's core copies (iteration 14, D-138).
+  "corp-core-finance.css", "corp-core-finance-light.json", "corp-core-finance-dark.json", "corp-core-finance-base.json",
 ];
 
 // --- The real files.

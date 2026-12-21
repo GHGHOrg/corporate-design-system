@@ -3,7 +3,8 @@
 // copy into one app without a clash: values/corp_<layer>.xml (the light colours, and the dimens, floats and integers,
 // none of which differs by theme) and values-night/corp_<layer>.xml (the dark colours only); for the core also
 // values-<qualifier>/corp_core.xml with the line heights of Japanese, Simplified Chinese and Tamil (D-108's shape,
-// D-132), under the core's names. The zips are scripts/android-outputs.mjs's.
+// D-132), under the core's names; since iteration 14, each pack's core copy of them (D-138). The zips are
+// scripts/android-outputs.mjs's.
 // Rules: names `corp_` plus the token's name with each . and - as _ (D-127); every reference resolved (D-111); a colour
 // #AARRGGBB, RRGGBB from the hex and AA = round(alpha × 255), halves up (D-131); a dimension in dp, type.*.size and
 // type.*.line-height in sp (D-59, D-69), the number as in the token file; a fontWeight an <integer>, refused unless a
@@ -15,7 +16,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { collect } from "./token-check.mjs";
-import { readLayers, resolveValue, numberText, alphaByte } from "./token-layers.mjs";
+import { readLayers, readCopies, resolveValue, numberText, alphaByte } from "./token-layers.mjs";
 import { TYPE_SCRIPTS } from "./web-tokens.mjs";
 
 // Each script with a type output and its Android qualifier (D-132), drawn from the web's list so the two keep the
@@ -84,15 +85,18 @@ function elements(tokens, scope, { themed = false } = {}) {
 
 const resources = (what, lines) => `<?xml version="1.0" encoding="utf-8"?>\n<!-- Corporate Design System: ${what} as Android resources (spec.md 4.7.2). Generated from the token files; do not edit. -->\n<resources>\n${lines.join("\n")}\n</resources>\n`;
 
-// Map of res path -> text for one layer's values and values-night.
+// Map of res path -> text for one layer's values and values-night. A pack's core copy (layer.pack set;
+// scripts/token-layers.mjs's readCopies()) keeps the core's file and resource names; only its comment, line 2, names
+// the pack (iteration 14; D-138; spec.md 4.7.2).
 export function layerResources(layer) {
   const file = `corp_${layer.name}.xml`;
   const light = elements(layer.light, layer.scope.light, { themed: true });
   const dark = elements(layer.dark, layer.scope.dark, { themed: true });
   const base = elements(layer.base, layer.scope.base);
+  const through = layer.pack ? `, resolved through the ${layer.pack} pack,` : "";
   return new Map([
-    [`values/${file}`, resources(`the ${layer.name} layer's tokens, light and theme-free`, [...light, ...base])],
-    [`values-night/${file}`, resources(`the ${layer.name} layer's dark colours`, dark)],
+    [`values/${file}`, resources(`the ${layer.name} layer's tokens, light and theme-free${through}`, [...light, ...base])],
+    [`values-night/${file}`, resources(`the ${layer.name} layer's dark colours${through}`, dark)],
   ]);
 }
 
@@ -102,17 +106,33 @@ export function scriptResources(script, scriptTokens) {
   return new Map([[`values-${QUALIFIERS[script]}/corp_core.xml`, resources(`${script} line heights, the core's names`, elements(lineHeights, scriptTokens))]]);
 }
 
+// Map of res path -> text for the script folders of the tokens folder, under the core's names.
+function scriptFolders(dir) {
+  const out = new Map();
+  for (const script of Object.keys(QUALIFIERS)) {
+    const path = join(dir, "scripts", `${script}.tokens.json`);
+    if (!existsSync(path)) continue;
+    for (const [name, text] of scriptResources(script, collect(JSON.parse(readFileSync(path, "utf8"))))) out.set(name, text);
+  }
+  return out;
+}
+
 // Map of layer name -> Map of res path -> text, for every layer of the tokens folder.
 export function generateAndroidTokens(dir) {
   const out = new Map();
   for (const layer of readLayers(dir)) out.set(layer.name, layerResources(layer));
   const core = out.get("core");
-  for (const script of Object.keys(QUALIFIERS)) {
-    const path = join(dir, "scripts", `${script}.tokens.json`);
-    if (!existsSync(path)) continue;
-    for (const [name, text] of scriptResources(script, collect(JSON.parse(readFileSync(path, "utf8"))))) core.set(name, text);
-  }
+  for (const [name, text] of scriptFolders(dir)) core.set(name, text);
   return out;
+}
+
+// Map of pack name -> Map of res path -> text: each pack's core copy (iteration 14; D-138; spec.md 4.7.2), everything
+// the core's values hold, resolved through the pack, under the core's file and resource names; its script folders,
+// which hold no colour, are the core's own. Taken in place of the core's, never beside it, so its names are not
+// checked against the layers' (checkResourceNames()).
+export function generateAndroidCopies(dir) {
+  const scripts = scriptFolders(dir);
+  return new Map(readCopies(dir).map((copy) => [copy.pack, new Map([...layerResources(copy), ...scripts])]));
 }
 
 // The R class each resource element goes to: a float item is a dimen (D-128).
