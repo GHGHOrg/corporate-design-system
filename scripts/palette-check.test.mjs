@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { collect, readTokens } from "./token-check.mjs";
+import { collect, readTokens, readPacks } from "./token-check.mjs";
 import { STEPS, PROVISIONAL_TEXT, TIED_LITERALS, NONE_LITERALS, CHAINS, checkTiers, checkThemesAgree, checkRamps, checkAll } from "./palette-check.mjs";
 import { PLACED, place, computeRamp } from "./hue-steps.mjs";
 
@@ -122,6 +122,29 @@ test("the real core theme files pass every tier rule: 152 hues (119 provisional)
     assert.equal(hues.filter((n) => core[theme].get(n).extensions?.corp?.provisional === true).length, 119, `${theme}: provisional hues`);
     assert.equal(names.filter((n) => n.startsWith("color.palette.")).length, 167, `${theme}: slots`);
   }
+});
+
+// Iteration 14, step 6: the finance pack's real theme files too, so the whole check passes on the real files (D-137).
+test("the real finance pack passes every tier rule: 30 hues (24 provisional), 30 slots, roles as references; and checkAll passes on the real files", () => {
+  const dir = join(here, "..", "tokens");
+  const core = readTokens(dir);
+  const { finance } = readPacks(dir);
+  const problems = [
+    ...checkTiers(finance.light, { layer: "finance", theme: "light", core: core.light }),
+    ...checkTiers(finance.dark, { layer: "finance", theme: "dark", core: core.dark }),
+    ...checkThemesAgree(finance.light, finance.dark, "finance"),
+    ...checkRamps(finance.light, { layer: "finance", theme: "light" }),
+    ...checkRamps(finance.dark, { layer: "finance", theme: "dark" }),
+  ];
+  assert.deepEqual(problems, []);
+  for (const theme of ["light", "dark"]) {
+    const names = [...finance[theme].keys()];
+    const hues = names.filter((n) => n.startsWith("finance.color.hue."));
+    assert.equal(hues.length, 30, `${theme}: hues`);
+    assert.equal(hues.filter((n) => finance[theme].get(n).extensions?.corp?.provisional === true).length, 24, `${theme}: provisional hues`);
+    assert.equal(names.filter((n) => n.startsWith("finance.color.palette.")).length, 30, `${theme}: slots`);
+  }
+  assert.deepEqual(checkAll(core, readPacks(dir)), []);
 });
 
 test("the lists: 15 steps, the provisional text, the listed literals and the recorded chains (spec.md 4.2, D-139)", () => {
