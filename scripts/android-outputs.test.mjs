@@ -38,9 +38,14 @@ test("the finance pack's core copy zip: the core zip's entries in the same order
     }
     const [x, y] = [a.toString("utf8").split("\n"), b.toString("utf8").split("\n")];
     assert.deepEqual([...y.slice(0, 1), ...y.slice(2)], [...x.slice(0, 1), ...x.slice(2)], `${name}: every line but line 2`);
-    const comment = /^<!-- (.*) -->$/.exec(y[1]);
-    assert.ok(comment, `${name}: line 2 is one comment`);
-    assert.ok(!comment[1].includes("--"), `${name}: the comment holds no --`);
+    // Line 2 is one comment, "<!-- " text " -->", its text on one line; checked without a regular expression, since
+    // CodeQL's js/bad-tag-filter flags a regex over comments (alert #4 on #28; the line comes from split("\n")).
+    const line = y[1];
+    const isComment = line.length >= 9 && line.startsWith("<!-- ") && line.endsWith(" -->");
+    assert.ok(isComment, `${name}: line 2 is one comment`);
+    const inner = line.slice(5, -4);
+    assert.ok(!["\n", "\r", "\u2028", "\u2029"].some((c) => inner.includes(c)), `${name}: the comment is on one line`);
+    assert.ok(!inner.includes("--"), `${name}: the comment holds no --`);
     if (y[1] !== x[1]) {
       differing++;
       assert.match(y[1], /resolved through the finance pack/, `${name}: line 2 names the pack`);
