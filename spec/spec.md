@@ -26,6 +26,7 @@
   - [7.7 Navigation](#77-navigation)
   - [7.8 Data display](#78-data-display)
   - [7.9 Charts](#79-charts)
+  - [7.10 Endorsement slot](#710-endorsement-slot)
 - [8. Out of scope](#8-out-of-scope)
 - [9. Open design points](#9-open-design-points)
 
@@ -498,6 +499,10 @@ Planned (D-75 to D-82); built in plan/open-items.md OI-7. The `chart.*` and `opa
   - With nothing highlighted, every series shows its own color.
   - **The guarantee**: this system ships the generator, a check and test vectors. The check recalculates every `data-N-highlight` from its data color, and tests each faded color at `opacity.chart-context` for 3:1 on the app's real colors; it fails on any mismatch. An app MUST run the check in its CI. An app that works highlights out at runtime (colors the reader picks) tests its code against the vectors.
   - In Figma, Core roles holds `data/1-highlight` to `data/7-highlight`; the catalog's chart marks have a Role variant (series, context).
+
+### 7.10 Endorsement slot
+The core's slot for the group's endorsement mark, shown by branded-house and endorsed products in the places their pack names (4.1; intent-cr-08; S42, S53, S54). The mark's artwork and phrases come from the group brand team, never from this system (intent.md section 5). Its forms, colour, contrast and reading rules follow in this section (intent-cr-08 outcome 4).
+- **Sizes and clear space** (D-147): rules on existing tokens; the slot has no tokens of its own. The words are never smaller than `type.body.size` (16); the symbol is never smaller than `icon.size` (24). The clear space on every side is the symbol's height, or, with no symbol, the words' line height, never less than `type.body.line-height` (24). Neither is ever less than `space.gap` (8), the smallest of `space.*`, until OI-14's scale exists (plan/open-items.md). Today that floor never binds, since both measures start at 24; it holds if they change.
 
 ## 8. Out of scope
 - The Figma set itself (D-04, D-21, D-23) and the spike that writes it; its groundwork is in scope (C6).
