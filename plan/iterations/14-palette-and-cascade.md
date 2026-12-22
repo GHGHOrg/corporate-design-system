@@ -123,6 +123,40 @@ None.
   - The Console: Chrome empty, "No issues"; Firefox's one error the favicon.ico 404 (proof/ has none).
   - Seen, not investigated: Firefox's Inspector marks several of the page's lines "overflow" (cases 7, 8, 9 and 11 and some notes); nothing on the page looks cut off.
   The Android proof of the copy zip: by bytes at step 7 (decision 4); no build.
+- 2026-12-22, step 10: on a clean tree (`git status`, at 8cb10fe). The Deploy review in section 12; its two Lows fixed (README.md line 68; spec.md 4.7, accepted by the owner at c7866711…). The release notes for v1.6.0 drafted below, for the owner to adapt and publish after `rebuild` passes.
+
+**Release notes for v1.6.0**, the draft:
+
+> **v1.6.0: the colour tiers and each pack's core copies**
+>
+> **What's new**
+> - **Colours in three tiers** in the token files. **Hues** are closed ramps of 15 steps, lightest first (`color.hue.navy-1` to `navy-15`), plus `color.hue.white` and `black`; **slots** each point to a hue (`color.palette.primary-14`); **roles**, which designs and apps use, point to slots (`color.text`). The core holds 152 hues and 167 slots; the finance pack 30 of each (`finance.color.hue.green-*` and `red-*`, `finance.color.palette.gain-*` and `loss-*`). A hue marked provisional (`$extensions.corp.provisional`) is computed, and its value changes, never its name, when its brand or pack owner approves one.
+> - **No resolved value changes.** Every role keeps v1.5.0's value in both themes, and every output file v1.5.0 released is rebuilt byte for byte (all 49 compared).
+> - **The ready-made files carry roles only**: no hue or slot appears in any CSS, JSON or Android file.
+> - **The finance pack's core copies**: `corp-core-finance.css`, `corp-core-finance-light.json`, `-dark.json` and `-base.json`, and `corp-core-finance-android.zip`. An app on the finance pack takes them in place of the core's, never beside them. Today their values equal the core's; a later change to the pack's colours then reaches the app with no new files to take.
+> - **Proven before this tag**: every file rebuilt on a fresh runner and compared; the web files checked again in Chrome 159 and Firefox 162; the copy zip equal to `corp-core-android.zip` entry for entry, apart from the comment naming the pack in its two values files.
+> - See README.md, "Layers" and "Versions".
+>
+> **What an app must do**
+> - **An app that takes the ready-made files**: nothing. An app on the finance pack may switch to its core copies.
+> - **An app whose build generates code from the token files**: before it raises its pin, its generator must skip or handle the groups it doesn't use, `color.hue` and `color.palette` (and a pack's `<pack>.color.hue` and `<pack>.color.palette`). A middle-number release may add tokens and groups anywhere in the token files. ATS's generator is fixed in ATS's own change request before ATS moves up to v1.6.0.
+>
+> **Colour names from v2.0.0**: today's role names stay until v2.0.0, which gives 33 of them family names; README.md's "Color names from v2.0.0" lists each.
+>
+> **Known gaps**: as in v1.5.0; Safari has not yet been tested; the copy zip was proven by its bytes, not built in an Android app (it differs from the core's zip in a comment only).
+>
+> Release files: 5 added (92 in all, 67,183 bytes more than v1.5.0); none changed or removed.
 
 ## 12. Findings
-None yet; the Deploy review's findings go here.
+The Deploy review (step 10), 2026-12-22, at 8cb10fe, against intent-cr-09, spec.md and this file. No High or Medium finding.
+- **Against intent-cr-09:** outcome 1 (the hues, 152 in the core and 30 in the finance pack; the slots) and outcome 2 (every role a reference but the listed literals; palette-check's rules and tests), steps 2, 3, 5 and 6; outcomes 3 and 4 (the palette file read by `readPacks()`, check 5 refusing any re-pointing, `ALLOWED_REPOINTINGS` empty, a made-up pack failing with its message), step 2; outcome 5 (v1.5.0's 49 outputs byte for byte in the rehearsal; each copy equal to its core output apart from the header), step 7; outcome 6 (spec.md and decisions.md in Design, README.md, CLAUDE.md and spec.md at step 8; OI-10 in the merge record); outcome 8 (spec.md 4.2, Design). Outcome 7, the release, is this step's. Section 5's constraints: every resolved value unchanged (steps 5 to 7); references within each file (check 3); the deprecated colours literal (check 7); at most 3 reference steps; ATS's generator named in README.md and to be named in the release notes (D-143).
+- **Against spec.md:** 4.1, 4.2 and 4.7 to 4.7.2 match the built files; the "planned" markers rewritten at step 8; the browser proof rerun (step 9).
+- **Against this file:** steps 1 to 9 done, each recorded in section 11; section 9's proofs each run.
+
+1. **Low** (the advisor's, at step 9's staged check): README.md line 68, the Safari sentence, names the browser proofs of v1.4.0 and v1.5.0 only, though step 9 reran it for this release. Fix before the tag: "the browser proofs of v1.4.0, v1.5.0 and v1.6.0 ran in Chrome and Firefox only". Fixed at step 10, as written here.
+2. **Low** (planned at step 8): spec.md 4.7's "(intent-cr-09; from its release)" names no version. Fix before the tag, a Design edit, asked first: "from v1.6.0". The owner's A, 2026-12-22: "(intent-cr-09; from v1.6.0)", the form line 284 uses ("from v1.5.0"), on one condition, the advisor's, accepted by the owner: the version equals the tag the owner makes; any other tag changes this line before it is made. Accepted by the owner at c7866711…; committed as the same blob.
+3. **Info:** section 5 listed scripts/release-files.mjs, attach-release.mjs, rebuild-check.mjs and contrast-pairs.json as changed; none needed a change (section 11, step 7: the name guard already reads every `corp-*.zip`, `mergeOutputs()` and `stageAll()` take the new names, and every `on-<surface>` member already has its pair); only attach-release's and rebuild-check's tests changed. No action.
+4. **Info:** section 5 placed the palette file's resolution in `readLayers()`; it lives in `readCopies()` and `coreThrough()`, so the core's own layer is never re-pointed (section 11, step 7). No action.
+5. **Info:** step 5's catalog test was written after the token edits and not run failing first (section 11, step 5); it asserts a resolved value and a wrong value failing. No action.
+6. **Info:** the browser proof reads the core's outputs only; proof/web-outputs.html links no copy. corp-core-finance.css differs from corp-core.css on line 1 only, a comment (step 7), so the result holds for it by bytes. Firefox's "overflow" marks were seen and not investigated (step 9). No action.
+7. **Info:** the copy zip is proven by bytes, with no Android build (decision 4); the build at the first re-pointing is risk 9's open item in the merge record (section 3).
