@@ -35,7 +35,7 @@ Start: the setup to v1.0.0 (ATS iteration 47, steps 4 and 5) runs under ATS's CR
 - scripts/ and .github/: the checks (from ATS iteration 47, step 5), since iteration 11 the generators of the web outputs and the Release workflow, since iteration 12 those of Android's and the icons' outputs, and since iteration 14 the hue steps and each pack's core copies (spec.md 4.2, 4.7, 4.7.1, 4.7.2, 5).
 
 ## 4. Versions
-Tags vMAJOR.MINOR.PATCH (D-48): MAJOR when a token, icon or font is removed or renamed, or the file format changes; MINOR when one is added or a value changes; PATCH for README, spec.md, decisions and catalog only. Also MAJOR when an industry's brand model changes, and MINOR when a pack's pack.json is added (D-48 as amended, which gives the rest). An app sees a change only when it raises its pinned tag.
+Tags vMAJOR.MINOR.PATCH (D-48): MAJOR when a token, icon or font is removed or renamed, or the file format changes; MINOR when one is added or a value changes; PATCH for README, spec.md, decisions and catalog only. Also MAJOR when an industry's brand model changes, and MINOR when a pack's pack.json is added (D-48 as amended, which gives the rest). A pack's endorsement.json (D-146): adding it, or a place or form in it or in spec.md 4.1's lists, is MINOR; removing a place or form that apps already show is the owner's decision, each time. An app sees a change only when it raises its pinned tag.
 Generated outputs (CSS, JSON, Android, icon drawables) share the tag (D-97): MAJOR when an existing output's names or structure change; MINOR for a new output format or field; PATCH for a generator fix that leaves every output byte-identical. CI rebuilds each tag's outputs and checks them against the release.
 
 ## 5. Working rules
