@@ -8,8 +8,10 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { readLayers, resolveValue, numberText, alphaByte } from "./token-layers.mjs";
+import { readLayers, readCopies, resolveValue, numberText, alphaByte } from "./token-layers.mjs";
 import { readTokens } from "./token-check.mjs";
+import { generateWebTokens } from "./web-tokens.mjs";
+import { generateAndroidTokens } from "./android-tokens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokensDir = join(here, "..", "tokens");
@@ -45,6 +47,80 @@ test("readLayers on a made-up core with no pack gives the core alone", () => {
     writeFileSync(join(dir, "base.tokens.json"), JSON.stringify({}));
     mkdirSync(join(dir, "scripts"));
     assert.deepEqual(readLayers(dir).map((l) => l.name), ["core"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Iteration 14, step 4 (D-138; spec.md 4.7, Roles only): the outputs carry roles; hues and slots reach no output.
+test("readLayers gives each layer its roles only, its scope everything, so no generator writes a hue or a slot (D-138)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "token-layers-roles-"));
+  try {
+    const lit = (hex) => ({ $value: { colorSpace: "srgb", components: [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 10000) / 10000), hex } });
+    const core = { color: { $type: "color", hue: { "navy-14": lit("#0A1A36") }, palette: { "primary-14": { $value: "{color.hue.navy-14}" } }, text: { $value: "{color.palette.primary-14}" } } };
+    const pack = { finance: { color: { $type: "color", hue: { "green-10": lit("#1B6B1F") }, palette: { "gain-10": { $value: "{finance.color.hue.green-10}" } }, gain: { $value: "{finance.color.palette.gain-10}" } } } };
+    for (const theme of ["light", "dark"]) writeFileSync(join(dir, `color.${theme}.tokens.json`), JSON.stringify(core));
+    writeFileSync(join(dir, "base.tokens.json"), "{}");
+    mkdirSync(join(dir, "finance"));
+    for (const theme of ["light", "dark"]) writeFileSync(join(dir, "finance", `color.${theme}.tokens.json`), JSON.stringify(pack));
+    writeFileSync(join(dir, "finance", "base.tokens.json"), "{}");
+
+    const [c, f] = readLayers(dir);
+    for (const theme of ["light", "dark"]) {
+      assert.deepEqual([...c[theme].keys()], ["color.text"], `core ${theme}: roles only`);
+      assert.deepEqual([...f[theme].keys()], ["finance.color.gain"], `finance ${theme}: roles only`);
+      for (const name of ["color.hue.navy-14", "color.palette.primary-14"]) assert.ok(c.scope[theme].has(name) && f.scope[theme].has(name), `${theme}: scope holds ${name}`);
+      for (const name of ["finance.color.hue.green-10", "finance.color.palette.gain-10"]) assert.ok(f.scope[theme].has(name), `${theme}: the pack's scope holds ${name}`);
+      assert.equal(resolveValue(c.scope[theme], "color.text").hex, "#0A1A36");
+      assert.equal(resolveValue(f.scope[theme], "finance.color.gain").hex, "#1B6B1F");
+    }
+
+    const web = generateWebTokens(dir);
+    for (const [name, text] of web) assert.doesNotMatch(text, /hue|palette/, `${name} names no hue or slot`);
+    assert.deepEqual(JSON.parse(web.get("corp-core-light.json")).tokens, { "color.text": { value: "rgba(10, 26, 54, 1)" } });
+    assert.deepEqual(JSON.parse(web.get("corp-finance-dark.json")).tokens, { "finance.color.gain": { value: "rgba(27, 107, 31, 1)" } });
+    const android = generateAndroidTokens(dir);
+    for (const [layer, files] of android) for (const [path, text] of files) assert.doesNotMatch(text, /hue|palette/, `${layer} ${path} names no hue or slot`);
+    assert.match(android.get("core").get("values/corp_core.xml"), /<color name="corp_color_text">#FF0A1A36<\/color>/);
+    assert.match(android.get("finance").get("values-night/corp_finance.xml"), /<color name="corp_finance_color_gain">#FF1B6B1F<\/color>/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Iteration 14, step 7 (D-138; spec.md 4.7, each pack's core copies): a made-up core and pack whose palette file
+// re-points the core's slot primary-14 to the pack's own hue. The checks refuse a re-pointing today (the empty
+// allowed list); the generators must still resolve one, so that the copy carries it the day one is allowed.
+function writeRepointed(dir, { repoint = true } = {}) {
+  const lit = (hex) => ({ $value: { colorSpace: "srgb", components: [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 10000) / 10000), hex } });
+  const core = { color: { $type: "color", hue: { "navy-14": lit("#0A1A36") }, palette: { "primary-14": { $value: "{color.hue.navy-14}" } }, text: { $value: "{color.palette.primary-14}" } } };
+  const pack = { finance: { color: { $type: "color", hue: { "green-10": lit("#1B6B1F") }, palette: { "gain-10": { $value: "{finance.color.hue.green-10}" } }, gain: { $value: "{finance.color.palette.gain-10}" } } } };
+  for (const theme of ["light", "dark"]) writeFileSync(join(dir, `color.${theme}.tokens.json`), JSON.stringify(core));
+  writeFileSync(join(dir, "base.tokens.json"), JSON.stringify({ space: { $type: "dimension", gap: { $value: { value: 8, unit: "px" } } } }));
+  mkdirSync(join(dir, "finance"));
+  for (const theme of ["light", "dark"]) writeFileSync(join(dir, "finance", `color.${theme}.tokens.json`), JSON.stringify(pack));
+  writeFileSync(join(dir, "finance", "base.tokens.json"), "{}");
+  if (repoint) writeFileSync(join(dir, "finance", "palette.tokens.json"), JSON.stringify({ color: { $type: "color", palette: { "primary-14": { $value: "{finance.color.hue.green-10}" } } } }));
+}
+
+test("readCopies gives each pack's core copy: the core's roles, resolved through the pack's palette file (D-138)", () => {
+  const copies = readCopies(tokensDir);
+  assert.deepEqual(copies.map((c) => [c.name, c.pack]), [["core", "finance"]]);
+  const [core] = readLayers(tokensDir);
+  for (const theme of ["light", "dark", "base"]) {
+    assert.deepEqual([...copies[0][theme].keys()], [...core[theme].keys()], `${theme}: the core's roles, in the core's order`);
+    for (const name of core[theme].keys()) assert.deepEqual(resolveValue(copies[0].scope[theme], name), resolveValue(core.scope[theme], name), `${theme} ${name}: nothing re-pointed, the same value`);
+  }
+  const dir = mkdtempSync(join(tmpdir(), "token-layers-copies-"));
+  try {
+    writeRepointed(dir);
+    const [copy] = readCopies(dir);
+    const [layer] = readLayers(dir);
+    for (const theme of ["light", "dark"]) {
+      assert.deepEqual([...copy[theme].keys()], ["color.text"], `${theme}: roles only, the slots re-pointed or not`);
+      assert.equal(resolveValue(copy.scope[theme], "color.text").hex, "#1B6B1F", `${theme}: the copy follows the re-pointing`);
+      assert.equal(resolveValue(layer.scope[theme], "color.text").hex, "#0A1A36", `${theme}: the core's own layer does not`);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -132,6 +132,22 @@ test("the name guard into a zip: each R name, each res/ folder and LICENSE-lucid
   }
 });
 
+// Iteration 14, step 7 (D-138): a pack's core copy zip is guarded as the core's is, from the release after the first
+// that carries it, since the guard reads every corp-*.zip by its name.
+test("the name guard reads a pack's core copy zip as it reads the core's", () => {
+  const prev = folder({ "corp-core-finance-android.zip": zipOf(ZIP) });
+  const same = folder({ "corp-core-finance-android.zip": zipOf(ZIP) });
+  const dropped = folder({ "corp-core-finance-android.zip": zipOf(without("res/values-ja/corp_core.xml")) });
+  const gone = folder({});
+  try {
+    assert.deepEqual(nameGuard(prev, same), []);
+    assert.deepEqual(nameGuard(prev, dropped), ["corp-core-finance-android.zip: the released folder res/values-ja/ is gone (MAJOR, or keep it: plan/open-items.md OI-22)"]);
+    assert.deepEqual(nameGuard(prev, gone), ["corp-core-finance-android.zip: a released output file is gone (MAJOR, or keep it: plan/open-items.md OI-22)"]);
+  } finally {
+    for (const d of [prev, same, dropped, gone]) rmSync(d, { recursive: true, force: true });
+  }
+});
+
 // A stand-in for gh: releases by tag, each { isDraft, files }; `release download` finds published ones only when
 // draftByTag is false, as GitHub's "Get a release by tag name" is documented to do.
 function fakeGh(releases, { draftByTag = true } = {}) {

@@ -47,31 +47,32 @@ function fakeGh({ existing = [], published = [], failUploads = 0, dropAsset = nu
 }
 const noWait = async () => {};
 
-test("the outputs of the real token files and font lists: 14 token outputs and 12 font sheet files, none a font's name", () => {
+test("the outputs of the real token files and font lists: 18 token outputs (the finance pack's 4 core copies among them) and 12 font sheet files, none a font's name", () => {
   // The pull request checks never fetch: each script font is a copy of Asap's variable file under its list's name.
   const files = mkdtempSync(join(tmpdir(), "attach-release-files-"));
   try {
     for (const f of fontFiles(join(root, "fonts")).filter((f) => f.from === "fetched")) copyFileSync(join(root, "fonts", "Asap[wdth,wght].ttf"), join(files, f.file));
     const outputs = outputsOf({ root, filesDir: files });
     const web = [...outputs.keys()].filter((n) => /\.(css|json)$/.test(n));
-    assert.equal(web.length, 26);
+    assert.equal(web.length, 30);
     assert.equal(web.filter((n) => n.startsWith("corp-core-fonts-")).length, 12);
+    assert.deepEqual(web.filter((n) => n.startsWith("corp-core-finance")).sort(), ["corp-core-finance-base.json", "corp-core-finance-dark.json", "corp-core-finance-light.json", "corp-core-finance.css"], "the finance pack's core copies (D-138)");
     for (const name of web) assert.match(name, /^corp-[a-z0-9-]+\.(css|json)$/);
   } finally {
     rmSync(files, { recursive: true, force: true });
   }
 });
 
-test("the outputs also hold the icons' 21 SVGs and the two Android zips, 49 in all, each name once (D-124)", () => {
+test("the outputs also hold the icons' 21 SVGs and the three Android zips (the finance pack's core copy among them), 54 in all, each name once (D-124, D-138)", () => {
   const files = mkdtempSync(join(tmpdir(), "attach-release-files-"));
   try {
     for (const f of fontFiles(join(root, "fonts")).filter((f) => f.from === "fetched")) copyFileSync(join(root, "fonts", "Asap[wdth,wght].ttf"), join(files, f.file));
     const outputs = outputsOf({ root, filesDir: files });
-    assert.equal(outputs.size, 49);
+    assert.equal(outputs.size, 54);
     const svgs = [...outputs.keys()].filter((n) => n.endsWith(".svg"));
     assert.equal(svgs.length, 21);
     for (const name of svgs) assert.match(name, /^corp-(core|finance)-icon-[a-z0-9-]+\.svg$/);
-    assert.deepEqual([...outputs.keys()].filter((n) => n.endsWith(".zip")).sort(), ["corp-core-android.zip", "corp-finance-android.zip"]);
+    assert.deepEqual([...outputs.keys()].filter((n) => n.endsWith(".zip")).sort(), ["corp-core-android.zip", "corp-core-finance-android.zip", "corp-finance-android.zip"]);
     assert.ok(Buffer.isBuffer(outputs.get("corp-core-android.zip")), "a zip is bytes");
     assert.equal(typeof outputs.get("corp-core-icon-date.svg"), "string");
   } finally {

@@ -1,7 +1,10 @@
 // The token layers, platform-neutral (iteration 12, step 2a; plan/iterations/12-android-and-icons.md, section 10,
 // decision 1): what every output generator reads, whatever the platform. Moved unchanged from scripts/web-tokens.mjs,
 // as iteration 11 planned (plan/iterations/11-generators.md, decision 1); this file is their one home.
-// - readLayers(): the core and each pack, each with the maps its references resolve in.
+// - readLayers(): the core and each pack, each with the maps its references resolve in; since iteration 14 each
+//   layer's own maps hold its roles only, without its hues and slots (D-138).
+// - readCopies(), coreThrough(): each pack's core copy, the core's roles resolved through the pack's palette file
+//   (iteration 14, step 7; D-138).
 // - resolveValue(): the literal value a token ends at, following its references (D-111).
 // - numberText(): a number as plain decimal text, refusing one with no plain decimal form.
 // - alphaByte(): an alpha as the 8 bits Android's #AARRGGBB holds, round(alpha × 255) with halves up (D-131); here, not
@@ -11,16 +14,48 @@
 
 import { readTokens, readPacks, resolveToken } from "./token-check.mjs";
 
-// [{ name, light, dark, base, scope }]: the core first, then each pack by name; scope holds the maps a layer's
-// references resolve in (a pack's own tokens and the core's).
+// A layer's hue and slot groups (iteration 14; spec.md 4.1, 4.2): `color.hue.*` and `color.palette.*` in the core,
+// `<pack>.color.hue.*` and `<pack>.color.palette.*` in a pack.
+export const isHueOrSlot = (layer, name) => {
+  const prefix = layer === "core" ? "color." : `${layer}.color.`;
+  return name.startsWith(`${prefix}hue.`) || name.startsWith(`${prefix}palette.`);
+};
+const rolesOnly = (layer, tokens) => new Map([...tokens].filter(([name]) => !isHueOrSlot(layer, name)));
+
+// [{ name, light, dark, base, scope }]: the core first, then each pack by name. light, dark and base hold the
+// layer's tokens without its hues and slots, so every generator writes roles only (D-138; spec.md 4.7, Roles only);
+// scope holds the maps a layer's references resolve in, whole (a pack's own tokens and the core's, hues and slots
+// included), so every role still resolves to its value.
 export function readLayers(dir) {
   const core = readTokens(dir);
-  const layers = [{ name: "core", ...core, scope: core }];
+  const own = (layer, tokens) => Object.fromEntries(["light", "dark", "base"].map((t) => [t, rolesOnly(layer, tokens[t])]));
+  const layers = [{ name: "core", ...own("core", core), scope: core }];
   for (const [name, pack] of Object.entries(readPacks(dir))) {
     const scope = Object.fromEntries(["light", "dark", "base"].map((t) => [t, new Map([...core[t], ...pack[t]])]));
-    layers.push({ name, light: pack.light, dark: pack.dark, base: pack.base, scope });
+    layers.push({ name, ...own(name, pack), scope });
   }
   return layers;
+}
+
+// The core's tokens of one part as a pack sees them (D-134, D-138; spec.md 4.1, the cascade): the pack's palette file
+// re-points core slots, each by the core's slot name, so its tokens replace the core's of the same name, in place
+// (a Map keeps a key's first position). Base holds no slots and is the core's own.
+export function coreThrough(core, pack, part) {
+  if (part === "base" || !pack.palette) return new Map(core[part]);
+  return new Map([...core[part], ...pack.palette]);
+}
+
+// Each pack's core copy (iteration 14; D-138; spec.md 4.7): [{ name: "core", pack, light, dark, base, scope }], one
+// per pack by name: the core's roles, as readLayers() gives them, resolved through the pack's palette file. Its scope
+// holds the core seen through the pack and the pack's own tokens, so a re-pointing to a pack's hue resolves. While no
+// pack re-points anything, a copy resolves every role as the core does.
+export function readCopies(dir) {
+  const core = readTokens(dir);
+  return Object.entries(readPacks(dir)).map(([pack, tokens]) => {
+    const seen = Object.fromEntries(["light", "dark", "base"].map((t) => [t, coreThrough(core, tokens, t)]));
+    const scope = Object.fromEntries(["light", "dark", "base"].map((t) => [t, new Map([...seen[t], ...tokens[t]])]));
+    return { name: "core", pack, ...Object.fromEntries(["light", "dark", "base"].map((t) => [t, rolesOnly("core", seen[t])])), scope };
+  });
 }
 
 // The literal value a token ends at, following its references.

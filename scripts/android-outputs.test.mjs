@@ -4,8 +4,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { generateAndroidOutputs } from "./android-outputs.mjs";
 import { generateAndroidTokens } from "./android-tokens.mjs";
@@ -18,9 +19,61 @@ const tokensDir = join(here, "..", "tokens");
 const iconsDir = join(here, "..", "icons");
 const out = generateAndroidOutputs({ tokensDir, iconsDir });
 
-test("one zip per layer, named corp-<layer>-android.zip (D-124)", () => {
-  assert.deepEqual([...out.keys()], ["corp-core-android.zip", "corp-finance-android.zip"]);
+test("one zip per layer, named corp-<layer>-android.zip (D-124), then one core copy per pack, corp-core-<pack>-android.zip (D-138)", () => {
+  assert.deepEqual([...out.keys()], ["corp-core-android.zip", "corp-finance-android.zip", "corp-core-finance-android.zip"]);
   for (const zip of out.values()) assert.ok(Buffer.isBuffer(zip));
+});
+
+// Decision 4 (plan/iterations/14-palette-and-cascade.md section 10): the copy zip is proven by its bytes against the
+// core's zip, which v1.5.0's Android build proved.
+test("the finance pack's core copy zip: the core zip's entries in the same order, each byte-equal but line 2 of a values file, still one comment with no -- (decision 4; spec.md 4.7.2)", () => {
+  const [core, copy] = [readZip(out.get("corp-core-android.zip")), readZip(out.get("corp-core-finance-android.zip"))];
+  assert.deepEqual(copy.names, core.names);
+  let differing = 0;
+  for (const name of core.names) {
+    const [a, b] = [core.data(name), copy.data(name)];
+    if (!/^res\/values[^/]*\/[^/]+\.xml$/.test(name)) {
+      assert.ok(b.equals(a), `${name}: byte-equal`);
+      continue;
+    }
+    const [x, y] = [a.toString("utf8").split("\n"), b.toString("utf8").split("\n")];
+    assert.deepEqual([...y.slice(0, 1), ...y.slice(2)], [...x.slice(0, 1), ...x.slice(2)], `${name}: every line but line 2`);
+    // Line 2 is one comment, "<!-- " text " -->", its text on one line; checked without a regular expression, since
+    // CodeQL's js/bad-tag-filter flags a regex over comments (alert #4 on #28; the line comes from split("\n")).
+    const line = y[1];
+    const isComment = line.length >= 9 && line.startsWith("<!-- ") && line.endsWith(" -->");
+    assert.ok(isComment, `${name}: line 2 is one comment`);
+    const inner = line.slice(5, -4);
+    assert.ok(!["\n", "\r", "\u2028", "\u2029"].some((c) => inner.includes(c)), `${name}: the comment is on one line`);
+    assert.ok(!inner.includes("--"), `${name}: the comment holds no --`);
+    if (y[1] !== x[1]) {
+      differing++;
+      assert.match(y[1], /resolved through the finance pack/, `${name}: line 2 names the pack`);
+    }
+  }
+  assert.equal(differing, 2, "values/ and values-night/ name the pack; the script folders, which hold no colour, are the core's own");
+});
+
+test("a re-pointing in the pack's palette file reaches its core copy zip, and not the core's (D-138)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "android-outputs-copies-"));
+  try {
+    const lit = (hex) => ({ $value: { colorSpace: "srgb", components: [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 10000) / 10000), hex } });
+    const core = { color: { $type: "color", hue: { "navy-14": lit("#0A1A36") }, palette: { "primary-14": { $value: "{color.hue.navy-14}" } }, text: { $value: "{color.palette.primary-14}" } } };
+    const pack = { finance: { color: { $type: "color", hue: { "green-10": lit("#1B6B1F") }, palette: { "gain-10": { $value: "{finance.color.hue.green-10}" } }, gain: { $value: "{finance.color.palette.gain-10}" } } } };
+    for (const theme of ["light", "dark"]) writeFileSync(join(dir, `color.${theme}.tokens.json`), JSON.stringify(core));
+    writeFileSync(join(dir, "base.tokens.json"), "{}");
+    mkdirSync(join(dir, "finance"));
+    for (const theme of ["light", "dark"]) writeFileSync(join(dir, "finance", `color.${theme}.tokens.json`), JSON.stringify(pack));
+    writeFileSync(join(dir, "finance", "base.tokens.json"), "{}");
+    writeFileSync(join(dir, "finance", "palette.tokens.json"), JSON.stringify({ color: { $type: "color", palette: { "primary-14": { $value: "{finance.color.hue.green-10}" } } } }));
+    const made = generateAndroidOutputs({ tokensDir: dir, iconsDir });
+    const text = (zip, path) => readZip(made.get(zip)).data(path).toString("utf8");
+    assert.match(text("corp-core-android.zip", "res/values/corp_core.xml"), /<color name="corp_color_text">#FF0A1A36<\/color>/);
+    assert.match(text("corp-core-finance-android.zip", "res/values/corp_core.xml"), /<color name="corp_color_text">#FF1B6B1F<\/color>/);
+    assert.match(text("corp-core-finance-android.zip", "res/values-night/corp_core.xml"), /<color name="corp_color_text">#FF1B6B1F<\/color>/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("each zip holds its layer's res/ tree and, at its root beside it, LICENSE-lucide.txt as git stores it", () => {

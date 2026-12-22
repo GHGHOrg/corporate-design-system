@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -140,6 +140,35 @@ test("the real pack's pairs are measured: the finance pack's gain and loss on ca
   }
 });
 
+// Iteration 14, step 7 (D-138; spec.md 4.7): contrast-check measures each pack's resolved core copy.
+test("each pack's core copy is measured too: with nothing re-pointed, every pair as the core's", () => {
+  const { results, copies } = checkAll(tokensDir, pairsPath);
+  assert.deepEqual(copies.map((c) => c.pack), ["finance"]);
+  assert.equal(copies[0].results.length, results.length);
+  copies[0].results.forEach((r, i) => assert.equal(r.ratio, results[i].ratio, `${r.theme} ${r.fg} on ${r.bg}`));
+});
+
+test("a re-pointing that breaks a pair fails in the pack's core copy only, named so", () => {
+  const dir = mkdtempSync(join(tmpdir(), "contrast-check-copies-"));
+  try {
+    const core = { color: { $type: "color", hue: { "navy-14": hex("#0A1A36"), white: hex("#FFFFFF") }, palette: { "primary-14": { $value: "{color.hue.navy-14}" }, paper: { $value: "{color.hue.white}" } }, text: { $value: "{color.palette.primary-14}" }, card: { $value: "{color.palette.paper}" } } };
+    const pack = { finance: { color: { $type: "color", hue: { "grey-2": hex("#EEEEEE") }, palette: { "grey-2": { $value: "{finance.color.hue.grey-2}" } } } } };
+    for (const t of ["light", "dark"]) writeFileSync(join(dir, `color.${t}.tokens.json`), JSON.stringify(core));
+    writeFileSync(join(dir, "base.tokens.json"), "{}");
+    mkdirSync(join(dir, "finance"));
+    for (const t of ["light", "dark"]) writeFileSync(join(dir, "finance", `color.${t}.tokens.json`), JSON.stringify(pack));
+    writeFileSync(join(dir, "finance", "base.tokens.json"), "{}");
+    writeFileSync(join(dir, "finance", "palette.tokens.json"), JSON.stringify({ color: { $type: "color", palette: { "primary-14": { $value: "{finance.color.hue.grey-2}" } } } }));
+    const pairs = join(dir, "pairs.json");
+    writeFileSync(pairs, JSON.stringify({ pairs: [{ fg: "text", bg: ["card"], themes: ["light"], min: 4.5, source: "test" }] }));
+    const { problems } = checkAll(dir, pairs);
+    assert.equal(problems.length, 1, problems.join("\n"));
+    assert.match(problems[0], /^the finance pack's core copy: light text on card: \d+\.\d\d:1, needs 4\.5:1 \(test\)$/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("every pair in the file names a source and a minimum of 3 or 4.5", () => {
   for (const pair of readPairs(pairsPath)) {
     assert.ok(typeof pair.source === "string" && pair.source !== "", JSON.stringify(pair));
@@ -152,7 +181,7 @@ test("the command exits 1 and names the problem on broken tokens, 0 on the real 
   const ok = spawnSync(process.execPath, [script, tokensDir, pairsPath], { encoding: "utf8" });
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
   assert.match(ok.stdout, /contrast-check: known: light bar-pill on bar: 1\.96:1/);
-  assert.match(ok.stdout, /contrast-check: ok \(\d+ pairs measured\)/);
+  assert.match(ok.stdout, /contrast-check: ok \((\d+) pairs measured; \1 again on the finance pack's core copy\)/);
 
   const dir = mkdtempSync(join(tmpdir(), "contrast-check-"));
   try {

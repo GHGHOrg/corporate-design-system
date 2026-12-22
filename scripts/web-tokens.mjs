@@ -1,7 +1,8 @@
 // The web's token outputs (iteration 11; spec.md 4.7; decisions.md D-108 to D-113, D-115, D-120): for the core and
 // each pack, corp-<layer>.css (CSS custom properties, both themes) and corp-<layer>-light.json, -dark.json and
 // -base.json; for Japanese, Simplified Chinese and Tamil, corp-core-type-<script>.css and .json (their line heights
-// under :lang()). The font sheets are scripts/web-fonts.mjs's.
+// under :lang()); since iteration 14, each pack's core copies, corp-core-<pack>.css and its three JSON files (D-138).
+// The font sheets are scripts/web-fonts.mjs's.
 // Rules: every reference resolved (D-111); colors rgba(R, G, B, A) with commas, R, G and B from the hex, A the
 // exact alpha or 1; type.*.size and type.*.line-height in rem (px ÷ 16, whole px only, so exact), every other
 // dimension in px (D-59, D-112); numbers and weights bare; shadow.card a list of layers; deprecated tokens and family
@@ -17,7 +18,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { collect } from "./token-check.mjs";
-import { readLayers, resolveValue, numberText } from "./token-layers.mjs";
+import { readLayers, readCopies, resolveValue, numberText } from "./token-layers.mjs";
 
 export const TYPE_SCRIPTS = { japanese: ["ja"], "simplified-chinese": ["zh-Hans", "zh-SG", "zh-CN"], tamil: ["ta"] };
 const REM = /^type\.[^.]+\.(size|line-height)$/;
@@ -92,11 +93,15 @@ const declarations = (list, indent) => list.map(([name, v]) => `${indent}${cssNa
 const cssBlock = (selectors, lines, indent = "") => `${selectors.map((s) => indent + s).join(",\n")} {\n${lines.join("\n")}\n${indent}}`;
 const jsonFile = (list) => `${JSON.stringify({ tokens: Object.fromEntries(list.map(([name, v]) => [name, v.json])) }, null, 2)}\n`;
 
+// A layer's outputs; a pack's core copy (layer.pack set; scripts/token-layers.mjs's readCopies()) is the core's form
+// under the core's names, its files corp-core-<pack>…, its CSS header naming the pack (iteration 14; D-138).
 export function layerOutputs(layer) {
   const base = entries(layer.base, layer.scope.base);
   const light = entries(layer.light, layer.scope.light);
   const dark = entries(layer.dark, layer.scope.dark);
-  const header = `/* Corporate Design System: the ${layer.name} layer's tokens as CSS custom properties (spec.md 4.7). Generated from the token files; do not edit. */`;
+  const what = layer.pack ? `the ${layer.name} layer's tokens, resolved through the ${layer.pack} pack,` : `the ${layer.name} layer's tokens`;
+  const header = `/* Corporate Design System: ${what} as CSS custom properties (spec.md 4.7). Generated from the token files; do not edit. */`;
+  const file = layer.pack ? `${layer.name}-${layer.pack}` : layer.name;
   const css = [
     header,
     cssBlock([":root"], declarations(base, "  ")),
@@ -105,10 +110,10 @@ export function layerOutputs(layer) {
     `@media (prefers-color-scheme: dark) {\n${cssBlock([':root:not([data-corp-theme="light"])'], ["    color-scheme: dark;", ...declarations(dark, "    ")], "  ")}\n}`,
   ].join("\n\n");
   return new Map([
-    [`corp-${layer.name}.css`, `${css}\n`],
-    [`corp-${layer.name}-light.json`, jsonFile(light)],
-    [`corp-${layer.name}-dark.json`, jsonFile(dark)],
-    [`corp-${layer.name}-base.json`, jsonFile(base)],
+    [`corp-${file}.css`, `${css}\n`],
+    [`corp-${file}-light.json`, jsonFile(light)],
+    [`corp-${file}-dark.json`, jsonFile(dark)],
+    [`corp-${file}-base.json`, jsonFile(base)],
   ]);
 }
 
@@ -128,6 +133,7 @@ export function typeOutputs(script, scriptTokens) {
 export function generateWebTokens(dir) {
   const files = new Map();
   for (const layer of readLayers(dir)) for (const [name, text] of layerOutputs(layer)) files.set(name, text);
+  for (const copy of readCopies(dir)) for (const [name, text] of layerOutputs(copy)) files.set(name, text);
   for (const script of Object.keys(TYPE_SCRIPTS)) {
     const path = join(dir, "scripts", `${script}.tokens.json`);
     if (!existsSync(path)) continue;

@@ -24,6 +24,8 @@ import {
   checkPackName,
   MODELS,
   RESERVED_NAMES,
+  PALETTE_FILE,
+  ALLOWED_REPOINTINGS,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -52,6 +54,21 @@ test("a group passes its $type down; a token's own $type wins", () => {
   const tokens = collect({ color: { $type: "color", page: navy, odd: { $type: "dimension", $value: 1 } } });
   assert.equal(tokens.get("color.page").type, "color");
   assert.equal(tokens.get("color.odd").type, "dimension");
+});
+
+test("collect keeps a token's $extensions and $description, and adds neither when absent (iteration 14; spec.md 4.1)", () => {
+  const tokens = collect({
+    color: {
+      $type: "color",
+      $description: "A group's own text.",
+      press: { ...navy, $description: "The layer over a pressed control.", $extensions: { corp: { base: "color.palette.primary-14" } } },
+      page: navy,
+    },
+  });
+  assert.deepEqual(tokens.get("color.press").extensions, { corp: { base: "color.palette.primary-14" } });
+  assert.equal(tokens.get("color.press").description, "The layer over a pressed control.");
+  assert.deepEqual(Object.keys(tokens.get("color.page")), ["type", "value"]);
+  assert.deepEqual([...tokens.keys()], ["color.press", "color.page"], "a group's $description is no token");
 });
 
 test("check 1 fails when light and dark differ in tokens or types", () => {
@@ -138,6 +155,44 @@ test("check 5 fails on a pack whose themes differ, a token outside its top group
   assert.match(problems, /finance pack: finance\.color\.gain is in light but not in dark/);
   assert.match(problems, /finance base donut\.size is not under the pack's top group finance\. \(D-52\)/);
   assert.match(problems, /finance light finance\.color\.ghost refers to color\.nowhere, which does not exist/);
+});
+
+// Iteration 14 (spec.md 4.1, the cascade; decisions.md D-134): a pack re-points core slots in its palette file, and
+// until intent-cr-08 builds the locks the allowed list is empty, so check 5 refuses any re-pointing.
+const corePalette = () => core({ palette: { "primary-1": navy, "primary-2": navy } });
+
+test("check 5's palette rule: the allowed list is empty; a pack with no palette file, or an empty one, passes", () => {
+  assert.equal(PALETTE_FILE, "palette.tokens.json");
+  assert.deepEqual(ALLOWED_REPOINTINGS, []);
+  const p = pack({ gain: navy });
+  assert.deepEqual(checkPack(corePalette(), { ...p, palette: null }, "finance"), []);
+  assert.deepEqual(checkPack(corePalette(), { ...p, palette: collect({}) }, "finance"), []);
+});
+
+test("check 5's palette rule refuses every re-pointing of a core slot, and anything that is no core slot, naming the pack and the token", () => {
+  const p = { ...pack({ gain: navy }), palette: collect({ color: { $type: "color", palette: { "primary-1": { $value: "{finance.color.gain}" }, ghost: navy } } }) };
+  assert.deepEqual(checkPack(corePalette(), p, "finance"), [
+    "finance pack: palette.tokens.json re-points color.palette.primary-1; the allowed list is empty, so a pack re-points nothing until intent-cr-08 builds the locks (spec.md 4.1, D-134)",
+    "finance pack: palette.tokens.json holds color.palette.ghost, which is no core slot; it holds re-pointings of core slots only (spec.md 4.1, D-134)",
+  ]);
+});
+
+test("readPacks reads a pack's palette file when there is one, else null; checkAll runs the palette rule", () => {
+  assert.equal(readPacks(tokensDir).finance.palette, null, "the finance pack re-points nothing and has no palette file");
+  const dir = mkdtempSync(join(tmpdir(), "token-check-palette-"));
+  try {
+    mkdirSync(join(dir, "retail"));
+    for (const file of ["color.light.tokens.json", "color.dark.tokens.json", "base.tokens.json"]) writeFileSync(join(dir, "retail", file), "{}");
+    assert.equal(readPacks(dir).retail.palette, null);
+    writeFileSync(join(dir, "retail", "palette.tokens.json"), JSON.stringify({ color: { $type: "color", palette: { "primary-1": { $value: "{color.hue.navy-2}" } } } }));
+    const palette = readPacks(dir).retail.palette;
+    assert.deepEqual([...palette.keys()], ["color.palette.primary-1"]);
+    const real = readTokens(tokensDir);
+    const withPalette = { finance: { ...readPacks(tokensDir).finance, palette } };
+    assert.match(checkAll(real, withPalette).join("\n"), /finance pack: palette\.tokens\.json (re-points|holds) color\.palette\.primary-1/, "checkAll runs it");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("check 6 fails when the core refers to a pack", () => {

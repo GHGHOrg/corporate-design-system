@@ -6,7 +6,8 @@
 // (iteration 08). A translucent colour that passes is measured again with its alpha rounded to 8 bits, as Android's
 // #AARRGGBB holds it (iteration 12, D-131; the rounding is scripts/token-layers.mjs's alphaByte(), which the Android
 // generator uses too), so one that
-// passes exactly but not once rounded fails. Built-in modules only, no packages.
+// passes exactly but not once rounded fails. Since iteration 14, every pair is measured again on each pack's core copy
+// (D-138). Built-in modules only, no packages.
 //
 // As a command: node scripts/contrast-check.mjs [tokens folder] [pairs file]
 // prints each problem and exits 1 if there is any, else prints the known items (accepted exceptions, pairs waiting
@@ -16,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readTokens, readPacks, resolveToken } from "./token-check.mjs";
-import { alphaByte } from "./token-layers.mjs";
+import { alphaByte, coreThrough } from "./token-layers.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = (x) => (Array.isArray(x) ? x : [x]);
@@ -102,20 +103,35 @@ export function checkPairs(themes, pairs) {
 
 export const readPairs = (path) => JSON.parse(readFileSync(path, "utf8")).pairs;
 
-// Each theme holds the core's colours and every pack's, so a pack's pair is measured on the core's surfaces.
+// Each theme holds the core's colours and every pack's, so a pack's pair is measured on the core's surfaces. Since
+// iteration 14 (D-138; spec.md 4.7), every pair is measured again on each pack's core copy, the core seen through the
+// pack's palette file (scripts/token-layers.mjs's coreThrough()); its problems and known items are named for it.
+// Returns { problems, known, results, copies: [{ pack, results }] }.
 export function checkAll(tokensDir, pairsPath) {
-  const { light, dark } = readTokens(tokensDir);
-  const packs = Object.values(readPacks(tokensDir));
-  const withPacks = (core, theme) => new Map([...core, ...packs.flatMap((p) => [...p[theme]])]);
-  return checkPairs({ light: withPacks(light, "light"), dark: withPacks(dark, "dark") }, readPairs(pairsPath));
+  const core = readTokens(tokensDir);
+  const packs = readPacks(tokensDir);
+  const pairs = readPairs(pairsPath);
+  const withPacks = (coreTheme, theme) => new Map([...coreTheme, ...Object.values(packs).flatMap((p) => [...p[theme]])]);
+  const own = checkPairs({ light: withPacks(core.light, "light"), dark: withPacks(core.dark, "dark") }, pairs);
+  const copies = [];
+  for (const [pack, tokens] of Object.entries(packs)) {
+    const seen = (theme) => withPacks(coreThrough(core, tokens, theme), theme);
+    const copy = checkPairs({ light: seen("light"), dark: seen("dark") }, pairs);
+    const named = (text) => `the ${pack} pack's core copy: ${text}`;
+    own.problems.push(...copy.problems.map(named));
+    own.known.push(...copy.known.map(named));
+    copies.push({ pack, results: copy.results });
+  }
+  return { ...own, copies };
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const tokensDir = process.argv[2] ?? join(here, "..", "tokens");
   const pairsPath = process.argv[3] ?? join(here, "contrast-pairs.json");
-  const { problems, known, results } = checkAll(tokensDir, pairsPath);
+  const { problems, known, results, copies } = checkAll(tokensDir, pairsPath);
   for (const problem of problems) console.log(`contrast-check: ${problem}`);
   if (problems.length > 0) process.exit(1);
   for (const item of known) console.log(`contrast-check: known: ${item}`);
-  console.log(`contrast-check: ok (${results.length} pairs measured)`);
+  const again = copies.map((c) => `; ${c.results.length} again on the ${c.pack} pack's core copy`).join("");
+  console.log(`contrast-check: ok (${results.length} pairs measured${again})`);
 }

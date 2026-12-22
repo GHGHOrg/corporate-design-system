@@ -45,6 +45,20 @@ test("a value that differs, a name that is no token, a deprecated name and a col
   assert.match(problems, /light --corp-color-gold is the deprecated color\.gold; the catalog draws the final names/);
 });
 
+// Iteration 14, step 5 (intent-cr-09 section 5): the catalog keeps comparing resolved values once a role refers
+// through a slot to a hue.
+test("a role that refers through a slot to a hue is compared at its resolved value, and a wrong value still fails", () => {
+  const layers = readLayers(root);
+  assert.equal(layers.light.get("color.page").value, "{color.palette.neutral-1}");
+  assert.equal(layers.light.get("color.palette.neutral-1").value, "{color.hue.navy-1}");
+  assert.equal(layers.dark.get("color.text").value, "{color.palette.primary-2}");
+  assert.equal(layers.dark.get("color.palette.primary-2").value, "{color.hue.navy-2}");
+  assert.deepEqual(checkTokens(tokenBlock(page({ light: "--corp-color-page: #EBF0F8;", dark: "--corp-color-text: #E6ECF5;" })), layers), []);
+  const wrong = checkTokens(tokenBlock(page({ light: "--corp-color-page: #E6ECF5;", dark: "--corp-color-text: #EBF0F8;" })), layers).join("\n");
+  assert.match(wrong, /light --corp-color-page is #E6ECF5, the token color\.page is #EBF0F8/);
+  assert.match(wrong, /dark --corp-color-text is #EBF0F8, the token color\.text is #E6ECF5/);
+});
+
 test("a finance pack colour is read from tokens/finance/ and compared in its theme", () => {
   const ok = tokenBlock(page({ light: "--corp-finance-color-gain: #1B6B1F;", dark: "--corp-finance-color-gain: #7FD47A;" }));
   assert.deepEqual(checkTokens(ok, readLayers(root)), []);
