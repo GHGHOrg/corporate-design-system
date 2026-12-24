@@ -36,7 +36,8 @@ export const CHAINS = {
   "finance.color.cash": "color.data-7",
 };
 
-const CORP_KEYS = ["base", "provisional"];
+// `locked` (D-144): on slots only, only true, on every slot of a family or none, `paper` and `ink` each alone.
+const CORP_KEYS = ["base", "provisional", "locked"];
 const isReference = (value) => typeof value === "string" && value.startsWith("{") && value.endsWith("}");
 const target = (token) => token.value.slice(1, -1);
 const prefixOf = (layer) => (layer === "core" ? "color." : `${layer}.color.`);
@@ -63,10 +64,12 @@ export function checkTiers(tokens, { layer, theme, core = null }) {
     const where = `${layer} ${theme} ${name}`;
     const corp = token.extensions?.corp;
     if (corp && typeof corp === "object") {
-      for (const key of Object.keys(corp)) if (!CORP_KEYS.includes(key)) problems.push(`${where}: $extensions.corp holds ${key}; only base and provisional (spec.md 4.1)`);
+      for (const key of Object.keys(corp)) if (!CORP_KEYS.includes(key)) problems.push(`${where}: $extensions.corp holds ${key}; only base, provisional and locked (spec.md 4.1)`);
     }
     const marked = corp && typeof corp === "object" && "provisional" in corp;
     const based = corp && typeof corp === "object" && "base" in corp;
+    const lockMark = corp && typeof corp === "object" && "locked" in corp;
+    if (lockMark && !name.startsWith(slot)) problems.push(`${where}: carries $extensions.corp.locked; only a slot does (D-144)`);
 
     if (name.startsWith(hue)) {
       const rest = name.slice(hue.length);
@@ -103,10 +106,14 @@ export function checkTiers(tokens, { layer, theme, core = null }) {
       const named = rest.match(/^([a-z]+(?:-[1-9]\d*)*)-([1-9]\d*)$/);
       const step = named && Number(named[2]) >= 1 && Number(named[2]) <= STEPS ? named : null;
       const single = layer === "core" && (rest === "paper" || rest === "ink");
+      if (lockMark && corp.locked !== true) {
+        problems.push(`${where}: $extensions.corp.locked is ${JSON.stringify(corp.locked)}, not true${corp.locked === false ? "; a slot not locked carries no locked field" : ""} (D-144)`);
+      }
       if (step) {
         const family = step[1];
-        if (!families.has(family)) families.set(family, { steps: new Set(), ramps: new Set() });
+        if (!families.has(family)) families.set(family, { steps: new Set(), ramps: new Set(), locked: 0 });
         families.get(family).steps.add(Number(step[2]));
+        if (lockMark) families.get(family).locked++;
       } else if (!single) {
         problems.push(`${where}: not a slot name (<family>-<n>${layer === "core" ? ", paper or ink" : ""}) (D-134)`);
       }
@@ -198,7 +205,8 @@ export function checkTiers(tokens, { layer, theme, core = null }) {
     const missing = Array.from({ length: STEPS }, (_, i) => i + 1).filter((n) => !found.has(n));
     if (missing.length) problems.push(`${layer} ${theme} ramp ${word}: step${missing.length > 1 ? "s" : ""} ${missing.join(", ")} missing; a ramp has exactly ${STEPS} steps, 1 to ${STEPS} (D-134)`);
   }
-  for (const [family, { steps, ramps: words }] of families) {
+  for (const [family, { steps, ramps: words, locked }] of families) {
+    if (locked > 0 && locked < steps.size) problems.push(`${layer} ${theme} slot family ${family}: ${locked} of ${STEPS} slots carry $extensions.corp.locked; a family is locked on every slot or none (D-144)`);
     const missing = Array.from({ length: STEPS }, (_, i) => i + 1).filter((n) => !steps.has(n));
     if (missing.length) problems.push(`${layer} ${theme} slot family ${family}: slot${missing.length > 1 ? "s" : ""} ${missing.join(", ")} missing; a family has the ${STEPS} slots 1 to ${STEPS} (D-134)`);
     if (words.size > 1) problems.push(`${layer} ${theme} slot family ${family}: points to more than one ramp (${[...words].sort().join(", ")}) (D-134)`);
@@ -284,6 +292,20 @@ export function checkAll(core, packs = {}) {
   ];
 }
 
+// D-144 (5): the families and single slots a layer's file locks, each family once (every slot carries the mark).
+export function lockedItems(tokens, layer) {
+  const slot = `${prefixOf(layer)}palette.`;
+  const items = [];
+  for (const [name, token] of tokens) {
+    if (!name.startsWith(slot) || token.extensions?.corp?.locked !== true) continue;
+    const rest = name.slice(slot.length);
+    const family = rest.match(/^(.+)-([1-9]\d*)$/);
+    const item = family ? family[1] : rest;
+    if (!items.includes(item)) items.push(item);
+  }
+  return items;
+}
+
 // What the command reports as known, per layer: its hues (and how many are provisional), slots and roles.
 function counts(tokens, layer) {
   const own = prefixOf(layer);
@@ -306,5 +328,7 @@ if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.met
   for (const problem of problems) console.log(`palette-check: ${problem}`);
   if (problems.length > 0) process.exit(1);
   console.log(`palette-check: known: ${[counts(core.light, "core"), ...Object.entries(packs).map(([n, p]) => counts(p.light, n))].join("; ")}`);
+  const locks = [["core", lockedItems(core.light, "core")], ...Object.entries(packs).map(([n, p]) => [n, lockedItems(p.light, n)])];
+  console.log(`palette-check: known: locked: ${locks.map(([n, items]) => `${n} ${items.length ? items.join(", ") : "none"}`).join("; ")}`);
   console.log("palette-check: ok");
 }

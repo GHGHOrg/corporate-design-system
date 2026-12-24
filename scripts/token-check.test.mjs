@@ -26,6 +26,16 @@ import {
   RESERVED_NAMES,
   PALETTE_FILE,
   ALLOWED_REPOINTINGS,
+  LOCKS_FILE,
+  ENDORSEMENT_FILE,
+  CORE_MINIMUM,
+  PLACES,
+  FORMS,
+  readPackFiles,
+  coreLocked,
+  checkLocks,
+  checkLockedRepointings,
+  checkEndorsement,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -269,6 +279,113 @@ test("readPacks reads a pack's palette file when there is one, else null; checkA
     const real = readTokens(tokensDir);
     const withPalette = { finance: { ...readPacks(tokensDir).finance, palette } };
     assert.match(checkAll(real, withPalette).join("\n"), /finance pack: palette\.tokens\.json (re-points|holds) color\.palette\.primary-1/, "checkAll runs it");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Iteration 13, step 4 (D-144, D-146, D-148): a pack's locks.json and endorsement.json, read by readPackFiles()
+// alone, never by readPacks(), so no generator reads them; checks 10 and 11 join checkAll() at step 7, with the files.
+const locked = (slots) => Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, { ...v, $extensions: { corp: { locked: true } } }]));
+// A made-up core whose family `word` carries D-144's mark on every slot.
+const coreLocking = (word) => core({
+  hue: { ...fifteen((n) => [`navy-${n}`, navy]), white },
+  palette: {
+    ...family("action", "color.hue.navy"), ...family("error", "color.hue.navy"), ...family("warning", "color.hue.navy"),
+    ...family("success", "color.hue.navy"), ...family("info", "color.hue.navy"), paper: ref("color.hue.white"),
+    ...locked(family(word, "color.hue.navy")),
+  },
+});
+const endorsed = '{"model": "endorsed"}';
+const minimum = JSON.stringify({ locked: ["error", "warning", "success", "info"] });
+
+test("check 10 (D-148): a branded-house or endorsed pack's locks.json holding the core minimum passes, extras allowed; a house-of-brands pack has none", () => {
+  assert.equal(LOCKS_FILE, "locks.json");
+  assert.deepEqual(CORE_MINIMUM, ["error", "warning", "success", "info"]);
+  const light = corePalette().light;
+  assert.deepEqual(checkLocks("finance", endorsed, minimum, light), []);
+  assert.deepEqual(checkLocks("finance", '{"model": "branded-house"}', minimum, light), []);
+  assert.deepEqual(checkLocks("finance", endorsed, JSON.stringify({ locked: ["info", "action", "error", "success", "warning", "paper"] }), light), [], "order free, extras and paper allowed");
+  assert.deepEqual(checkLocks("finance", '{"model": "house-of-brands"}', null, light), []);
+});
+
+test("check 10 (D-148) refuses, naming the pack and the file: a missing file, a house-of-brands file, no JSON, a byte-order mark, another shape or key, locked twice, an unknown name, a repeat, a missing core-minimum family", () => {
+  const light = corePalette().light;
+  const one = (packJson, text) => checkLocks("finance", packJson, text, light);
+  assert.deepEqual(one(endorsed, null), ["finance pack: no locks.json; a branded-house or endorsed pack locks the core minimum (spec.md 4.1, D-148)"]);
+  assert.deepEqual(one('{"model": "house-of-brands"}', minimum), ["finance pack: locks.json in a house-of-brands pack, which locks nothing visible (S38, D-148)"]);
+  assert.deepEqual(one(endorsed, "{"), ["finance pack: locks.json is not JSON (D-148)"]);
+  assert.deepEqual(one(endorsed, `\uFEFF${minimum}`), ["finance pack: locks.json starts with a byte-order mark (D-148)"]);
+  assert.deepEqual(one(endorsed, "[]"), ['finance pack: locks.json is not exactly {"locked": [...]} (D-148)']);
+  assert.deepEqual(one(endorsed, JSON.stringify({ locked: "error" })), ['finance pack: locks.json is not exactly {"locked": [...]} (D-148)']);
+  assert.deepEqual(one(endorsed, JSON.stringify({ locked: ["error", "warning", "success", "info"], extra: 1 })), ["finance pack: locks.json holds the key extra; only locked (D-148)"]);
+  assert.deepEqual(one(endorsed, '{"locked": ["error"], "locked": ["error", "warning", "success", "info"]}'), ['finance pack: locks.json holds "locked" twice (D-148)']);
+  assert.deepEqual(one(endorsed, JSON.stringify({ locked: ["error", "warning", "success", "info", "ghost"] })), ["finance pack: locks.json names ghost, which is no core slot family nor paper or ink (D-148)"]);
+  assert.deepEqual(one(endorsed, JSON.stringify({ locked: ["error", "warning", "success", "info", "error"] })), ["finance pack: locks.json names error twice (D-148)"]);
+  assert.deepEqual(one(endorsed, JSON.stringify({ locked: ["error", "warning", "success"] })), ["finance pack: locks.json lacks info of the core minimum (error, warning, success, info; spec.md 4.1, D-148)"]);
+});
+
+test("check 10 (D-148 (2), (4)): a family the core locks counts as present and is refused as a repeat; coreLocked() reads D-144's mark", () => {
+  const light = coreLocking("error").light;
+  assert.deepEqual([...coreLocked(light)], ["error"]);
+  assert.deepEqual([...coreLocked(corePalette().light)], [], "a family is locked only when every slot carries the mark");
+  assert.deepEqual(checkLocks("finance", endorsed, JSON.stringify({ locked: ["warning", "success", "info"] }), light), [], "the core's lock on error counts as present");
+  assert.deepEqual(checkLocks("finance", endorsed, minimum, light), ["finance pack: locks.json names error, which the core already locks; a repeat (D-148 (4))"]);
+});
+
+test("the lock check (D-148 (3)): a lower layer's re-pointing of a locked family or single slot fails, naming the family, the layer that locks it and the file", () => {
+  assert.deepEqual(checkLockedRepointings(["error", "paper"], ["color.palette.error-3", "color.palette.action-1", "color.palette.paper"], { lockedBy: "the finance pack", layer: "a made-up brand", file: "palette.tokens.json" }), [
+    "a made-up brand: palette.tokens.json re-points color.palette.error-3, in the family error, which the finance pack locks (D-148)",
+    "a made-up brand: palette.tokens.json re-points color.palette.paper, which the finance pack locks (D-148)",
+  ]);
+  assert.deepEqual(checkLockedRepointings(["error"], [], { lockedBy: "the finance pack", layer: "a made-up brand", file: "palette.tokens.json" }), []);
+});
+
+test("check 5 refuses a pack's re-pointing of a family the core locks (D-144, D-148 (3), the mechanism only), and a lock mark in a palette file (D-144 (4))", () => {
+  const problems = checkPack(coreLocking("error"), withPalette(family("error", "finance.color.hue.iris")), "finance");
+  assert.equal(problems.length, 15, problems.join("\n"));
+  assert.equal(problems[0], "finance pack: palette.tokens.json re-points color.palette.error-1, in the family error, which the core locks (D-148)");
+  const marked = checkPack(corePalette(), withPalette({ ...family("error", "finance.color.hue.iris"), "error-1": { ...ref("finance.color.hue.iris-1"), $extensions: { corp: { locked: true } } } }), "finance");
+  assert.deepEqual(marked, ["finance pack: palette.tokens.json color.palette.error-1 carries $extensions.corp.locked; a palette file never holds a lock (D-144)"]);
+});
+
+const aboutAll = JSON.stringify({ places: { about: ["words-with-symbol", "words-only", "symbol-only"] } });
+
+test("check 11 (D-146): a branded-house or endorsed pack's endorsement.json naming about passes; a house-of-brands pack has none", () => {
+  assert.equal(ENDORSEMENT_FILE, "endorsement.json");
+  assert.deepEqual(PLACES, ["about"]);
+  assert.deepEqual(FORMS, ["words-with-symbol", "words-only", "symbol-only", "full-logo"]);
+  assert.deepEqual(checkEndorsement("finance", endorsed, aboutAll), []);
+  assert.deepEqual(checkEndorsement("finance", '{"model": "branded-house"}', JSON.stringify({ places: { about: ["full-logo"] } })), []);
+  assert.deepEqual(checkEndorsement("finance", '{"model": "house-of-brands"}', null), []);
+});
+
+test("check 11 (D-146) refuses, naming the pack and the file: a missing file, a house-of-brands file, no JSON, a byte-order mark, another shape or key, an unknown place or form, no about, an empty list, a form twice", () => {
+  const one = (packJson, text) => checkEndorsement("finance", packJson, text);
+  const places = (p) => JSON.stringify({ places: p });
+  assert.deepEqual(one(endorsed, null), ["finance pack: no endorsement.json; a branded-house or endorsed pack names where it shows the mark (spec.md 4.1, D-146)"]);
+  assert.deepEqual(one('{"model": "house-of-brands"}', aboutAll), ["finance pack: endorsement.json in a house-of-brands pack, which shows no mark (S38, D-146)"]);
+  assert.deepEqual(one(endorsed, "{"), ["finance pack: endorsement.json is not JSON (D-146)"]);
+  assert.deepEqual(one(endorsed, `\uFEFF${aboutAll}`), ["finance pack: endorsement.json starts with a byte-order mark (D-146)"]);
+  assert.deepEqual(one(endorsed, JSON.stringify({ places: [] })), ['finance pack: endorsement.json is not exactly {"places": {"<place>": [<forms>]}} (D-146)']);
+  assert.deepEqual(one(endorsed, JSON.stringify({ places: { about: ["words-only"] }, extra: 1 })), ["finance pack: endorsement.json holds the key extra; only places (D-146)"]);
+  assert.deepEqual(one(endorsed, places({ about: ["words-only"], home: ["words-only"] })), ["finance pack: endorsement.json names the place home, which is not on spec.md 4.1's list (about) (D-146)"]);
+  assert.deepEqual(one(endorsed, places({})), ["finance pack: endorsement.json has no about; every such pack shows the mark on its About screen (spec.md 4.1, D-146)"]);
+  assert.deepEqual(one(endorsed, places({ about: [] })), ["finance pack: endorsement.json lists no form for about (D-146)"]);
+  assert.deepEqual(one(endorsed, places({ about: ["banner"] })), ["finance pack: endorsement.json lists the form banner for about, which is not one of the four (words-with-symbol, words-only, symbol-only, full-logo; D-146)"]);
+  assert.deepEqual(one(endorsed, places({ about: ["words-only", "words-only"] })), ["finance pack: endorsement.json lists words-only twice for about (D-146)"]);
+});
+
+test("readPackFiles reads each pack's locks.json and endorsement.json as text, or null; readPacks carries neither", () => {
+  assert.deepEqual(readPackFiles(tokensDir), { finance: { locks: null, endorsement: null } }, "no file yet (step 7)");
+  const dir = mkdtempSync(join(tmpdir(), "token-check-packfiles-"));
+  try {
+    mkdirSync(join(dir, "retail"));
+    for (const file of ["color.light.tokens.json", "color.dark.tokens.json", "base.tokens.json"]) writeFileSync(join(dir, "retail", file), "{}");
+    writeFileSync(join(dir, "retail", "locks.json"), minimum);
+    writeFileSync(join(dir, "retail", "endorsement.json"), aboutAll);
+    assert.deepEqual(readPackFiles(dir), { retail: { locks: minimum, endorsement: aboutAll } });
+    assert.deepEqual(Object.keys(readPacks(dir).retail), ["light", "dark", "base", "packJson", "palette"], "readPacks carries no pack file");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

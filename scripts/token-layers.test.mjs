@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -12,9 +12,35 @@ import { readLayers, readCopies, resolveValue, numberText, alphaByte } from "./t
 import { readTokens } from "./token-check.mjs";
 import { generateWebTokens } from "./web-tokens.mjs";
 import { generateAndroidTokens } from "./android-tokens.mjs";
+import { generateAndroidOutputs } from "./android-outputs.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokensDir = join(here, "..", "tokens");
+
+// Iteration 13, step 4 (D-146 (2), D-148): no generator reads a pack's locks.json or endorsement.json. The real tokens
+// copied to a temporary folder, every web and Android output generated, the two files added to the finance pack, and
+// everything generated again: the readers' input carries no such field, and every output is byte-identical.
+test("no generator reads locks.json or endorsement.json: the readers carry no such field, and every output is byte-identical with and without them (D-146 (2), D-148)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "token-layers-packfiles-"));
+  try {
+    cpSync(tokensDir, dir, { recursive: true });
+    const iconsDir = join(here, "..", "icons");
+    const before = { web: generateWebTokens(dir), android: generateAndroidOutputs({ tokensDir: dir, iconsDir }) };
+    writeFileSync(join(dir, "finance", "locks.json"), '{"locked": ["error", "warning", "success", "info"]}');
+    writeFileSync(join(dir, "finance", "endorsement.json"), '{"places": {"about": ["words-with-symbol", "words-only", "symbol-only"]}}');
+    for (const layer of [...readLayers(dir), ...readCopies(dir)]) {
+      const text = JSON.stringify(Object.keys(layer));
+      assert.ok(!/locks|endorsement/.test(text), `${layer.name}: ${text}`);
+    }
+    const after = { web: generateWebTokens(dir), android: generateAndroidOutputs({ tokensDir: dir, iconsDir }) };
+    assert.deepEqual([...after.web.keys()], [...before.web.keys()]);
+    for (const [name, text] of before.web) assert.equal(after.web.get(name), text, name);
+    assert.deepEqual([...after.android.keys()], [...before.android.keys()]);
+    for (const [name, bytes] of before.android) assert.ok(Buffer.from(after.android.get(name)).equals(Buffer.from(bytes)), name);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test("readLayers on the real files: the core first, then the finance pack, its scope holding the core's tokens too", () => {
   const layers = readLayers(tokensDir);

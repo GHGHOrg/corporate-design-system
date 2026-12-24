@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { collect, readTokens, readPacks } from "./token-check.mjs";
-import { STEPS, PROVISIONAL_TEXT, TIED_LITERALS, NONE_LITERALS, CHAINS, checkTiers, checkThemesAgree, checkRamps, checkAll } from "./palette-check.mjs";
+import { STEPS, PROVISIONAL_TEXT, TIED_LITERALS, NONE_LITERALS, CHAINS, checkTiers, checkThemesAgree, checkRamps, checkAll, lockedItems } from "./palette-check.mjs";
 import { PLACED, place, computeRamp } from "./hue-steps.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -363,8 +363,45 @@ test("the provisional mark: on a ramp's hue only, true, with its $description; n
     "core light color.hue.white: only a ramp's hue is marked provisional (D-136)",
     "core light color.palette.primary-4: only a ramp's hue is marked provisional (D-136)",
     "core light color.page: only a ramp's hue is marked provisional (D-136)",
-    "core light color.hue.navy-9: $extensions.corp holds tint; only base and provisional (spec.md 4.1)",
+    "core light color.hue.navy-9: $extensions.corp holds tint; only base, provisional and locked (spec.md 4.1)",
   );
+});
+
+// Iteration 13, step 4 (D-144): the lock mark, `"$extensions": {"corp": {"locked": true}}`.
+const lockSlot = (raw, t, name, value = true) => (slots(raw, t)[name] = { ...slots(raw, t)[name], $extensions: { corp: { locked: value } } });
+const lockFamily = (raw, t, word) => { for (let n = 1; n <= 15; n++) lockSlot(raw, t, `${word}-${n}`); };
+
+test("D-144: the lock mark on every slot of a family, or on paper or ink alone, in both themes, passes, and lockedItems lists them", () => {
+  const problems = run((raw) => inBoth(raw, (t) => { lockFamily(raw, t, "action"); lockSlot(raw, t, "paper"); }));
+  assert.deepEqual(problems, []);
+  const file = coreFile("light");
+  for (let n = 1; n <= 15; n++) file.color.palette[`action-${n}`] = { ...file.color.palette[`action-${n}`], $extensions: { corp: { locked: true } } };
+  file.color.palette.paper = { ...file.color.palette.paper, $extensions: { corp: { locked: true } } };
+  assert.deepEqual(lockedItems(collect(file), "core"), ["action", "paper"]);
+  assert.deepEqual(lockedItems(collect(coreFile("light")), "core"), []);
+  assert.deepEqual(lockedItems(readTokens(join(here, "..", "tokens")).light, "core"), [], "the core locks nothing (D-148: locks are per industry)");
+});
+
+test("D-144 (1) to (3): the mark only on slots, only true, on every slot of a family or none; in one theme only it fails as a slot that differs", () => {
+  const problems = run((raw) =>
+    inBoth(raw, (t) => {
+      hues(raw, t)["navy-3"] = { ...hues(raw, t)["navy-3"], $extensions: { corp: { locked: true } } };
+      roles(raw, t).page = { ...roles(raw, t).page, $extensions: { corp: { locked: true } } };
+      lockSlot(raw, t, "action-2", "yes");
+      lockSlot(raw, t, "neutral-1", false);
+    }),
+  );
+  expect(
+    problems,
+    "core light color.hue.navy-3: carries $extensions.corp.locked; only a slot does (D-144)",
+    "core light color.page: carries $extensions.corp.locked; only a slot does (D-144)",
+    'core light color.palette.action-2: $extensions.corp.locked is "yes", not true (D-144)',
+    "core light color.palette.neutral-1: $extensions.corp.locked is false, not true; a slot not locked carries no locked field (D-144)",
+    "core light slot family action: 1 of 15 slots carry $extensions.corp.locked; a family is locked on every slot or none (D-144)",
+    "core light slot family neutral: 1 of 15 slots carry $extensions.corp.locked; a family is locked on every slot or none (D-144)",
+  );
+  const oneTheme = run((raw) => lockFamily(raw, "light", "action"));
+  expect(oneTheme, "core color.palette.action-1 differs between light and dark; hues and slots are the same in both theme files (D-134)");
 });
 
 // Iteration 14, step 3: the two rules that need the colour maths (scripts/hue-steps.mjs; spec.md 4.2; D-135, D-136).
@@ -434,6 +471,7 @@ test("the command exits 1 and names the problem on a broken folder, 0 on a sound
     const good = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
     assert.equal(good.status, 0, good.stdout + good.stderr);
     assert.match(good.stdout, /palette-check: ok/);
+    assert.match(good.stdout, /palette-check: known: locked: core none; finance none/, "D-144 (5): the locked families and single slots listed");
     const broken = coreFile("light");
     broken.color.page = { $value: lit(1, 1, 1) };
     write(broken, coreFile("dark"));

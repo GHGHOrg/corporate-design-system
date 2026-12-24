@@ -264,6 +264,15 @@ export function checkPack(core, pack, name, allowed = ALLOWED_REPOINTINGS) {
     }
   }
   const allowedHere = [];
+  for (const [token, entry] of pack.palette ?? new Map()) {
+    if (entry.extensions?.corp && typeof entry.extensions.corp === "object" && "locked" in entry.extensions.corp) {
+      problems.push(`${name} pack: ${PALETTE_FILE} ${token} carries $extensions.corp.locked; a palette file never holds a lock (D-144)`);
+    }
+  }
+  const lockedByCore = coreLocked(core.light);
+  if (lockedByCore.size > 0 && pack.palette) {
+    problems.push(...checkLockedRepointings([...lockedByCore], [...pack.palette.keys()], { lockedBy: "the core", layer: `${name} pack`, file: PALETTE_FILE }));
+  }
   for (const token of (pack.palette ?? new Map()).keys()) {
     const isCoreSlot = token.startsWith("color.palette.") && core.light.has(token);
     if (!isCoreSlot) {
@@ -348,6 +357,146 @@ export function checkDeprecations(core, packs = {}) {
       }
     }
   }
+  return problems;
+}
+
+// A pack's own files beside its token files, iteration 13 (D-146, D-148): locks.json and endorsement.json. Read here
+// alone, as text, never by readPacks(), which the generators' reader (token-layers.mjs) calls: no generator reads them.
+export const LOCKS_FILE = "locks.json";
+export const ENDORSEMENT_FILE = "endorsement.json";
+export const CORE_MINIMUM = STATUS_FAMILIES; // the four status families, spec.md 4.1 (D-148 (2))
+export const PLACES = ["about"]; // spec.md 4.1's closed list (D-146 (1))
+export const FORMS = ["words-with-symbol", "words-only", "symbol-only", "full-logo"]; // D-146
+const SHOWS_MARK = ["branded-house", "endorsed"];
+
+export function readPackFiles(dir) {
+  const files = {};
+  const text = (path) => (existsSync(path) ? readFileSync(path, "utf8") : null);
+  for (const name of readdirSync(dir).sort()) {
+    const sub = join(dir, name);
+    if (!(statSync(sub).isDirectory() && existsSync(join(sub, FILES[0])))) continue;
+    files[name] = { locks: text(join(sub, LOCKS_FILE)), endorsement: text(join(sub, ENDORSEMENT_FILE)) };
+  }
+  return files;
+}
+
+const modelOf = (packJson) => {
+  try {
+    return JSON.parse(packJson).model;
+  } catch {
+    return undefined; // check 8 reports it
+  }
+};
+
+// Parses a pack file that must be one JSON object with exactly one key; returns { value } or { problem }.
+function parseOneKey(text, at, key, shape, decision) {
+  if (text.charCodeAt(0) === 0xfeff) return { problem: `${at} starts with a byte-order mark (${decision})` };
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return { problem: `${at} is not JSON (${decision})` };
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { problem: `${at} is not exactly ${shape} (${decision})` };
+  const extra = Object.keys(value).find((k) => k !== key);
+  if (extra) return { problem: `${at} holds the key ${extra}; only ${key} (${decision})` };
+  if ((text.match(new RegExp(`"${key}"\\s*:`, "g")) ?? []).length > 1) return { problem: `${at} holds "${key}" twice (${decision})` };
+  return { value: value[key] };
+}
+
+// The core's slot families and single slots, read from its theme file.
+function coreSlotNames(coreLight) {
+  const names = new Set();
+  for (const name of coreLight.keys()) {
+    if (!name.startsWith("color.palette.")) continue;
+    const rest = name.slice("color.palette.".length);
+    const family = rest.match(/^(.+)-([1-9]\d*)$/);
+    names.add(family ? family[1] : rest);
+  }
+  return names;
+}
+
+// What the core locks by D-144's mark: each family whose every slot carries it, and each single slot that does.
+export function coreLocked(coreLight) {
+  const slots = new Map();
+  for (const [name, token] of coreLight) {
+    if (!name.startsWith("color.palette.")) continue;
+    const rest = name.slice("color.palette.".length);
+    const family = rest.match(/^(.+)-([1-9]\d*)$/);
+    const key = family ? family[1] : rest;
+    if (!slots.has(key)) slots.set(key, []);
+    slots.get(key).push(token.extensions?.corp?.locked === true);
+  }
+  return new Set([...slots].filter(([, marks]) => marks.every(Boolean)).map(([key]) => key));
+}
+
+// 10. A pack's locks.json (D-148): exactly {"locked": [...]}, read with pack.json's model; each name a core slot family
+// or paper or ink, once; never one the core already locks; the core minimum present, a family the core locks
+// counting as present.
+export function checkLocks(name, packJson, text, coreLight) {
+  const at = `${name} pack: ${LOCKS_FILE}`;
+  const model = modelOf(packJson);
+  if (model === "house-of-brands") return text === null ? [] : [`${at} in a house-of-brands pack, which locks nothing visible (S38, D-148)`];
+  if (!SHOWS_MARK.includes(model)) return [];
+  if (text === null) return [`${name} pack: no ${LOCKS_FILE}; a branded-house or endorsed pack locks the core minimum (spec.md 4.1, D-148)`];
+  const { value, problem } = parseOneKey(text, at, "locked", '{"locked": [...]}', "D-148");
+  if (problem) return [problem];
+  if (!Array.isArray(value)) return [`${at} is not exactly {"locked": [...]} (D-148)`];
+  const problems = [];
+  const known = coreSlotNames(coreLight);
+  const byCore = coreLocked(coreLight);
+  const seen = new Set();
+  for (const item of value) {
+    if (seen.has(item)) { problems.push(`${at} names ${item} twice (D-148)`); continue; }
+    seen.add(item);
+    if (typeof item !== "string" || !known.has(item)) problems.push(`${at} names ${item}, which is no core slot family nor paper or ink (D-148)`);
+    else if (byCore.has(item)) problems.push(`${at} names ${item}, which the core already locks; a repeat (D-148 (4))`);
+  }
+  for (const family of CORE_MINIMUM) {
+    if (!seen.has(family) && !byCore.has(family)) problems.push(`${at} lacks ${family} of the core minimum (${CORE_MINIMUM.join(", ")}; spec.md 4.1, D-148)`);
+  }
+  return problems;
+}
+
+// The lock check (D-148 (3)): a lower layer's re-pointings against a lock list, naming the family, the layer that
+// locks it and the file. Takes both as arguments, so it is tested before brands exist (OI-10).
+export function checkLockedRepointings(locked, repointed, { lockedBy, layer, file }) {
+  const problems = [];
+  for (const token of repointed) {
+    const rest = token.startsWith("color.palette.") ? token.slice("color.palette.".length) : null;
+    if (rest === null) continue;
+    const family = rest.match(/^(.+)-([1-9]\d*)$/);
+    if (family && locked.includes(family[1])) problems.push(`${layer}: ${file} re-points ${token}, in the family ${family[1]}, which ${lockedBy} locks (D-148)`);
+    else if (!family && locked.includes(rest)) problems.push(`${layer}: ${file} re-points ${token}, which ${lockedBy} locks (D-148)`);
+  }
+  return problems;
+}
+
+// 11. A pack's endorsement.json (D-146): exactly {"places": {"<place>": [<forms>]}}, read with pack.json's model;
+// each place on spec.md 4.1's list, about among them; each list of forms not empty, each form one of the four, once.
+export function checkEndorsement(name, packJson, text) {
+  const at = `${name} pack: ${ENDORSEMENT_FILE}`;
+  const model = modelOf(packJson);
+  if (model === "house-of-brands") return text === null ? [] : [`${at} in a house-of-brands pack, which shows no mark (S38, D-146)`];
+  if (!SHOWS_MARK.includes(model)) return [];
+  if (text === null) return [`${name} pack: no ${ENDORSEMENT_FILE}; a branded-house or endorsed pack names where it shows the mark (spec.md 4.1, D-146)`];
+  const shape = '{"places": {"<place>": [<forms>]}}';
+  const { value, problem } = parseOneKey(text, at, "places", shape, "D-146");
+  if (problem) return [problem];
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [`${at} is not exactly ${shape} (D-146)`];
+  const problems = [];
+  for (const [place, forms] of Object.entries(value)) {
+    if (!PLACES.includes(place)) { problems.push(`${at} names the place ${place}, which is not on spec.md 4.1's list (${PLACES.join(", ")}) (D-146)`); continue; }
+    if (!Array.isArray(forms)) { problems.push(`${at} is not exactly ${shape} (D-146)`); continue; }
+    if (forms.length === 0) problems.push(`${at} lists no form for ${place} (D-146)`);
+    const seen = new Set();
+    for (const form of forms) {
+      if (seen.has(form)) { problems.push(`${at} lists ${form} twice for ${place} (D-146)`); continue; }
+      seen.add(form);
+      if (!FORMS.includes(form)) problems.push(`${at} lists the form ${form} for ${place}, which is not one of the four (${FORMS.join(", ")}; D-146)`);
+    }
+  }
+  if (!("about" in value)) problems.push(`${at} has no about; every such pack shows the mark on its About screen (spec.md 4.1, D-146)`);
   return problems;
 }
 
