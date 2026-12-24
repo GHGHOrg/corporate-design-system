@@ -37,6 +37,38 @@ const REPOINTED = {
   dark: { "color.error": "rgba(183, 161, 130, 1)", "color.status-success": "rgba(110, 124, 253, 1)" },
   base: {},
 };
+// The CSS copy's lines that differ from the core's, each judged: only a re-pointed role's value may differ, and only
+// to its own theme's value. A line's theme is its block's: base in the plain :root, else the block's color-scheme;
+// a "}" at the line start closes the block (spec.md 4.7, D-110).
+function cssCopyDiffs(core, copy) {
+  const [a, b] = [core.split("\n"), copy.split("\n")];
+  let theme = "base";
+  const allowed = (line) => {
+    const m = line.match(/^ +--corp-color-([a-z-]+): (rgba\([^)]+\));$/);
+    return m && REPOINTED[theme][`color.${m[1]}`] === m[2];
+  };
+  const differing = [], problems = [];
+  for (let i = 1; i < a.length; i++) {
+    const scheme = b[i].match(/^ +color-scheme: (light|dark);$/);
+    if (scheme) theme = scheme[1];
+    else if (b[i].startsWith("}")) theme = "base";
+    if (a[i] === b[i]) continue;
+    if (!(allowed(b[i]) && a[i].replace(/:.*/, "") === b[i].replace(/:.*/, ""))) problems.push(`line ${i + 1}: not a re-pointed role's value in its block: ${b[i].trim()}`);
+    differing.push(b[i].trim());
+  }
+  return { differing, problems };
+}
+
+test("the CSS copy check refuses a re-pointed value in the other theme's block (the advisor's nit, step 7 follow-up)", () => {
+  const out = generateWebTokens(tokensDir);
+  const [core, copy] = [out.get("corp-core.css"), out.get("corp-core-finance.css")];
+  const lines = copy.split("\n");
+  const dark = lines.findIndex((l, i) => i > lines.findIndex((x) => x.includes("color-scheme: dark;")) && l.includes("--corp-color-error:"));
+  lines[dark] = lines[dark].replace(REPOINTED.dark["color.error"], REPOINTED.light["color.error"]);
+  const { problems } = cssCopyDiffs(core, lines.join("\n"));
+  assert.deepEqual(problems, [`line ${dark + 1}: not a re-pointed role's value in its block: --corp-color-error: ${REPOINTED.light["color.error"]};`]);
+});
+
 test("each pack's core copies: corp-core-<pack>.css and its three JSON files, the core's own but for the CSS's first line, which names the pack, and the re-pointed roles' values (D-138; spec.md 4.7.1)", () => {
   const out = generateWebTokens(tokensDir);
   for (const part of [".css", "-light.json", "-dark.json", "-base.json"]) {
@@ -47,17 +79,9 @@ test("each pack's core copies: corp-core-<pack>.css and its three JSON files, th
       assert.equal(b.length, a.length, "the same lines");
       assert.notEqual(b[0], a[0]);
       assert.match(b[0], /^\/\* Corporate Design System: the core layer's tokens, resolved through the finance pack, as CSS custom properties \(spec\.md 4\.7\)\. Generated from the token files; do not edit\. \*\/$/);
-      // The light values sit in :root, the dark ones in each dark block; every other line is the core's own.
-      const allowed = (line) => {
-        const m = line.match(/^ +--corp-color-([a-z-]+): (rgba\([^)]+\));$/);
-        return m && [REPOINTED.light, REPOINTED.dark].some((v) => v[`color.${m[1]}`] === m[2]);
-      };
-      const differing = [];
-      for (let i = 1; i < a.length; i++) {
-        if (a[i] === b[i]) continue;
-        assert.ok(allowed(b[i]) && a[i].replace(/:.*/, "") === b[i].replace(/:.*/, ""), `line ${i + 1}: only a re-pointed role's value differs: ${b[i]}`);
-        differing.push(b[i].trim());
-      }
+      // The light values sit in the light block, the dark ones in each dark block; every other line is the core's own.
+      const { differing, problems } = cssCopyDiffs(core, copy);
+      assert.deepEqual(problems, []);
       const darkBlocks = (core.match(/--corp-color-error:/g) ?? []).length - 1;
       assert.equal(differing.length, 3 + 2 * darkBlocks, `every line but the first and the re-pointed roles: ${differing.join(" | ")}`);
     } else {
