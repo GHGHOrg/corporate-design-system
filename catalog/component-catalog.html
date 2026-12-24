@@ -145,6 +145,9 @@
   --corp-color-bar-pill: #1C4F6C;
   --corp-color-bar-line: rgba(0, 0, 0, 0);
   --corp-color-error: #B71824;
+  --corp-color-status-warning: #A5721B;
+  --corp-color-status-success: #558D57;
+  --corp-color-status-info: #317FFF;
   --corp-color-press: rgba(10, 26, 54, 0.1);
   --corp-color-hover: rgba(10, 26, 54, 0.05);
   --corp-color-scrim: rgba(10, 26, 54, 0.5);
@@ -198,6 +201,9 @@
   --corp-color-bar-pill: rgba(0, 0, 0, 0);
   --corp-color-bar-line: #E0BC4A;
   --corp-color-error: #FC928A;
+  --corp-color-status-warning: #BA7F14;
+  --corp-color-status-success: #57A45B;
+  --corp-color-status-info: #73B1FF;
   --corp-color-press: rgba(255, 255, 255, 0.1);
   --corp-color-hover: rgba(255, 255, 255, 0.06);
   --corp-color-scrim: rgba(0, 0, 0, 0.6);
@@ -328,13 +334,20 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 .summary .k { font: 400 14px/20px var(--catalog-sans); color: var(--corp-color-on-summary-muted); }
 .summary .btn.out { border-color: var(--corp-color-button-on-summary-line); color: var(--corp-color-button-on-summary-text); align-self: flex-start; }
 .notice { display: flex; gap: var(--corp-space-gap); align-items: flex-start; font: 400 14px/20px var(--catalog-sans); }
-.notice svg { color: var(--corp-color-icon-action); width: var(--corp-icon-size-small); height: var(--corp-icon-size-small); }
+.notice svg { color: var(--corp-color-status-info); width: var(--corp-icon-size-small); height: var(--corp-icon-size-small); }
 .warn { display: flex; gap: var(--corp-space-gap); align-items: center; font: 500 14px/20px var(--catalog-sans); }
-.warn svg { color: var(--corp-color-icon-action); width: var(--corp-icon-size-small); height: var(--corp-icon-size-small); }
+.warn svg { color: var(--corp-color-status-warning); width: var(--corp-icon-size-small); height: var(--corp-icon-size-small); }
 .blocked { border: var(--corp-layer-blocked-outline) solid var(--corp-color-error); border-radius: var(--corp-radius-default); padding: var(--corp-space-inset); display: flex; gap: var(--corp-space-gap); align-items: flex-start; background: var(--corp-color-card); font: 400 14px/20px var(--catalog-sans); }
 .blocked svg { color: var(--corp-color-error); width: var(--corp-field-mark-size); height: var(--corp-field-mark-size); } .blocked b { font-weight: 500; color: var(--corp-color-error); }
-.done { display: flex; gap: var(--corp-space-gap); align-items: center; } .done svg { color: var(--corp-color-icon-action); }
+.done { display: flex; gap: var(--corp-space-gap); align-items: center; } .done svg { color: var(--corp-color-status-success); }
 .step { font: 500 14px/20px var(--catalog-cond); color: var(--corp-color-text-secondary); }
+
+/* Endorsement slot (7.10, D-147, D-155): every form in text; the words at type.body (16/24), the symbol at icon.size.
+   The dashed line marks the clear space, not the mark: the symbol's height on every side, or with no symbol the
+   words' line height (type.body.line-height, 24). The mark here is a stand-in, never the group's artwork. */
+.endorse { display: inline-flex; align-items: center; gap: var(--corp-space-gap); align-self: flex-start; color: var(--corp-color-text); font: 400 16px/24px var(--catalog-sans); padding: var(--corp-icon-size); outline: 1px dashed var(--corp-color-text-secondary); outline-offset: -1px; }
+.endorse.words { padding: 24px; }
+.endorse svg { width: var(--corp-icon-size); height: var(--corp-icon-size); flex: none; fill: none; stroke: currentColor; stroke-width: var(--corp-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 
 /* Layers (7.6) */
 .stage { position: relative; height: 260px; border-radius: var(--corp-radius-default); overflow: hidden; background: var(--corp-color-page); border: 1px dashed var(--corp-color-divider); }
@@ -554,6 +567,17 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
   <span class="lbl">Comparison table: two number columns under column heads</span>
 </template>
 
+<template id="t-endorse">
+  <span class="endorse" data-form="words-with-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/></svg><span>Group name</span></span>
+  <span class="lbl">Words with symbol, on the page: a stand-in mark. The dashed line is the clear space, the symbol's height on every side; the words follow the reading direction</span>
+  <span class="endorse words" data-form="words-only"><span>Group name</span></span>
+  <span class="lbl">Words only: the clear space is the words' line height</span>
+  <span class="endorse" data-form="symbol-only"><svg viewBox="0 0 24 24" role="img" aria-label="Group name"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/></svg></span>
+  <span class="lbl">Symbol only: read aloud as the group's name; never mirrored</span>
+  <div class="card"><div class="pad"><span class="endorse" data-form="words-with-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/></svg><span>Group name</span></span></div></div>
+  <span class="lbl">On a card, as on an About screen. The full logo is not drawn: it waits for a one-colour version</span>
+</template>
+
 <section data-t="t-buttons" data-layer="core"><h2>Buttons, icon buttons and links</h2><p>One main action per screen is filled; every other action is an outline or text button (spec.md 7.1, rule 10). Hover is a lighter layer than pressed; the focus ring shows on keyboard focus only (4.5).</p></section>
 <section data-t="t-fields" data-layer="core"><h2>Fields</h2><p>Standard and dense, pick and date fields, an original value and a derived value (7.2).</p></section>
 <section data-t="t-selection" data-layer="core"><h2>Selection controls</h2><p>Checkbox, radio button and filter chips (7.3). The checkbox's mark is the check icon, at checkbox.mark-size in both sizes (D-105).</p></section>
@@ -562,6 +586,7 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
 <section data-t="t-layers" data-layer="core"><h2>Layers</h2><p>Every layer is drawn inside the window (rule 11): dialog, menu, choice layer and both date pickers (7.6).</p></section>
 <section data-t="t-wide" data-layer="core" data-wide><h2>Larger windows</h2><p>From medium up (breakpoint.medium), the date picker opens next to its field and the side rail replaces the bar; content is capped at layout.max-width in columns (4.4, 7.6, 7.7).</p></section>
 <section data-t="t-nav" data-layer="core"><h2>Navigation and data display</h2><p>The bottom bar's three variants, tabs inside a screen, and the comparison table (7.7, 7.8).</p></section>
+<section data-t="t-endorse" data-layer="core"><h2>Endorsement slot</h2><p>The group's endorsement mark, shown by branded-house and endorsed products in the places their pack names, today the About screen (spec.md 4.1, 7.10). Every form in text; the words at least type.body, the symbol at least icon.size. The mark drawn here is a stand-in: the artwork and its words come from the group brand team (D-155).</p></section>
 
 <!-- ======================= The finance pack: apps that take it ======================= -->
 <h2 class="layer-head" data-layer="finance">The finance pack</h2>
