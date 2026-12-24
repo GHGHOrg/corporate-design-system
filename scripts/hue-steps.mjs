@@ -64,7 +64,7 @@ export const PLACED = {
   core: {
     navy: NAVY,
     gold: ["#E0BC4A", "#C9A227"],
-    bronze: ["#E2BF8D", "#7A541F"],
+    bronze: ["#B7A182", "#7F5714"], // re-placed 2026-12-24 for the finance pack's error (D-151); was #E2BF8D, #7A541F
     indigo: ["#9FA8DA", "#3949AB"],
     orange: ["#FFB74D", "#A04F00"],
     purple: ["#CE93D8", "#7B1FA2"],
@@ -72,17 +72,26 @@ export const PLACED = {
     brown: ["#BCAAA4", "#6D4C41"],
     lime: ["#DCE775", "#5D6B00"],
     teal: ["#4DD0E1", "#00696F"],
+    // The status ramps (D-150): each placed at its two roles' steps, light and dark.
+    crimson: ["#B71824", "#FC928A"],
+    amber: ["#A5721B", "#BA7F14"],
+    emerald: ["#558D57", "#57A45B"],
+    azure: ["#317FFF", "#73B1FF"],
   },
   finance: {
     green: ["#8FE08A", "#7FD47A", "#1B6B1F"],
     red: ["#FFC2BB", "#FFB4AB", "#B3261E"],
+    // The finance pack's status ramps (D-151), the targets of its re-pointed success and info families.
+    iris: ["#8B45FA", "#6E7CFD"],
+    steelblue: ["#5185C7", "#73B1FF"],
   },
 };
 
 // The slot families and the ramp each points to (spec.md 4.2, Slot families; D-135, D-137).
 export const FAMILIES = {
   core: [
-    ["primary", "navy"], ["neutral", "navy"], ["action", "gold"], ["error", "bronze"],
+    ["primary", "navy"], ["neutral", "navy"], ["action", "gold"], ["error", "crimson"],
+    ["warning", "amber"], ["success", "emerald"], ["info", "azure"], // D-150
     ["data-1", "indigo"], ["data-2", "orange"], ["data-3", "purple"], ["data-4", "blue"], ["data-5", "brown"], ["data-6", "lime"], ["data-7", "teal"],
   ],
   finance: [["gain", "green"], ["loss", "red"]],
