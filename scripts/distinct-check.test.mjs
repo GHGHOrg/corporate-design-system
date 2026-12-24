@@ -4,7 +4,13 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WAYS, FLOOR, STATUS, KEEP_APART, DATA, PACK_OWN, EXCEPTIONS, deltaE00, labOf, measure, judge } from "./distinct-check.mjs";
+import { spawnSync } from "node:child_process";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { WAYS, FLOOR, STATUS, KEEP_APART, DATA, PACK_OWN, EXCEPTIONS, deltaE00, labOf, measure, judge, checkAll } from "./distinct-check.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const tokensDir = join(here, "..", "tokens");
 
 // Source: ciede2000testdata.txt, https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/dataNprograms/
 // ciede2000testdata.txt, 1,830 bytes, SHA-256 44aebb39107128328add54fbef5ac8ee89909e50508f448a1580adea2058a4b8
@@ -97,4 +103,49 @@ test("the floor for data and pack colours: as seen normally only, simulated valu
   const excused = judge({ ...pair, values: { normal: 9.9, protan: 20, deutan: 20, tritan: 20 }, exceptions });
   assert.deepEqual(excused.problems, []);
   assert.deepEqual(excused.known, ["finance copy dark: color.status-success vs finance.color.gain 9.90 as seen normally, an exception: made-up (D-149)"]);
+});
+
+// Iteration 13, step 8 (plan decision 3; spec.md 4.2): the real files, the core and the finance copy.
+test("the real pair that must pass: core light status-warning #A5721B vs status-success #558D57, 10.0 in protan, at the floor (D-150)", () => {
+  const values = measure("#A5721B", "#558D57");
+  assert.equal(values.protan.toFixed(1), "10.0");
+  assert.ok(values.protan >= FLOOR, `${values.protan} at or over the floor`);
+  assert.deepEqual(judge({ label: "core", theme: "light", a: "color.status-warning", b: "color.status-success", values, every: true }).problems, []);
+});
+
+test("the real token files pass, and the thirteen pairs under 11 are reported as known, each at its recorded value: D-150's seven status pairs and its amendment's six status-against-keep-apart pairs", () => {
+  const { problems, known } = checkAll(tokensDir);
+  assert.deepEqual(problems, []);
+  const seven = [
+    ["core light", "color.status-warning", "color.status-success", "10.0", "protan"],
+    ["core light", "color.error", "color.status-warning", "10.2", "deutan"],
+    ["core light", "color.status-success", "color.status-info", "10.4", "tritan"],
+    ["core dark", "color.status-success", "color.status-info", "10.3", "tritan"],
+    ["core dark", "color.status-warning", "color.status-success", "10.3", "protan"],
+    ["finance copy light", "color.status-success", "color.status-info", "10.7", "deutan"],
+    ["finance copy light", "color.error", "color.status-warning", "10.9", "protan"],
+  ];
+  // D-150 as amended 2026-12-24 (step 8): dark icon-action and link are one colour, the dark gold, so four distinct pairs.
+  const six = [
+    ["core dark", "color.error", "color.icon-action", "10.13", "tritan"],
+    ["core dark", "color.error", "color.link", "10.13", "tritan"],
+    ["core dark", "color.status-info", "color.text-secondary", "10.68", "protan"],
+    ["finance copy dark", "color.error", "color.icon-action", "10.06", "tritan"],
+    ["finance copy dark", "color.error", "color.link", "10.06", "tritan"],
+    ["finance copy dark", "color.status-info", "color.text-secondary", "10.68", "protan"],
+  ];
+  const close = known.filter((k) => k.includes("close to the floor"));
+  assert.equal(close.length, 13, close.join("\n"));
+  for (const [at, a, b, value, way] of [...seven, ...six]) {
+    const line = close.find((k) => k.startsWith(`${at}: ${a} vs ${b} `) && k.includes(` in ${way},`));
+    assert.ok(line, `${at}: ${a} vs ${b} in ${way} reported`);
+    const measured = Number(line.match(/ (\d+\.\d\d) in /)[1]);
+    assert.equal(value.length === 4 ? measured.toFixed(1) : measured.toFixed(2), value, line);
+  }
+});
+
+test("the distinct-check command exits 0 on the real files and ends with ok", () => {
+  const run = spawnSync(process.execPath, [join(here, "distinct-check.mjs"), tokensDir], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /distinct-check: ok\n?$/);
 });
