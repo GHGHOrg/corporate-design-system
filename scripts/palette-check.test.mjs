@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { collect, readTokens, readPacks } from "./token-check.mjs";
-import { STEPS, PROVISIONAL_TEXT, TIED_LITERALS, NONE_LITERALS, CHAINS, checkTiers, checkThemesAgree, checkRamps, checkAll } from "./palette-check.mjs";
+import { STEPS, PROVISIONAL_TEXT, TIED_LITERALS, NONE_LITERALS, CHAINS, checkTiers, checkThemesAgree, checkRamps, checkAll, lockedItems } from "./palette-check.mjs";
 import { PLACED, place, computeRamp } from "./hue-steps.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -104,8 +104,10 @@ const expect = (problems, ...messages) => {
   for (const m of messages) assert.ok(problems.includes(m), `missing: ${m}\ngot:\n${problems.join("\n")}`);
 };
 
-// Iteration 14, step 5: the core's real theme files hold the three tiers (the finance pack's from step 6).
-test("the real core theme files pass every tier rule: 152 hues (119 provisional), 167 slots, roles as references (D-134 to D-139)", () => {
+// Iteration 14, step 5: the core's real theme files hold the three tiers (the finance pack's from step 6). Iteration
+// 13, step 6: with the four status ramps (60 hues, 52 provisional), the three new families (45 slots) and the status
+// roles on D-150's placed steps.
+test("the real core theme files pass every tier rule: 212 hues (171 provisional), 212 slots, roles as references, the status roles on their placed steps (D-134 to D-139, D-150)", () => {
   const core = readTokens(join(here, "..", "tokens"));
   const problems = [
     ...checkTiers(core.light, { layer: "core", theme: "light" }),
@@ -118,14 +120,24 @@ test("the real core theme files pass every tier rule: 152 hues (119 provisional)
   for (const theme of ["light", "dark"]) {
     const names = [...core[theme].keys()];
     const hues = names.filter((n) => n.startsWith("color.hue."));
-    assert.equal(hues.length, 152, `${theme}: hues`);
-    assert.equal(hues.filter((n) => core[theme].get(n).extensions?.corp?.provisional === true).length, 119, `${theme}: provisional hues`);
-    assert.equal(names.filter((n) => n.startsWith("color.palette.")).length, 167, `${theme}: slots`);
+    assert.equal(hues.length, 212, `${theme}: hues`);
+    assert.equal(hues.filter((n) => core[theme].get(n).extensions?.corp?.provisional === true).length, 171, `${theme}: provisional hues`);
+    assert.equal(names.filter((n) => n.startsWith("color.palette.")).length, 212, `${theme}: slots`);
+  }
+  const steps = { light: { error: 10, "status-warning": 8, "status-success": 8, "status-info": 7 }, dark: { error: 6, "status-warning": 7, "status-success": 7, "status-info": 6 } };
+  const family = { error: "error", "status-warning": "warning", "status-success": "success", "status-info": "info" };
+  for (const theme of ["light", "dark"]) {
+    for (const [role, step] of Object.entries(steps[theme])) {
+      assert.equal(core[theme].get(`color.${role}`).value, `{color.palette.${family[role]}-${step}}`, `${theme} ${role}`);
+      const hue = core[theme].get(`color.palette.${family[role]}-${step}`).value.slice(1, -1);
+      assert.equal(core[theme].get(hue).extensions?.corp?.provisional, undefined, `${theme} ${role}: ${hue} is a placed step (D-150)`);
+    }
   }
 });
 
 // Iteration 14, step 6: the finance pack's real theme files too, so the whole check passes on the real files (D-137).
-test("the real finance pack passes every tier rule: 30 hues (24 provisional), 30 slots, roles as references; and checkAll passes on the real files", () => {
+// Iteration 13, step 7: with iris and steelblue (30 hues, 26 provisional), each placed step not provisional (D-151).
+test("the real finance pack passes every tier rule: 60 hues (50 provisional), 30 slots, roles as references, iris's and steelblue's placed steps; and checkAll passes on the real files", () => {
   const dir = join(here, "..", "tokens");
   const core = readTokens(dir);
   const { finance } = readPacks(dir);
@@ -140,9 +152,15 @@ test("the real finance pack passes every tier rule: 30 hues (24 provisional), 30
   for (const theme of ["light", "dark"]) {
     const names = [...finance[theme].keys()];
     const hues = names.filter((n) => n.startsWith("finance.color.hue."));
-    assert.equal(hues.length, 30, `${theme}: hues`);
-    assert.equal(hues.filter((n) => finance[theme].get(n).extensions?.corp?.provisional === true).length, 24, `${theme}: provisional hues`);
+    assert.equal(hues.length, 60, `${theme}: hues`);
+    assert.equal(hues.filter((n) => finance[theme].get(n).extensions?.corp?.provisional === true).length, 50, `${theme}: provisional hues`);
     assert.equal(names.filter((n) => n.startsWith("finance.color.palette.")).length, 30, `${theme}: slots`);
+    const placed = { "iris-8": "#8B45FA", "iris-7": "#6E7CFD", "steelblue-7": "#5185C7", "steelblue-6": "#73B1FF" };
+    for (const [step, hex] of Object.entries(placed)) {
+      const token = finance[theme].get(`finance.color.hue.${step}`);
+      assert.equal(token.value.hex, hex, `${theme} ${step} (D-151)`);
+      assert.equal(token.extensions?.corp?.provisional, undefined, `${theme} ${step}: placed, not provisional`);
+    }
   }
   assert.deepEqual(checkAll(core, readPacks(dir)), []);
 });
@@ -363,8 +381,45 @@ test("the provisional mark: on a ramp's hue only, true, with its $description; n
     "core light color.hue.white: only a ramp's hue is marked provisional (D-136)",
     "core light color.palette.primary-4: only a ramp's hue is marked provisional (D-136)",
     "core light color.page: only a ramp's hue is marked provisional (D-136)",
-    "core light color.hue.navy-9: $extensions.corp holds tint; only base and provisional (spec.md 4.1)",
+    "core light color.hue.navy-9: $extensions.corp holds tint; only base, provisional and locked (spec.md 4.1)",
   );
+});
+
+// Iteration 13, step 4 (D-144): the lock mark, `"$extensions": {"corp": {"locked": true}}`.
+const lockSlot = (raw, t, name, value = true) => (slots(raw, t)[name] = { ...slots(raw, t)[name], $extensions: { corp: { locked: value } } });
+const lockFamily = (raw, t, word) => { for (let n = 1; n <= 15; n++) lockSlot(raw, t, `${word}-${n}`); };
+
+test("D-144: the lock mark on every slot of a family, or on paper or ink alone, in both themes, passes, and lockedItems lists them", () => {
+  const problems = run((raw) => inBoth(raw, (t) => { lockFamily(raw, t, "action"); lockSlot(raw, t, "paper"); }));
+  assert.deepEqual(problems, []);
+  const file = coreFile("light");
+  for (let n = 1; n <= 15; n++) file.color.palette[`action-${n}`] = { ...file.color.palette[`action-${n}`], $extensions: { corp: { locked: true } } };
+  file.color.palette.paper = { ...file.color.palette.paper, $extensions: { corp: { locked: true } } };
+  assert.deepEqual(lockedItems(collect(file), "core"), ["action", "paper"]);
+  assert.deepEqual(lockedItems(collect(coreFile("light")), "core"), []);
+  assert.deepEqual(lockedItems(readTokens(join(here, "..", "tokens")).light, "core"), [], "the core locks nothing (D-148: locks are per industry)");
+});
+
+test("D-144 (1) to (3): the mark only on slots, only true, on every slot of a family or none; in one theme only it fails as a slot that differs", () => {
+  const problems = run((raw) =>
+    inBoth(raw, (t) => {
+      hues(raw, t)["navy-3"] = { ...hues(raw, t)["navy-3"], $extensions: { corp: { locked: true } } };
+      roles(raw, t).page = { ...roles(raw, t).page, $extensions: { corp: { locked: true } } };
+      lockSlot(raw, t, "action-2", "yes");
+      lockSlot(raw, t, "neutral-1", false);
+    }),
+  );
+  expect(
+    problems,
+    "core light color.hue.navy-3: carries $extensions.corp.locked; only a slot does (D-144)",
+    "core light color.page: carries $extensions.corp.locked; only a slot does (D-144)",
+    'core light color.palette.action-2: $extensions.corp.locked is "yes", not true (D-144)',
+    "core light color.palette.neutral-1: $extensions.corp.locked is false, not true; a slot not locked carries no locked field (D-144)",
+    "core light slot family action: 1 of 15 slots carry $extensions.corp.locked; a family is locked on every slot or none (D-144)",
+    "core light slot family neutral: 1 of 15 slots carry $extensions.corp.locked; a family is locked on every slot or none (D-144)",
+  );
+  const oneTheme = run((raw) => lockFamily(raw, "light", "action"));
+  expect(oneTheme, "core color.palette.action-1 differs between light and dark; hues and slots are the same in both theme files (D-134)");
 });
 
 // Iteration 14, step 3: the two rules that need the colour maths (scripts/hue-steps.mjs; spec.md 4.2; D-135, D-136).
@@ -434,6 +489,7 @@ test("the command exits 1 and names the problem on a broken folder, 0 on a sound
     const good = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
     assert.equal(good.status, 0, good.stdout + good.stderr);
     assert.match(good.stdout, /palette-check: ok/);
+    assert.match(good.stdout, /palette-check: known: locked: core none; finance none/, "D-144 (5): the locked families and single slots listed");
     const broken = coreFile("light");
     broken.color.page = { $value: lit(1, 1, 1) };
     write(broken, coreFile("dark"));

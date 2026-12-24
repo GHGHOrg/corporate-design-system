@@ -69,11 +69,14 @@ test("the grid: navy's 13 colours and the midpoints of its two widest gaps, step
   near(GRID[7], (GRID[6] + GRID[8]) / 2, 1e-9, "step 8 the midpoint of steps 7 and 9");
 });
 
-test("the placement rule: today's colours on spec.md 4.2's steps, with its distances; none 3 L* off", () => {
+// The colours placed before iteration 13 (bronze at its re-placed values, D-151), with spec.md 4.2's limit of 3 L*
+// for them; the status ramps placed in iteration 13 are pinned by the next test (decision 9 of
+// plan/iterations/13-locks-and-endorsement.md), which also holds the key lists and counts of every placed colour.
+test("the placement rule: the colours placed before iteration 13 on spec.md 4.2's steps, with its distances; none 3 L* off", () => {
   const table = {
     core: {
       gold: { "#E0BC4A": [5, "1.3"], "#C9A227": [6, "0.1"] },
-      bronze: { "#E2BF8D": [5, "0.5"], "#7A541F": [10, "1.3"] },
+      bronze: { "#B7A182": [6, "1.0"], "#7F5714": [10, "2.7"] },
       indigo: { "#9FA8DA": [6, "1.3"], "#3949AB": [10, "2.4"] },
       orange: { "#FFB74D": [5, "0.7"], "#A04F00": [9, "0.8"] },
       purple: { "#CE93D8": [6, "0.3"], "#7B1FA2": [11, "1.9"] },
@@ -87,8 +90,6 @@ test("the placement rule: today's colours on spec.md 4.2's steps, with its dista
       red: { "#FFC2BB": [4, "1.4"], "#FFB4AB": [5, "1.3"], "#B3261E": [10, "2.2"] },
     },
   };
-  assert.deepEqual(Object.keys(PLACED.core), ["navy", ...Object.keys(table.core)]);
-  assert.deepEqual(Object.keys(PLACED.finance), Object.keys(table.finance));
   assert.deepEqual(PLACED.core.navy, NAVY);
   let largest = 0;
   for (const layer of ["core", "finance"]) {
@@ -105,8 +106,45 @@ test("the placement rule: today's colours on spec.md 4.2's steps, with its dista
   }
   assert.ok(largest < 3, `largest distance ${largest}`);
   near(largest, 2.74, 0.005, "the largest distance, the finance pack's #8FE08A");
-  assert.equal(Object.values(PLACED.core).flat().length, 31, "31 placed colours in the core");
-  assert.equal(Object.values(PLACED.finance).flat().length, 6, "6 in the finance pack");
+});
+
+// The status ramps placed in iteration 13 (D-150, D-151): each pair placed with place(), each colour on the step it
+// takes alone (none moved by a clash), its distance as spec.md 4.2's table gives it. Five lie further than 3 L* from
+// their step's L*, #5185C7 the furthest; the distances bind nothing, since contrast-check measures the placed hexes
+// (D-150). The key lists and counts of every placed colour, moved here whole (decision 9).
+test("the placement rule: the status ramps placed in iteration 13 (D-150, D-151), and every placed colour's keys and counts", () => {
+  const table = {
+    core: {
+      crimson: { "#B71824": [10, "1.8"], "#FC928A": [6, "3.2"] },
+      amber: { "#A5721B": [8, "1.0"], "#BA7F14": [7, "0.6"] },
+      emerald: { "#558D57": [8, "2.7"], "#57A45B": [7, "2.7"] },
+      azure: { "#317FFF": [7, "3.2"], "#73B1FF": [6, "2.7"] },
+    },
+    finance: {
+      iris: { "#8B45FA": [8, "3.2"], "#6E7CFD": [7, "1.5"] },
+      steelblue: { "#5185C7": [7, "3.7"], "#73B1FF": [6, "2.7"] },
+    },
+  };
+  let largest = { d: 0, hex: null };
+  for (const layer of ["core", "finance"]) {
+    for (const [ramp, rows] of Object.entries(table[layer])) {
+      assert.deepEqual([...PLACED[layer][ramp]].sort(), Object.keys(rows).sort(), `${ramp}'s colours`);
+      const steps = place(PLACED[layer][ramp]);
+      for (const [hex, [step, distance]] of Object.entries(rows)) {
+        assert.equal(steps.get(step), hex, `${ramp} ${hex} on step ${step}`);
+        assert.equal(placeLs([lStar(hex)])[0], step, `${ramp} ${hex} takes step ${step} alone, moved by no clash`);
+        const d = Math.abs(lStar(hex) - GRID[step - 1]);
+        assert.equal(d.toFixed(1), distance, `${ramp} ${hex}'s distance`);
+        if (d > largest.d) largest = { d, hex };
+      }
+    }
+  }
+  assert.equal(largest.hex, "#5185C7", "the furthest, the finance pack's steelblue-7");
+  assert.equal(largest.d.toFixed(1), "3.7");
+  assert.deepEqual(Object.keys(PLACED.core), ["navy", "gold", "bronze", "indigo", "orange", "purple", "blue", "brown", "lime", "teal", "crimson", "amber", "emerald", "azure"]);
+  assert.deepEqual(Object.keys(PLACED.finance), ["green", "red", "iris", "steelblue"]);
+  assert.equal(Object.values(PLACED.core).flat().length, 39, "39 placed colours in the core");
+  assert.equal(Object.values(PLACED.finance).flat().length, 10, "10 in the finance pack");
 });
 
 test("the placement rule's two cases on made-up L*: a tie goes to the lighter step; a shared step sends the one further off to the nearest free step on its own side", () => {
@@ -139,7 +177,7 @@ test("the computed steps: placed colours kept, every computed step on its grid L
       for (let i = 1; i < 15; i++) assert.ok(lStar(steps[i].hex) < lStar(steps[i - 1].hex), `${ramp} step ${i + 1} (${steps[i].hex}) darker than step ${i} (${steps[i - 1].hex})`);
     }
   }
-  assert.equal(computed, 119 + 24, "119 computed steps in the core, 24 in the finance pack");
+  assert.equal(computed, 171 + 50, "171 computed steps in the core, 50 in the finance pack");
 });
 
 // What the bisection needs (spec.md 4.2): along each search, sampled at 1001 points of OK lightness 0 to 1, "L* below
@@ -172,7 +210,7 @@ test("along every search the method makes, L* crosses the step's target once, an
       }
     }
   }
-  assert.ok(searches >= 143, `${searches} searches`);
+  assert.ok(searches >= 171 + 50, `${searches} searches`);
   console.log(`hue-steps: ${searches} searches; ${falls} sampled falls in L*, the highest from L* ${highest === -Infinity ? "none" : highest.toFixed(3)}`);
 });
 
@@ -192,42 +230,48 @@ test("componentsText writes a colour's components as the token files do, checked
 });
 
 test("the printout: each group's lines in the files' layout, one per token, which parse and pass the tier rules", () => {
+  // The core's families (D-150): error re-pointed to crimson; warning, success and info, after error, on the new ramps.
   assert.deepEqual(FAMILIES.core, [
-    ["primary", "navy"], ["neutral", "navy"], ["action", "gold"], ["error", "bronze"],
+    ["primary", "navy"], ["neutral", "navy"], ["action", "gold"], ["error", "crimson"],
+    ["warning", "amber"], ["success", "emerald"], ["info", "azure"],
     ["data-1", "indigo"], ["data-2", "orange"], ["data-3", "purple"], ["data-4", "blue"], ["data-5", "brown"], ["data-6", "lime"], ["data-7", "teal"],
   ]);
   assert.deepEqual(FAMILIES.finance, [["gain", "green"], ["loss", "red"]]);
   const core = groupLines("core");
   assert.deepEqual(groupLines("core"), core, "two runs identical");
-  assert.equal(core.length, 2 + 152 + 2 + 167);
+  assert.equal(core.length, 2 + 212 + 2 + 212);
   assert.equal(core[0], '    "hue": {');
   assert.equal(core[1], '      "navy-1": { "$value": { "colorSpace": "srgb", "components": [0.9216, 0.9412, 0.9725], "hex": "#EBF0F8" } },');
   assert.match(core[4], /^ {6}"navy-4": \{ "\$value": \{ "colorSpace": "srgb", "components": \[[0-9., ]+\], "hex": "#[0-9A-F]{6}" \}, "\$description": "Provisional: computed \(spec\.md 4\.2\); replaced when its brand or pack owner approves a value", "\$extensions": \{ "corp": \{ "provisional": true \} \} \},$/);
-  assert.equal(core[151], '      "white": { "$value": { "colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF" } },');
-  assert.equal(core[152], '      "black": { "$value": { "colorSpace": "srgb", "components": [0.0, 0.0, 0.0], "hex": "#000000" } }');
-  assert.equal(core[153], "    },");
-  assert.equal(core[154], '    "palette": {');
-  assert.equal(core[155], '      "primary-1": { "$value": "{color.hue.navy-1}" },');
+  assert.equal(core[211], '      "white": { "$value": { "colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF" } },');
+  assert.equal(core[212], '      "black": { "$value": { "colorSpace": "srgb", "components": [0.0, 0.0, 0.0], "hex": "#000000" } }');
+  assert.equal(core[213], "    },");
+  assert.equal(core[214], '    "palette": {');
+  assert.equal(core[215], '      "primary-1": { "$value": "{color.hue.navy-1}" },');
   assert.equal(core.at(-3), '      "paper": { "$value": "{color.hue.white}" },');
   assert.equal(core.at(-2), '      "ink": { "$value": "{color.hue.black}" }');
   assert.equal(core.at(-1), "    },");
-  assert.equal(core.filter((l) => l.includes(PROVISIONAL_TEXT)).length, 119);
+  assert.equal(core.filter((l) => l.includes(PROVISIONAL_TEXT)).length, 171);
+  assert.ok(core.includes('      "error-1": { "$value": "{color.hue.crimson-1}" },'), "the error family on crimson");
+  assert.ok(core.includes('      "info-15": { "$value": "{color.hue.azure-15}" },'), "the info family on azure");
 
   const finance = groupLines("finance");
-  assert.equal(finance.length, 2 + 30 + 2 + 30);
+  assert.equal(finance.length, 2 + 60 + 2 + 30);
   assert.equal(finance[0], '      "hue": {');
   assert.match(finance[1], /^ {8}"green-1": \{ "\$value": /);
-  assert.equal(finance[31], "      },");
-  assert.equal(finance[33], '        "gain-1": { "$value": "{finance.color.hue.green-1}" },');
-  assert.equal(finance.filter((l) => l.includes(PROVISIONAL_TEXT)).length, 24);
+  assert.match(finance[31], /^ {8}"iris-1": \{ "\$value": /);
+  assert.match(finance[46], /^ {8}"steelblue-1": \{ "\$value": /);
+  assert.equal(finance[61], "      },");
+  assert.equal(finance[63], '        "gain-1": { "$value": "{finance.color.hue.green-1}" },');
+  assert.equal(finance.filter((l) => l.includes(PROVISIONAL_TEXT)).length, 50);
 
   // Wrapped as a theme file, the lines parse and pass the tier rules (the roles are checked at steps 5 and 6).
   const wrap = (lines, open, close) => JSON.parse(`${open}\n${lines.join("\n").replace(/,$/, "")}\n${close}`);
   const coreTokens = collect(wrap(core, '{ "color": { "$type": "color",', "} }"));
-  assert.equal(coreTokens.size, 152 + 167);
+  assert.equal(coreTokens.size, 212 + 212);
   assert.deepEqual(checkTiers(coreTokens, { layer: "core", theme: "light" }), []);
   const financeTokens = collect(wrap(finance, '{ "finance": { "color": { "$type": "color",', "} } }"));
-  assert.equal(financeTokens.size, 60);
+  assert.equal(financeTokens.size, 90);
   assert.deepEqual(checkTiers(financeTokens, { layer: "finance", theme: "light", core: coreTokens }), []);
 });
 

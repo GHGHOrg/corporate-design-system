@@ -141,11 +141,20 @@ test("the real pack's pairs are measured: the finance pack's gain and loss on ca
 });
 
 // Iteration 14, step 7 (D-138; spec.md 4.7): contrast-check measures each pack's resolved core copy.
-test("each pack's core copy is measured too: with nothing re-pointed, every pair as the core's", () => {
+// Iteration 13, step 7 (D-151 as amended): the finance copy re-points error, success and info; a pair differs from the
+// core's exactly when one of its colours is a re-pointed role in that theme (dark status-info is #73B1FF in both).
+test("each pack's core copy is measured too: every pair as the core's but those of the re-pointed roles", () => {
   const { results, copies } = checkAll(tokensDir, pairsPath);
   assert.deepEqual(copies.map((c) => c.pack), ["finance"]);
   assert.equal(copies[0].results.length, results.length);
-  copies[0].results.forEach((r, i) => assert.equal(r.ratio, results[i].ratio, `${r.theme} ${r.fg} on ${r.bg}`));
+  const repointed = { light: ["error", "status-success", "status-info"], dark: ["error", "status-success"] };
+  copies[0].results.forEach((r, i) => {
+    const label = `${r.theme} ${r.fg} on ${r.bg}`;
+    assert.deepEqual([r.theme, r.fg, r.bg], [results[i].theme, results[i].fg, results[i].bg], label);
+    if (repointed[r.theme].includes(r.fg) || repointed[r.theme].includes(r.bg)) assert.notEqual(r.ratio, results[i].ratio, `${label}: re-pointed`);
+    else assert.equal(r.ratio, results[i].ratio, label);
+  });
+  assert.ok(copies[0].results.some((r) => r.fg === "error"), "error's pairs are measured in the copy");
 });
 
 test("a re-pointing that breaks a pair fails in the pack's core copy only, named so", () => {
@@ -196,4 +205,30 @@ test("the command exits 1 and names the problem on broken tokens, 0 on the real 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// Iteration 13, step 8 (plan section 5): each status icon colour at 3:1 on card, page and float in both themes
+// (D-150, D-152); the endorsement mark in text, its words at 4.5:1 and its symbol at 3:1 on the same three (D-155);
+// each measured on the core and on the finance pack's core copy. Light status-info is 3.01 on card and float (D-152),
+// and the copy's dark error 4.57 on float (plan section 5): a change to those surfaces is checked against them.
+test("iteration 13's pairs: the status icon colours at 3:1 and the endorsement mark in text (4.5:1 words, 3:1 symbol) on card, page and float, in the core and the finance copy", () => {
+  const { problems, results, copies } = checkAll(tokensDir, pairsPath);
+  assert.deepEqual(problems, []);
+  for (const [label, set] of [["core", results], ["finance copy", copies[0].results]]) {
+    for (const t of ["light", "dark"]) {
+      for (const bg of ["card", "page", "float"]) {
+        for (const fg of ["status-warning", "status-success", "status-info"]) {
+          const r = set.find((x) => x.theme === t && x.fg === fg && x.bg === bg && x.min === 3 && x.opacity === undefined);
+          assert.ok(r, `${label}: ${t} ${fg} on ${bg} measured at 3:1`);
+          assert.match(r.source, /D-150/, `${label}: ${t} ${fg} on ${bg} sourced`);
+        }
+        for (const min of [4.5, 3]) {
+          const r = set.find((x) => x.theme === t && x.fg === "text" && x.bg === bg && x.min === min && x.opacity === undefined && /D-155/.test(x.source));
+          assert.ok(r, `${label}: ${t} text on ${bg} at ${min}:1, sourced to D-155`);
+        }
+      }
+    }
+  }
+  for (const bg of ["card", "float"]) assert.equal(find(results, "light", "status-info", bg).ratio.toFixed(2), "3.01", `light status-info on ${bg} (D-152)`);
+  assert.equal(find(copies[0].results, "dark", "error", "float").ratio.toFixed(2), "4.57", "the finance copy's dark error on float (plan section 5)");
 });

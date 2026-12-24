@@ -196,14 +196,56 @@ export function checkCardShadow(tokens, label) {
 const merge = (...maps) => new Map(maps.flatMap((m) => [...m]));
 const PARTS = ["light", "dark", "base"];
 
-// The core slots a pack may re-point in its palette file (spec.md 4.1, the cascade; D-134). Empty until
-// intent-cr-08 builds the locks: the interim guard (intent-cr-09 section 5), so a pack re-points nothing.
-export const ALLOWED_REPOINTINGS = [];
+// The core slots a pack may re-point in its palette file (spec.md 4.1, Allowed re-pointings; D-134; D-151 as
+// amended): the four status families, 60 slots. Its ceiling, every core family and single slot not locked, is
+// reached by later change requests; `paper` and `ink` join only by one (D-154 (1)).
+export const STATUS_FAMILIES = ["error", "warning", "success", "info"];
+export const ALLOWED_REPOINTINGS = STATUS_FAMILIES.flatMap((family) => Array.from({ length: 15 }, (_, i) => `color.palette.${family}-${i + 1}`));
+const SINGLE_SLOTS = ["color.palette.paper", "color.palette.ink"];
+
+// D-154: what a palette file's re-pointings may hold. Each token's $type is color; each is a reference to a hue of
+// the core or the pack, never a slot, a role or a literal; a re-pointed family points slot n to step n of one ramp,
+// with all 15 slots; a single slot (paper, ink) points to white, black or one step of a ramp.
+function checkRepointings(core, pack, name, tokens) {
+  const problems = [];
+  const at = `${name} pack: ${PALETTE_FILE}`;
+  const families = new Map();
+  for (const token of tokens) {
+    const { type, value } = pack.palette.get(token);
+    // Every slot written counts as present, whatever else fails on it.
+    const slot = SINGLE_SLOTS.includes(token) ? null : token.match(/^color\.palette\.(.+)-(\d+)$/);
+    if (slot) {
+      if (!families.has(slot[1])) families.set(slot[1], { steps: new Set(), ramps: new Set() });
+      families.get(slot[1]).steps.add(Number(slot[2]));
+    }
+    if (type !== "color") { problems.push(`${at} ${token} is ${type}, not color; a palette file holds colours only (D-154)`); continue; }
+    if (!isReference(value)) { problems.push(`${at} ${token} is a literal; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)`); continue; }
+    const target = value.slice(1, -1);
+    if (!target.startsWith("color.hue.") && !target.startsWith(`${name}.color.hue.`)) {
+      problems.push(`${at} ${token} refers to ${target}, not a hue; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)`);
+      continue;
+    }
+    if (!core.light.has(target) && !pack.light.has(target)) { problems.push(`${at} ${token} refers to ${target}, which is no hue in the core or the ${name} pack (D-154)`); continue; }
+    if (!slot) continue;
+    const step = target.match(/^(.+)-(\d+)$/);
+    if (!step) { problems.push(`${at} ${token} refers to ${target}, which is no ramp step; a family's slot n points to step n of one ramp (D-154)`); continue; }
+    families.get(slot[1]).ramps.add(step[1]);
+    if (step[2] !== slot[2]) problems.push(`${at} ${token} points to step ${step[2]} of ${step[1]}; slot ${slot[2]} points to step ${slot[2]} (D-154)`);
+  }
+  for (const [family, { steps, ramps }] of families) {
+    const missing = Array.from({ length: 15 }, (_, i) => i + 1).filter((n) => !steps.has(n));
+    if (missing.length > 0) problems.push(`${at} family ${family}: slot${missing.length > 1 ? "s" : ""} ${missing.join(", ")} missing; a re-pointed family has all 15 slots (spec.md 4.1, D-154)`);
+    if (ramps.size > 1) problems.push(`${at} family ${family} points to ${ramps.size} ramps (${[...ramps].join(", ")}); a re-pointed family points to one (D-154)`);
+  }
+  return problems;
+}
 
 // 5. A pack, checked with the core (D-52): light and dark hold the same tokens; its colors are sound; every token
 // sits under the pack's own top group; its references resolve, within the pack or into the core. Since iteration 14
-// (D-134): its palette file holds re-pointings of core slots only, each on the allowed list.
-export function checkPack(core, pack, name) {
+// (D-134): its palette file holds re-pointings of core slots only, each on the allowed list; since iteration 13
+// (D-154), each following the palette file's rules. `allowed` is for tests of a single slot's rule, which no
+// allowed list holds today.
+export function checkPack(core, pack, name, allowed = ALLOWED_REPOINTINGS) {
   const problems = [
     ...checkSameTokens(pack.light, pack.dark).map((p) => `${name} pack: ${p}`),
     ...checkColors(pack.light, `${name} light`),
@@ -221,14 +263,27 @@ export function checkPack(core, pack, name) {
       else if (target.type !== value.type) problems.push(`${name} ${part} ${token} is ${value.type} but refers to a ${target.type}`);
     }
   }
+  const allowedHere = [];
+  for (const [token, entry] of pack.palette ?? new Map()) {
+    if (entry.extensions?.corp && typeof entry.extensions.corp === "object" && "locked" in entry.extensions.corp) {
+      problems.push(`${name} pack: ${PALETTE_FILE} ${token} carries $extensions.corp.locked; a palette file never holds a lock (D-144)`);
+    }
+  }
+  const lockedByCore = coreLocked(core.light);
+  if (lockedByCore.size > 0 && pack.palette) {
+    problems.push(...checkLockedRepointings([...lockedByCore], [...pack.palette.keys()], { lockedBy: "the core", layer: `${name} pack`, file: PALETTE_FILE }));
+  }
   for (const token of (pack.palette ?? new Map()).keys()) {
     const isCoreSlot = token.startsWith("color.palette.") && core.light.has(token);
     if (!isCoreSlot) {
       problems.push(`${name} pack: ${PALETTE_FILE} holds ${token}, which is no core slot; it holds re-pointings of core slots only (spec.md 4.1, D-134)`);
-    } else if (!ALLOWED_REPOINTINGS.includes(token)) {
-      problems.push(`${name} pack: ${PALETTE_FILE} re-points ${token}; the allowed list is empty, so a pack re-points nothing until intent-cr-08 builds the locks (spec.md 4.1, D-134)`);
+    } else if (!allowed.includes(token)) {
+      problems.push(`${name} pack: ${PALETTE_FILE} re-points ${token}, which is not on the allowed list (the four status families error, warning, success and info; spec.md 4.1, D-151)`);
+    } else {
+      allowedHere.push(token);
     }
   }
+  if (allowedHere.length > 0) problems.push(...checkRepointings(core, pack, name, allowedHere));
   return problems;
 }
 
@@ -305,8 +360,151 @@ export function checkDeprecations(core, packs = {}) {
   return problems;
 }
 
-export function checkAll({ light, dark, base }, packs = {}) {
+// A pack's own files beside its token files, iteration 13 (D-146, D-148): locks.json and endorsement.json. Read here
+// alone, as text, never by readPacks(), which the generators' reader (token-layers.mjs) calls: no generator reads them.
+export const LOCKS_FILE = "locks.json";
+export const ENDORSEMENT_FILE = "endorsement.json";
+export const CORE_MINIMUM = STATUS_FAMILIES; // the four status families, spec.md 4.1 (D-148 (2))
+export const PLACES = ["about"]; // spec.md 4.1's closed list (D-146 (1))
+export const FORMS = ["words-with-symbol", "words-only", "symbol-only", "full-logo"]; // D-146
+const SHOWS_MARK = ["branded-house", "endorsed"];
+
+export function readPackFiles(dir) {
+  const files = {};
+  const text = (path) => (existsSync(path) ? readFileSync(path, "utf8") : null);
+  for (const name of readdirSync(dir).sort()) {
+    const sub = join(dir, name);
+    if (!(statSync(sub).isDirectory() && existsSync(join(sub, FILES[0])))) continue;
+    files[name] = { locks: text(join(sub, LOCKS_FILE)), endorsement: text(join(sub, ENDORSEMENT_FILE)) };
+  }
+  return files;
+}
+
+const modelOf = (packJson) => {
+  try {
+    return JSON.parse(packJson).model;
+  } catch {
+    return undefined; // check 8 reports it
+  }
+};
+
+// Parses a pack file that must be one JSON object with exactly one key; returns { value } or { problem }.
+function parseOneKey(text, at, key, shape, decision) {
+  if (text.charCodeAt(0) === 0xfeff) return { problem: `${at} starts with a byte-order mark (${decision})` };
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return { problem: `${at} is not JSON (${decision})` };
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { problem: `${at} is not exactly ${shape} (${decision})` };
+  const extra = Object.keys(value).find((k) => k !== key);
+  if (extra) return { problem: `${at} holds the key ${extra}; only ${key} (${decision})` };
+  if ((text.match(new RegExp(`"${key}"\\s*:`, "g")) ?? []).length > 1) return { problem: `${at} holds "${key}" twice (${decision})` };
+  return { value: value[key] };
+}
+
+// The core's slot families and single slots, read from its theme file.
+function coreSlotNames(coreLight) {
+  const names = new Set();
+  for (const name of coreLight.keys()) {
+    if (!name.startsWith("color.palette.")) continue;
+    const rest = name.slice("color.palette.".length);
+    const family = rest.match(/^(.+)-([1-9]\d*)$/);
+    names.add(family ? family[1] : rest);
+  }
+  return names;
+}
+
+// What the core locks by D-144's mark: each family whose every slot carries it, and each single slot that does.
+export function coreLocked(coreLight) {
+  const slots = new Map();
+  for (const [name, token] of coreLight) {
+    if (!name.startsWith("color.palette.")) continue;
+    const rest = name.slice("color.palette.".length);
+    const family = rest.match(/^(.+)-([1-9]\d*)$/);
+    const key = family ? family[1] : rest;
+    if (!slots.has(key)) slots.set(key, []);
+    slots.get(key).push(token.extensions?.corp?.locked === true);
+  }
+  return new Set([...slots].filter(([, marks]) => marks.every(Boolean)).map(([key]) => key));
+}
+
+// 10. A pack's locks.json (D-148): exactly {"locked": [...]}, read with pack.json's model; each name a core slot family
+// or paper or ink, once; never one the core already locks; the core minimum present, a family the core locks
+// counting as present.
+export function checkLocks(name, packJson, text, coreLight) {
+  const at = `${name} pack: ${LOCKS_FILE}`;
+  const model = modelOf(packJson);
+  if (model === "house-of-brands") return text === null ? [] : [`${at} in a house-of-brands pack, which locks nothing visible (S38, D-148)`];
+  if (!SHOWS_MARK.includes(model)) return [];
+  if (text === null) return [`${name} pack: no ${LOCKS_FILE}; a branded-house or endorsed pack locks the core minimum (spec.md 4.1, D-148)`];
+  const { value, problem } = parseOneKey(text, at, "locked", '{"locked": [...]}', "D-148");
+  if (problem) return [problem];
+  if (!Array.isArray(value)) return [`${at} is not exactly {"locked": [...]} (D-148)`];
+  const problems = [];
+  const known = coreSlotNames(coreLight);
+  const byCore = coreLocked(coreLight);
+  const seen = new Set();
+  for (const item of value) {
+    if (seen.has(item)) { problems.push(`${at} names ${item} twice (D-148)`); continue; }
+    seen.add(item);
+    if (typeof item !== "string" || !known.has(item)) problems.push(`${at} names ${item}, which is no core slot family nor paper or ink (D-148)`);
+    else if (byCore.has(item)) problems.push(`${at} names ${item}, which the core already locks; a repeat (D-148 (4))`);
+  }
+  for (const family of CORE_MINIMUM) {
+    if (!seen.has(family) && !byCore.has(family)) problems.push(`${at} lacks ${family} of the core minimum (${CORE_MINIMUM.join(", ")}; spec.md 4.1, D-148)`);
+  }
+  return problems;
+}
+
+// The lock check (D-148 (3)): a lower layer's re-pointings against a lock list, naming the family, the layer that
+// locks it and the file. Takes both as arguments, so it is tested before brands exist (OI-10).
+export function checkLockedRepointings(locked, repointed, { lockedBy, layer, file }) {
+  const problems = [];
+  for (const token of repointed) {
+    const rest = token.startsWith("color.palette.") ? token.slice("color.palette.".length) : null;
+    if (rest === null) continue;
+    const family = rest.match(/^(.+)-([1-9]\d*)$/);
+    if (family && locked.includes(family[1])) problems.push(`${layer}: ${file} re-points ${token}, in the family ${family[1]}, which ${lockedBy} locks (D-148)`);
+    else if (!family && locked.includes(rest)) problems.push(`${layer}: ${file} re-points ${token}, which ${lockedBy} locks (D-148)`);
+  }
+  return problems;
+}
+
+// 11. A pack's endorsement.json (D-146): exactly {"places": {"<place>": [<forms>]}}, read with pack.json's model;
+// each place on spec.md 4.1's list, about among them; each list of forms not empty, each form one of the four, once.
+export function checkEndorsement(name, packJson, text) {
+  const at = `${name} pack: ${ENDORSEMENT_FILE}`;
+  const model = modelOf(packJson);
+  if (model === "house-of-brands") return text === null ? [] : [`${at} in a house-of-brands pack, which shows no mark (S38, D-146)`];
+  if (!SHOWS_MARK.includes(model)) return [];
+  if (text === null) return [`${name} pack: no ${ENDORSEMENT_FILE}; a branded-house or endorsed pack names where it shows the mark (spec.md 4.1, D-146)`];
+  const shape = '{"places": {"<place>": [<forms>]}}';
+  const { value, problem } = parseOneKey(text, at, "places", shape, "D-146");
+  if (problem) return [problem];
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [`${at} is not exactly ${shape} (D-146)`];
+  const problems = [];
+  for (const [place, forms] of Object.entries(value)) {
+    if (!PLACES.includes(place)) { problems.push(`${at} names the place ${place}, which is not on spec.md 4.1's list (${PLACES.join(", ")}) (D-146)`); continue; }
+    if (!Array.isArray(forms)) { problems.push(`${at} is not exactly ${shape} (D-146)`); continue; }
+    if (forms.length === 0) problems.push(`${at} lists no form for ${place} (D-146)`);
+    const seen = new Set();
+    for (const form of forms) {
+      if (seen.has(form)) { problems.push(`${at} lists ${form} twice for ${place} (D-146)`); continue; }
+      seen.add(form);
+      if (!FORMS.includes(form)) problems.push(`${at} lists the form ${form} for ${place}, which is not one of the four (${FORMS.join(", ")}; D-146)`);
+    }
+  }
+  if (!("about" in value)) problems.push(`${at} has no about; every such pack shows the mark on its About screen (spec.md 4.1, D-146)`);
+  return problems;
+}
+
+// packFiles: readPackFiles()'s result. A pack it does not name is read as having neither file, so a branded-house or
+// endorsed pack is refused for each (checks 10 and 11, iteration 13 step 7); leaving it out never passes one.
+export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
   const core = { light, dark, base };
+  const filesOf = (name) => packFiles[name] ?? { locks: null, endorsement: null };
   return [
     ...checkSameTokens(light, dark),
     ...checkColors(light, "light"),
@@ -321,12 +519,14 @@ export function checkAll({ light, dark, base }, packs = {}) {
     ...checkDeprecations(core, packs),
     ...Object.entries(packs).flatMap(([name, pack]) => checkPackModel(name, pack.packJson)),
     ...Object.keys(packs).flatMap(checkPackName),
+    ...Object.entries(packs).flatMap(([name, pack]) => checkLocks(name, pack.packJson, filesOf(name).locks, light)),
+    ...Object.entries(packs).flatMap(([name, pack]) => checkEndorsement(name, pack.packJson, filesOf(name).endorsement)),
   ];
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "tokens");
-  const problems = checkAll(readTokens(dir), readPacks(dir));
+  const problems = checkAll(readTokens(dir), readPacks(dir), readPackFiles(dir));
   for (const problem of problems) console.log(`token-check: ${problem}`);
   if (problems.length > 0) process.exit(1);
   console.log("token-check: ok");

@@ -25,22 +25,73 @@ This page is for anyone who applies the system to an app, new or existing. You d
 
 | Part | What it is | Details |
 | --- | --- | --- |
-| Colors | Navy, with gold for the one main action on a screen. A light theme and a dark theme, each complete. The app follows the device's light or dark setting. | [spec 4.2](spec/spec.md#42-color-roles) |
+| Colors | Navy, with gold for the one main action on a screen. Four status colors: red for errors, amber for warnings, green for something done, blue for information; the finance pack makes errors bronze, done violet and information steel blue. A light theme and a dark theme, each complete. The app follows the device's light or dark setting. | [spec 4.2](spec/spec.md#42-color-roles) |
 | Fonts | Asap for text and figures, Asap Condensed for small, dense parts, and one font for each script Asap doesn't cover (see [Languages and their fonts](#languages-and-their-fonts)). | [spec 4.3](spec/spec.md#43-type), [spec 6](spec/spec.md#6-fonts) |
 | Shape and spacing | One corner rounding for cards and buttons, tight spacing so more fits, and window widths for phone, tablet and desktop layouts. | [spec 4.4](spec/spec.md#44-shape-spacing-and-sizes) |
 | Focus, hover and pressed | One focus ring for keyboard users, a hover layer for mouse users, a pressed layer for touch. | [spec 4.5](spec/spec.md#45-elevation-and-states) |
 | Motion | How long things take to move and how they ease, in sets an industry can choose from (planned). | [spec 4.6](spec/spec.md#46-motion) |
 | Icons | Line icons, from Lucide first, and from Material Symbols or Fluent only where Lucide has none. Each icon has one meaning. | [spec 5](spec/spec.md#5-icons), [spec 5.1](spec/spec.md#51-icon-framework) |
 | Components | The building blocks: buttons, fields, checkboxes, rows, cards, dialogs, menus, the bottom bar and the side rail, charts. | [spec 7](spec/spec.md#7-components) |
+| Endorsement mark | Where a product shows that it belongs to the group, and how: the mark's forms, sizes, clear space and color. The artwork comes from the group brand team, never from this system. | [spec 7.10](spec/spec.md#710-endorsement-slot) |
 
 To see the components, open [catalog/component-catalog.html](catalog/component-catalog.html) in a web browser. It shows each component in both themes. It is drawn from the token files and the icons themselves, and a check keeps it level with them on every change; if it and the spec ever differ, the spec is right. Open it from a copy of this repository, so it finds the Asap fonts beside it.
 
 ## Layers: core, packs and brands
 
-- **The core** is what every app takes: the colors, fonts, icons, components and rules on this page.
-- **Industry packs** add what one industry needs and others don't, such as gain and loss figures for finance. An app takes only its own industry's pack. The finance pack is the first, in [tokens/finance/](tokens/finance/) and [icons/finance/](icons/finance/). Its colors and sizes used to sit in the core, where they stay under their old names until v2.0.0, so an app that used them moves across first ([spec 4.1](spec/spec.md#41-files-and-format)). Every pack names its brand model, which says how alike its brands look. The finance pack's is endorsed: its brands form a visible family and show that they belong to the group ([tokens/finance/pack.json](tokens/finance/pack.json)).
-- **How the colors are built** (from v1.6.0): the token files hold three tiers. **Hues** are ramps of 15 steps, light to dark, such as `color.hue.navy-1` to `navy-15`; a step with no provisional mark is a chosen color (today's, or a value approved later), and a marked one is computed until the brand team proposes a value. **Slots**, such as `color.palette.primary-14`, each point to a hue; a pack or brand will later re-point them. **Color roles**, such as `color.text`, point to slots, and are what designs and apps use; slots and hues are in no ready-made file ([spec 4.1](spec/spec.md#41-files-and-format), [spec 4.2](spec/spec.md#42-color-roles)). No color changed: every role keeps its value.
-- **Brands**: today's colors are held as the enterprise's own. A brand's own palette will sit inside its industry's pack and re-point slots, under the same color roles, so apps don't change. No pack re-points anything yet (planned, [spec 4.1](spec/spec.md#41-files-and-format)).
+The system is built in layers, one inside the other. An app takes the core, its one industry pack and, later, its one brand. Three words come up on this page: a **token** is one named value in the files, such as a color or a size; a **color role** is a token named for what it is used for, such as `text` or `error`, never for the color it holds; a **palette** is the set of colors the roles draw from, which a pack or a brand can change without touching the roles.
+
+```mermaid
+flowchart TB
+  subgraph CORE["Core: what every app takes"]
+    subgraph PACK["Industry pack: one per industry, today finance"]
+      BRAND["Brand: inside its pack (planned)"]
+    end
+  end
+```
+
+The tables below say everything the picture shows.
+
+| Layer | What it holds | Where it is | Who decides |
+| --- | --- | --- | --- |
+| Core | What every app takes: the color roles, fonts, icons, sizes, components and rules on this page, the four status colors among them. | [tokens/](tokens/) (the three files at its top), [icons/](icons/), [fonts/](fonts/) | The council |
+| Industry pack | What one industry needs and others don't, such as gain and loss figures for finance; its brand model; the core colors it changes and the ones it locks; where its products show the endorsement mark. An app takes only its own industry's pack. | `tokens/<pack>/` and `icons/<pack>/`; today [tokens/finance/](tokens/finance/) and [icons/finance/](icons/finance/) | Its pack owner, within what the council approves |
+| Brand (planned) | One brand's own colors and choices, within what its pack's brand model allows. No brand exists yet. | Inside its pack (planned) | Its brand steward |
+
+A pack's folder follows one pattern, so a second pack looks like the first:
+
+| File | What it is for | In the finance pack |
+| --- | --- | --- |
+| `color.light.tokens.json`, `color.dark.tokens.json` | The pack's own colors, under its name (`finance.color.gain`), in each theme | Gain and loss, cash |
+| `base.tokens.json` | The pack's own sizes | The donut's sizes, the ratio field |
+| `pack.json` | Its brand model | Endorsed |
+| `palette.tokens.json` | The core colors it changes for its industry, each as a whole ramp of 15 steps (optional) | Errors bronze, done violet, information steel blue, since green and red mean gain and loss there |
+| `locks.json` | The core colors its brands may not change (branded-house and endorsed packs) | The four status colors |
+| `endorsement.json` | Where its products show the endorsement mark, and in which forms (branded-house and endorsed packs) | The About screen: the words with the symbol, the words only, or the symbol only |
+| `icons/<pack>/` | Its own icons, each with its meaning | Pie chart, briefcase, wallet |
+
+Each pack names one brand model, which says how alike its brands look:
+
+| | Branded house: one look | Endorsed: a visible family | House of brands: each stands alone |
+| --- | --- | --- | --- |
+| What a brand may choose | Its name, logo and one accent color; its typeface, corners and motion within what its pack allows | Its palette outside what is locked, for the core's roles and its pack's; its typeface, corners and motion within what its pack allows | All that, and its corners, motion, shadow, spacing, component styling, its icons' stroke width and line joins within the core's range, and its chart styling; its typeface from the core's set |
+| What is locked | The core minimum and a long pack list | The core minimum and the pack's own extras (the finance pack has none yet) | Nothing visible |
+| The endorsement mark | Shown in every place its pack names, the About screen always | Shown in every place its pack names, the About screen always | Never shown |
+| Today | No pack | The finance pack | No pack |
+
+**The core minimum** is the four status colors: `error`, `status-warning`, `status-success` and `status-info`. Every branded-house and endorsed pack locks them for its industry, after setting them as it needs; so finance errors stay bronze in every finance brand. In every model, component behaviour, accessibility, the rules and the checks are shared ([spec 4.1](spec/spec.md#41-files-and-format)).
+
+**Who decides what:**
+
+| Who | Decides |
+| --- | --- |
+| The council: one member per industry, who is its pack owner, and the core team's lead, who chairs it | Every core change, each industry's brand model, the core minimum and each pack's locked extras, where the endorsement mark appears, the enterprise's colors |
+| The owner of this repository | Approves for the council until it first meets, each recorded in [decisions.md](decisions.md) |
+| The core team | Makes and checks every change; the only team that edits this repository |
+| Pack owners | Propose their pack's brand model and locked extras; decide its values outside what is locked |
+| Brand stewards | Approve their brand's values within its model, once the checks pass |
+| The group brand team | Supplies the endorsement mark's artwork and phrases, and proposes the enterprise's colors; decides nothing inside the system |
+
+**How the colors are built** (from v1.6.0): the token files hold three tiers. **Hues** are ramps of 15 steps, light to dark, such as `color.hue.navy-1` to `navy-15`; a step with no provisional mark is a chosen color (today's, or a value approved later), and a marked one is computed until the brand team proposes a value. **Slots**, such as `color.palette.primary-14`, each point to a hue; a pack re-points them in its `palette.tokens.json`, the finance pack first from v1.7.0. **Color roles**, such as `color.text`, point to slots, and are what designs and apps use; slots and hues are in no ready-made file. The finance pack's colors and sizes used to sit in the core, where they stay under their old names until v2.0.0, so an app that used them moves across first ([spec 4.1](spec/spec.md#41-files-and-format), [spec 4.2](spec/spec.md#42-color-roles)).
 
 ## Platforms
 
@@ -65,7 +116,7 @@ Each release from v1.4.0 carries ready-made files for a web app, next to the fon
 - **Tag languages:** set `lang` on the page, and on any element whose language you know, user content too. Chinese needs `zh-Hans`, `zh-SG` or `zh-CN` to be drawn in Chinese forms rather than Japanese. Both that and the line heights follow the tag of the element that carries the text style, or a container around it: a tag on a span inside styled text changes neither.
 - **Apply a text style's size and line height together**, for example `font: var(--corp-type-body-weight) var(--corp-type-body-size)/var(--corp-type-body-line-height) var(--corp-type-body-family)`.
 - **The icons as SVG** (from v1.5.0): `corp-core-icon-<name>.svg`, and `corp-finance-icon-<name>.svg` for the finance pack, named by the icon's meaning (`corp-core-icon-date.svg`, `corp-core-icon-move-up.svg`), each exactly the icon's file, so it takes the text color (`currentColor`). Settings, ellipsis and plus are not among them: they are on their way to being each app's own, so until then take them from [icons/](icons/) of the version you use ([spec 5](spec/spec.md#5-icons)).
-- **Known gaps** ([spec 2](spec/spec.md#2-concerns-and-conflicts-read-first), C11): condensed Tamil is drawn at normal width; untagged Japanese, Chinese or Tamil text gets Latin line heights; a Japanese name written with a variation selector may show that character in the computer's own font; Safari has not yet been tested (the browser proofs of v1.4.0, v1.5.0 and v1.6.0 ran in Chrome and Firefox only).
+- **Known gaps** ([spec 2](spec/spec.md#2-concerns-and-conflicts-read-first), C11): condensed Tamil is drawn at normal width; untagged Japanese, Chinese or Tamil text gets Latin line heights; a Japanese name written with a variation selector may show that character in the computer's own font; Safari has not yet been tested (the browser proofs of v1.4.0, v1.5.0, v1.6.0 and v1.7.0 ran in Chrome and Firefox only).
 
 ## Using it on Android
 
@@ -108,7 +159,7 @@ The spec gives the full list ([spec 3](spec/spec.md#3-system-rules)). In short:
 
 1. **Use the system's colors only.** Don't take colors from the device's wallpaper, and don't add your own.
 2. **Never rely on color alone.** A sign, a word or an icon always goes with it, so people who can't tell colors apart still get the meaning.
-3. **Errors are bronze, never red.** In an app that takes the finance pack, green and red mean gain and loss, nothing else.
+3. **Errors are red, except in the finance pack, where they are bronze.** In an app that takes the finance pack, green and red mean gain and loss, nothing else, so a done heading is never green there either. Warnings, done and information show their status color on the icon only; their words stay in the text color.
 4. **One main action per screen** gets the filled button. Every other action is a plain outline or text button.
 5. **Text must be easy to read** in both themes. The system's color pairs are checked for this on every change.
 6. **Everything people tap is big enough for a finger**, however small it looks.
@@ -146,6 +197,7 @@ On each platform the app ships on, in both themes:
 - **With long text:** in a pseudo-locale that makes every word longer (Android's en-XA; on the web a generated one), labels wrap rather than cut ([spec 3](spec/spec.md#3-system-rules), rule 15).
 - **Mirrored:** once in right-to-left (Android's ar-XB; on the web `dir="rtl"`), the layout mirrors and nothing overlaps (rule 16).
 - **By keyboard, on the web:** every control can be reached, its focus ring shows, and nothing hides behind a sticky bar.
+- **The endorsement mark,** in a branded-house or endorsed app: it shows on the About screen in a form its pack lists, at least the sizes and clear space the spec gives ([spec 7.10](spec/spec.md#710-endorsement-slot)).
 - **In each language the app ships,** with the real translations, before that language goes out.
 
 ## Where things are
@@ -157,11 +209,11 @@ On each platform the app ships on, in both themes:
 | [tokens/scripts/](tokens/scripts/) | The text settings for each script: font stacks and line heights. |
 | [fonts/](fonts/) | Asap's files and licence. |
 | [fonts/scripts/](fonts/scripts/) | One folder per script: the list of its font files and their licence. The files themselves are on each release. |
-| [tokens/finance/](tokens/finance/), [icons/finance/](icons/finance/) | The finance pack's colors, sizes and icons, and its brand model (pack.json). |
+| [tokens/finance/](tokens/finance/), [icons/finance/](icons/finance/) | The finance pack's colors, sizes and icons; its brand model (pack.json), the core colors it changes (palette.tokens.json) and locks (locks.json), and where it shows the endorsement mark (endorsement.json). |
 | [icons/](icons/) | The icons, their licence, the list of icons, and each icon's meaning and checks. |
 | [catalog/](catalog/) | The component drawing. |
 | [decisions.md](decisions.md) | Why each choice was made, numbered D-01 onward. The spec cites these numbers. |
-| [scripts/](scripts/) | The automatic checks run on every change (the token files and packs, the fonts, the icons, contrast, names and the component drawing), and the generators that make the web and Android files (each pack's core copies among them) and the icons on each release, and the hue steps. |
+| [scripts/](scripts/) | The automatic checks run on every change (the token files and packs, the fonts, the icons, contrast, colors told apart by people with color blindness, names and the component drawing), and the generators that make the web and Android files (each pack's core copies among them) and the icons on each release, and the hue steps. |
 
 ## Versions
 

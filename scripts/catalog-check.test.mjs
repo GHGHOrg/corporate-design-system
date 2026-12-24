@@ -138,3 +138,32 @@ function svgInner(rel) {
   const text = readFileSync(join(root, rel), "utf8");
   return text.slice(text.indexOf(">", text.indexOf("<svg")) + 1, text.lastIndexOf("</svg>")).trim();
 }
+
+// Iteration 13, step 10 (plan section 5): the real catalog draws what spec.md 7.4, 7.5 and 7.10 now say. Its token
+// block holds the three status roles in each theme (checked equal to the token files by the first test); the notice's
+// info takes status-info, the warning line's triangle status-warning, the done heading's check status-success, their
+// words in text (D-152); the progress row's check stays icon-action (D-153); the endorsement slot is a core section,
+// drawn in text with a stand-in mark (D-155, the plan's decision 1).
+test("the real catalog draws the status colours where spec.md 7.4 and 7.5 name them, and the endorsement slot (D-152, D-153, D-155)", () => {
+  const text = readFileSync(catalog, "utf8");
+  const { light, dark } = tokenBlock(text);
+  for (const [theme, block] of [["light", light], ["dark", dark]]) {
+    for (const role of ["status-warning", "status-success", "status-info"]) assert.ok(block.has(`--corp-color-${role}`), `${theme}: --corp-color-${role} declared`);
+  }
+  // A rule's body, found by plain string search: the line that starts with the selector and " {" (no RegExp is built
+  // from a string, so nothing needs escaping; CodeQL js/incomplete-sanitization on pull request #30).
+  const rule = (selector) => {
+    const line = text.split(/\r?\n/).find((l) => l.startsWith(`${selector} {`)) ?? "";
+    return line.slice(selector.length + 2, line.indexOf("}") === -1 ? line.length : line.indexOf("}"));
+  };
+  assert.match(rule(".notice svg"), /color: var\(--corp-color-status-info\)/, "the notice's info icon");
+  assert.match(rule(".warn svg"), /color: var\(--corp-color-status-warning\)/, "the warning line's triangle");
+  assert.match(text, / \.done svg \{ color: var\(--corp-color-status-success\); \}/, "the done heading's check");
+  assert.match(rule(".spin"), /color: var\(--corp-color-icon-action\)/, "the progress row's check (D-153)");
+  assert.match(text, /<div class="r"><span class="spin" data-icon="lucide\/check"><\/span>/, "the progress row draws its check with .spin");
+  assert.match(text, /<section data-t="t-endorse" data-layer="core">/, "the endorsement slot is a core section");
+  assert.match(rule(".endorse"), /color: var\(--corp-color-text\)/, "the slot is drawn in text (D-155)");
+  assert.match(rule(".endorse svg"), /width: var\(--corp-icon-size\); height: var\(--corp-icon-size\)/, "the symbol at icon.size (D-147)");
+  for (const form of ["words-with-symbol", "words-only", "symbol-only"]) assert.ok(text.includes(`data-form="${form}"`), `the form ${form} drawn`);
+  assert.doesNotMatch(text, /data-form="full-logo"/, "full-logo waits for a one-colour version (D-155)");
+});

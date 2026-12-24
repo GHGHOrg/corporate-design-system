@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -12,9 +12,35 @@ import { readLayers, readCopies, resolveValue, numberText, alphaByte } from "./t
 import { readTokens } from "./token-check.mjs";
 import { generateWebTokens } from "./web-tokens.mjs";
 import { generateAndroidTokens } from "./android-tokens.mjs";
+import { generateAndroidOutputs } from "./android-outputs.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokensDir = join(here, "..", "tokens");
+
+// Iteration 13, step 4 (D-146 (2), D-148): no generator reads a pack's locks.json or endorsement.json. The real tokens
+// copied to a temporary folder, every web and Android output generated, the two files added to the finance pack, and
+// everything generated again: the readers' input carries no such field, and every output is byte-identical.
+test("no generator reads locks.json or endorsement.json: the readers carry no such field, and every output is byte-identical with and without them (D-146 (2), D-148)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "token-layers-packfiles-"));
+  try {
+    cpSync(tokensDir, dir, { recursive: true });
+    const iconsDir = join(here, "..", "icons");
+    const before = { web: generateWebTokens(dir), android: generateAndroidOutputs({ tokensDir: dir, iconsDir }) };
+    writeFileSync(join(dir, "finance", "locks.json"), '{"locked": ["error", "warning", "success", "info"]}');
+    writeFileSync(join(dir, "finance", "endorsement.json"), '{"places": {"about": ["words-with-symbol", "words-only", "symbol-only"]}}');
+    for (const layer of [...readLayers(dir), ...readCopies(dir)]) {
+      const text = JSON.stringify(Object.keys(layer));
+      assert.ok(!/locks|endorsement/.test(text), `${layer.name}: ${text}`);
+    }
+    const after = { web: generateWebTokens(dir), android: generateAndroidOutputs({ tokensDir: dir, iconsDir }) };
+    assert.deepEqual([...after.web.keys()], [...before.web.keys()]);
+    for (const [name, text] of before.web) assert.equal(after.web.get(name), text, name);
+    assert.deepEqual([...after.android.keys()], [...before.android.keys()]);
+    for (const [name, bytes] of before.android) assert.ok(Buffer.from(after.android.get(name)).equals(Buffer.from(bytes)), name);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test("readLayers on the real files: the core first, then the finance pack, its scope holding the core's tokens too", () => {
   const layers = readLayers(tokensDir);
@@ -89,8 +115,9 @@ test("readLayers gives each layer its roles only, its scope everything, so no ge
 });
 
 // Iteration 14, step 7 (D-138; spec.md 4.7, each pack's core copies): a made-up core and pack whose palette file
-// re-points the core's slot primary-14 to the pack's own hue. The checks refuse a re-pointing today (the empty
-// allowed list); the generators must still resolve one, so that the copy carries it the day one is allowed.
+// re-points the core's slot primary-14 to the pack's own hue. The checks refuse this one (primary is not on the
+// allowed list, which holds the four status families; D-151 as amended); the generators resolve any re-pointing, so
+// that the copy carries it the day one is allowed.
 function writeRepointed(dir, { repoint = true } = {}) {
   const lit = (hex) => ({ $value: { colorSpace: "srgb", components: [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 10000) / 10000), hex } });
   const core = { color: { $type: "color", hue: { "navy-14": lit("#0A1A36") }, palette: { "primary-14": { $value: "{color.hue.navy-14}" } }, text: { $value: "{color.palette.primary-14}" } } };
@@ -107,10 +134,23 @@ test("readCopies gives each pack's core copy: the core's roles, resolved through
   const copies = readCopies(tokensDir);
   assert.deepEqual(copies.map((c) => [c.name, c.pack]), [["core", "finance"]]);
   const [core] = readLayers(tokensDir);
+  // Iteration 13, step 7 (D-151 as amended): the finance copy differs from the core in exactly five values; dark
+  // status-info stays #73B1FF, since steelblue-6 equals azure-6.
+  const differs = {
+    light: { "color.error": "#7F5714", "color.status-success": "#8B45FA", "color.status-info": "#5185C7" },
+    dark: { "color.error": "#B7A182", "color.status-success": "#6E7CFD" },
+    base: {},
+  };
   for (const theme of ["light", "dark", "base"]) {
     assert.deepEqual([...copies[0][theme].keys()], [...core[theme].keys()], `${theme}: the core's roles, in the core's order`);
-    for (const name of core[theme].keys()) assert.deepEqual(resolveValue(copies[0].scope[theme], name), resolveValue(core.scope[theme], name), `${theme} ${name}: nothing re-pointed, the same value`);
+    const changed = {};
+    for (const name of core[theme].keys()) {
+      const copy = resolveValue(copies[0].scope[theme], name), own = resolveValue(core.scope[theme], name);
+      if (JSON.stringify(copy) !== JSON.stringify(own)) changed[name] = copy.hex;
+    }
+    assert.deepEqual(changed, differs[theme], `${theme}: the re-pointed roles only`);
   }
+  assert.equal(resolveValue(copies[0].scope.dark, "color.status-info").hex, "#73B1FF");
   const dir = mkdtempSync(join(tmpdir(), "token-layers-copies-"));
   try {
     writeRepointed(dir);
