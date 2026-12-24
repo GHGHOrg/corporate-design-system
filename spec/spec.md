@@ -455,7 +455,7 @@ Where a component names Asap or Asap Condensed with a size and no type token, it
 - **Leading and opening**: a row that leads elsewhere ends in chevron-right in `icon-chevron`; a row that opens in place shows chevron-down closed and chevron-up open (D-42). A link to another item is a tappable row with a chevron (D-31).
 - **Label-and-value rows** (D-31): the label in `text-secondary`; a result is a total line under a divider in medium weight. A long value goes under its label at full width (D-33).
 - **Settings row** (D-36): in a card under a `type.label` heading; the name in `type.body`, the current value under it in `type.small` `text-secondary`, a chevron.
-- **Progress row** (D-35): `space.touch` tall; check when done, loader-circle while running, the state in words.
+- **Progress row** (D-35, D-153): `space.touch` tall; check when done (`icon-action`), loader-circle while running, the state in words.
 
 ### 7.5 Surfaces and messages
 - **Title band** (D-07, D-08): `band` with its title in `type.screen-title` `on-band`, `band.height`, `band.side`; its icons are icon buttons in `icon-band`. In dark no band shows.
