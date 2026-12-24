@@ -136,7 +136,8 @@ test("the real core theme files pass every tier rule: 212 hues (171 provisional)
 });
 
 // Iteration 14, step 6: the finance pack's real theme files too, so the whole check passes on the real files (D-137).
-test("the real finance pack passes every tier rule: 30 hues (24 provisional), 30 slots, roles as references; and checkAll passes on the real files", () => {
+// Iteration 13, step 7: with iris and steelblue (30 hues, 26 provisional), each placed step not provisional (D-151).
+test("the real finance pack passes every tier rule: 60 hues (50 provisional), 30 slots, roles as references, iris's and steelblue's placed steps; and checkAll passes on the real files", () => {
   const dir = join(here, "..", "tokens");
   const core = readTokens(dir);
   const { finance } = readPacks(dir);
@@ -151,9 +152,15 @@ test("the real finance pack passes every tier rule: 30 hues (24 provisional), 30
   for (const theme of ["light", "dark"]) {
     const names = [...finance[theme].keys()];
     const hues = names.filter((n) => n.startsWith("finance.color.hue."));
-    assert.equal(hues.length, 30, `${theme}: hues`);
-    assert.equal(hues.filter((n) => finance[theme].get(n).extensions?.corp?.provisional === true).length, 24, `${theme}: provisional hues`);
+    assert.equal(hues.length, 60, `${theme}: hues`);
+    assert.equal(hues.filter((n) => finance[theme].get(n).extensions?.corp?.provisional === true).length, 50, `${theme}: provisional hues`);
     assert.equal(names.filter((n) => n.startsWith("finance.color.palette.")).length, 30, `${theme}: slots`);
+    const placed = { "iris-8": "#8B45FA", "iris-7": "#6E7CFD", "steelblue-7": "#5185C7", "steelblue-6": "#73B1FF" };
+    for (const [step, hex] of Object.entries(placed)) {
+      const token = finance[theme].get(`finance.color.hue.${step}`);
+      assert.equal(token.value.hex, hex, `${theme} ${step} (D-151)`);
+      assert.equal(token.extensions?.corp?.provisional, undefined, `${theme} ${step}: placed, not provisional`);
+    }
   }
   assert.deepEqual(checkAll(core, readPacks(dir)), []);
 });

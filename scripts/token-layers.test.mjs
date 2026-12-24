@@ -134,10 +134,23 @@ test("readCopies gives each pack's core copy: the core's roles, resolved through
   const copies = readCopies(tokensDir);
   assert.deepEqual(copies.map((c) => [c.name, c.pack]), [["core", "finance"]]);
   const [core] = readLayers(tokensDir);
+  // Iteration 13, step 7 (D-151 as amended): the finance copy differs from the core in exactly five values; dark
+  // status-info stays #73B1FF, since steelblue-6 equals azure-6.
+  const differs = {
+    light: { "color.error": "#7F5714", "color.status-success": "#8B45FA", "color.status-info": "#5185C7" },
+    dark: { "color.error": "#B7A182", "color.status-success": "#6E7CFD" },
+    base: {},
+  };
   for (const theme of ["light", "dark", "base"]) {
     assert.deepEqual([...copies[0][theme].keys()], [...core[theme].keys()], `${theme}: the core's roles, in the core's order`);
-    for (const name of core[theme].keys()) assert.deepEqual(resolveValue(copies[0].scope[theme], name), resolveValue(core.scope[theme], name), `${theme} ${name}: nothing re-pointed, the same value`);
+    const changed = {};
+    for (const name of core[theme].keys()) {
+      const copy = resolveValue(copies[0].scope[theme], name), own = resolveValue(core.scope[theme], name);
+      if (JSON.stringify(copy) !== JSON.stringify(own)) changed[name] = copy.hex;
+    }
+    assert.deepEqual(changed, differs[theme], `${theme}: the re-pointed roles only`);
   }
+  assert.equal(resolveValue(copies[0].scope.dark, "color.status-info").hex, "#73B1FF");
   const dir = mkdtempSync(join(tmpdir(), "token-layers-copies-"));
   try {
     writeRepointed(dir);

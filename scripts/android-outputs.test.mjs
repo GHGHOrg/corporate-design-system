@@ -25,8 +25,14 @@ test("one zip per layer, named corp-<layer>-android.zip (D-124), then one core c
 });
 
 // Decision 4 (plan/iterations/14-palette-and-cascade.md section 10): the copy zip is proven by its bytes against the
-// core's zip, which v1.5.0's Android build proved.
-test("the finance pack's core copy zip: the core zip's entries in the same order, each byte-equal but line 2 of a values file, still one comment with no -- (decision 4; spec.md 4.7.2)", () => {
+// core's zip, which v1.5.0's Android build proved. Iteration 13, step 7 (D-151 as amended; plan decision 8): the
+// finance palette file re-points error, success and info, so exactly five colour lines differ besides line 2; night
+// status-info stays #FF73B1FF, since steelblue-6 equals azure-6.
+const REPOINTED_LINES = {
+  "res/values/corp_core.xml": { corp_color_error: "#FF7F5714", corp_color_status_success: "#FF8B45FA", corp_color_status_info: "#FF5185C7" },
+  "res/values-night/corp_core.xml": { corp_color_error: "#FFB7A182", corp_color_status_success: "#FF6E7CFD" },
+};
+test("the finance pack's core copy zip: the core zip's entries in the same order, each byte-equal but line 2 of a values file and the five re-pointed colours, line 2 still one comment with no -- (decision 4; spec.md 4.7.2)", () => {
   const [core, copy] = [readZip(out.get("corp-core-android.zip")), readZip(out.get("corp-core-finance-android.zip"))];
   assert.deepEqual(copy.names, core.names);
   let differing = 0;
@@ -37,7 +43,15 @@ test("the finance pack's core copy zip: the core zip's entries in the same order
       continue;
     }
     const [x, y] = [a.toString("utf8").split("\n"), b.toString("utf8").split("\n")];
-    assert.deepEqual([...y.slice(0, 1), ...y.slice(2)], [...x.slice(0, 1), ...x.slice(2)], `${name}: every line but line 2`);
+    assert.equal(y.length, x.length, `${name}: the same lines`);
+    const changed = {};
+    for (let i = 0; i < x.length; i++) {
+      if (i === 1 || x[i] === y[i]) continue;
+      const [cx, cy] = [x[i].match(/^ {4}<color name="([a-z0-9_]+)">#[0-9A-F]{8}<\/color>$/), y[i].match(/^ {4}<color name="([a-z0-9_]+)">(#[0-9A-F]{8})<\/color>$/)];
+      assert.ok(cx && cy && cx[1] === cy[1], `${name} line ${i + 1}: only a colour's value differs`);
+      changed[cy[1]] = cy[2];
+    }
+    assert.deepEqual(changed, REPOINTED_LINES[name] ?? {}, `${name}: every line but line 2 and the re-pointed colours`);
     // Line 2 is one comment, "<!-- " text " -->", its text on one line; checked without a regular expression, since
     // CodeQL's js/bad-tag-filter flags a regex over comments (alert #4 on #28; the line comes from split("\n")).
     const line = y[1];

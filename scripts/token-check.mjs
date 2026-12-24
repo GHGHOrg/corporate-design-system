@@ -500,8 +500,11 @@ export function checkEndorsement(name, packJson, text) {
   return problems;
 }
 
-export function checkAll({ light, dark, base }, packs = {}) {
+// packFiles: readPackFiles()'s result. A pack it does not name is read as having neither file, so a branded-house or
+// endorsed pack is refused for each (checks 10 and 11, iteration 13 step 7); leaving it out never passes one.
+export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
   const core = { light, dark, base };
+  const filesOf = (name) => packFiles[name] ?? { locks: null, endorsement: null };
   return [
     ...checkSameTokens(light, dark),
     ...checkColors(light, "light"),
@@ -516,12 +519,14 @@ export function checkAll({ light, dark, base }, packs = {}) {
     ...checkDeprecations(core, packs),
     ...Object.entries(packs).flatMap(([name, pack]) => checkPackModel(name, pack.packJson)),
     ...Object.keys(packs).flatMap(checkPackName),
+    ...Object.entries(packs).flatMap(([name, pack]) => checkLocks(name, pack.packJson, filesOf(name).locks, light)),
+    ...Object.entries(packs).flatMap(([name, pack]) => checkEndorsement(name, pack.packJson, filesOf(name).endorsement)),
   ];
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "tokens");
-  const problems = checkAll(readTokens(dir), readPacks(dir));
+  const problems = checkAll(readTokens(dir), readPacks(dir), readPackFiles(dir));
   for (const problem of problems) console.log(`token-check: ${problem}`);
   if (problems.length > 0) process.exit(1);
   console.log("token-check: ok");

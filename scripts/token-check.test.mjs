@@ -46,8 +46,8 @@ const navy = color("#0A1A36", [10 / 255, 26 / 255, 54 / 255]);
 const shadow = (layers) => ({ $type: "shadow", $value: layers });
 const twoLayers = [{}, {}];
 
-test("the real token files pass every check, packs included", () => {
-  assert.deepEqual(checkAll(readTokens(tokensDir), readPacks(tokensDir)), []);
+test("the real token files pass every check, packs and their locks.json and endorsement.json included", () => {
+  assert.deepEqual(checkAll(readTokens(tokensDir), readPacks(tokensDir), readPackFiles(tokensDir)), []);
 });
 
 test("readPacks takes only folders that hold the core's files (not tokens/scripts/)", () => {
@@ -266,8 +266,17 @@ test("D-154: a re-pointing to a slot, a role, a literal or no hue fails, for a f
   ], "paper is on no allowed list today (D-154 (1))");
 });
 
+test("the real finance palette file: exactly 45 re-pointings, error to the core's bronze, success to iris, info to steelblue, slot n to step n (D-151 as amended, D-154)", () => {
+  const palette = readPacks(tokensDir).finance.palette;
+  const expected = [];
+  for (const [family, ramp] of [["error", "color.hue.bronze"], ["success", "finance.color.hue.iris"], ["info", "finance.color.hue.steelblue"]]) {
+    for (let n = 1; n <= 15; n++) expected.push([`color.palette.${family}-${n}`, `{${ramp}-${n}}`]);
+  }
+  assert.deepEqual([...palette].map(([name, token]) => [name, token.value]), expected);
+  for (const [name, token] of palette) assert.equal(token.type, "color", `${name}: $type color`);
+});
+
 test("readPacks reads a pack's palette file when there is one, else null; checkAll runs the palette rule", () => {
-  assert.equal(readPacks(tokensDir).finance.palette, null, "the finance pack re-points nothing and has no palette file");
   const dir = mkdtempSync(join(tmpdir(), "token-check-palette-"));
   try {
     mkdirSync(join(dir, "retail"));
@@ -285,7 +294,7 @@ test("readPacks reads a pack's palette file when there is one, else null; checkA
 });
 
 // Iteration 13, step 4 (D-144, D-146, D-148): a pack's locks.json and endorsement.json, read by readPackFiles()
-// alone, never by readPacks(), so no generator reads them; checks 10 and 11 join checkAll() at step 7, with the files.
+// alone, never by readPacks(), so no generator reads them; checks 10 and 11 joined checkAll() at step 7, with the files.
 const locked = (slots) => Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, { ...v, $extensions: { corp: { locked: true } } }]));
 // A made-up core whose family `word` carries D-144's mark on every slot.
 const coreLocking = (word) => core({
@@ -377,7 +386,10 @@ test("check 11 (D-146) refuses, naming the pack and the file: a missing file, a 
 });
 
 test("readPackFiles reads each pack's locks.json and endorsement.json as text, or null; readPacks carries neither", () => {
-  assert.deepEqual(readPackFiles(tokensDir), { finance: { locks: null, endorsement: null } }, "no file yet (step 7)");
+  const real = readPackFiles(tokensDir);
+  assert.deepEqual(Object.keys(real), ["finance"]);
+  assert.deepEqual(JSON.parse(real.finance.locks), { locked: ["error", "warning", "success", "info"] }, "the finance pack locks the core minimum (D-148)");
+  assert.deepEqual(JSON.parse(real.finance.endorsement), { places: { about: ["words-with-symbol", "words-only", "symbol-only"] } }, "the finance pack's places and forms (D-156)");
   const dir = mkdtempSync(join(tmpdir(), "token-check-packfiles-"));
   try {
     mkdirSync(join(dir, "retail"));
@@ -389,6 +401,30 @@ test("readPackFiles reads each pack's locks.json and endorsement.json as text, o
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("checkAll runs checks 10 and 11 with the pack files it is given: none given, the endorsed finance pack is refused for each missing file", () => {
+  const core = readTokens(tokensDir), packs = readPacks(tokensDir);
+  assert.deepEqual(checkAll(core, packs, { finance: { locks: null, endorsement: null } }), [
+    "finance pack: no locks.json; a branded-house or endorsed pack locks the core minimum (spec.md 4.1, D-148)",
+    "finance pack: no endorsement.json; a branded-house or endorsed pack names where it shows the mark (spec.md 4.1, D-146)",
+  ]);
+  assert.deepEqual(checkAll(core, packs), checkAll(core, packs, {}), "the pack files default to none, never to a pass");
+  assert.equal(checkAll(core, packs).length, 2);
+  const broken = { finance: { locks: JSON.stringify({ locked: ["error"] }), endorsement: JSON.stringify({ places: { settings: ["words-only"] } }) } };
+  assert.deepEqual(checkAll(core, packs, broken), [
+    "finance pack: locks.json lacks warning of the core minimum (error, warning, success, info; spec.md 4.1, D-148)",
+    "finance pack: locks.json lacks success of the core minimum (error, warning, success, info; spec.md 4.1, D-148)",
+    "finance pack: locks.json lacks info of the core minimum (error, warning, success, info; spec.md 4.1, D-148)",
+    "finance pack: endorsement.json names the place settings, which is not on spec.md 4.1's list (about) (D-146)",
+    "finance pack: endorsement.json has no about; every such pack shows the mark on its About screen (spec.md 4.1, D-146)",
+  ]);
+});
+
+test("the token-check command reads the pack files: the real folder passes", () => {
+  const run = spawnSync(process.execPath, [join(here, "token-check.mjs"), tokensDir], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /token-check: ok/);
 });
 
 test("check 6 fails when the core refers to a pack", () => {
@@ -504,7 +540,10 @@ test("the command exits 1 on a folder whose pack has no pack.json", () => {
     const bad = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
     assert.equal(bad.status, 1, bad.stdout + bad.stderr);
     assert.equal(bad.stdout.trim(), "token-check: finance pack: no pack.json; a pack states its brand model there (spec.md 4.1, D-106)");
-    writeFileSync(join(dir, "finance", "pack.json"), '{"model": "endorsed"}\n');
+    // house-of-brands: a valid model that needs no locks.json or endorsement.json (checks 10 and 11, iteration 13
+    // step 7), which this made-up core, holding no slot family, could not satisfy; the real endorsed pack's two files
+    // are tested on the real folder above.
+    writeFileSync(join(dir, "finance", "pack.json"), '{"model": "house-of-brands"}\n');
     const good = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
     assert.equal(good.status, 0, good.stdout + good.stderr);
   } finally {

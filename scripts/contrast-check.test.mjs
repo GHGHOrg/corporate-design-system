@@ -141,11 +141,20 @@ test("the real pack's pairs are measured: the finance pack's gain and loss on ca
 });
 
 // Iteration 14, step 7 (D-138; spec.md 4.7): contrast-check measures each pack's resolved core copy.
-test("each pack's core copy is measured too: with nothing re-pointed, every pair as the core's", () => {
+// Iteration 13, step 7 (D-151 as amended): the finance copy re-points error, success and info; a pair differs from the
+// core's exactly when one of its colours is a re-pointed role in that theme (dark status-info is #73B1FF in both).
+test("each pack's core copy is measured too: every pair as the core's but those of the re-pointed roles", () => {
   const { results, copies } = checkAll(tokensDir, pairsPath);
   assert.deepEqual(copies.map((c) => c.pack), ["finance"]);
   assert.equal(copies[0].results.length, results.length);
-  copies[0].results.forEach((r, i) => assert.equal(r.ratio, results[i].ratio, `${r.theme} ${r.fg} on ${r.bg}`));
+  const repointed = { light: ["error", "status-success", "status-info"], dark: ["error", "status-success"] };
+  copies[0].results.forEach((r, i) => {
+    const label = `${r.theme} ${r.fg} on ${r.bg}`;
+    assert.deepEqual([r.theme, r.fg, r.bg], [results[i].theme, results[i].fg, results[i].bg], label);
+    if (repointed[r.theme].includes(r.fg) || repointed[r.theme].includes(r.bg)) assert.notEqual(r.ratio, results[i].ratio, `${label}: re-pointed`);
+    else assert.equal(r.ratio, results[i].ratio, label);
+  });
+  assert.ok(copies[0].results.some((r) => r.fg === "error"), "error's pairs are measured in the copy");
 });
 
 test("a re-pointing that breaks a pair fails in the pack's core copy only, named so", () => {

@@ -29,17 +29,47 @@ function writeRepointed(dir) {
   writeFileSync(join(dir, "finance", "palette.tokens.json"), JSON.stringify({ color: { $type: "color", palette: { "primary-14": { $value: "{finance.color.hue.green-10}" } } } }));
 }
 
-test("each pack's core copies: corp-core-<pack>.css and its three JSON files, the core's own but for the CSS's first line, which names the pack (D-138; spec.md 4.7.1)", () => {
+// Iteration 13, step 7 (D-151 as amended; plan decision 6): the finance palette file re-points error, success and
+// info, so the copy differs from the core in exactly those roles' values: light error, status-success and
+// status-info, dark error and status-success; dark status-info stays rgba(115, 177, 255, 1), steelblue-6 = azure-6.
+const REPOINTED = {
+  light: { "color.error": "rgba(127, 87, 20, 1)", "color.status-success": "rgba(139, 69, 250, 1)", "color.status-info": "rgba(81, 133, 199, 1)" },
+  dark: { "color.error": "rgba(183, 161, 130, 1)", "color.status-success": "rgba(110, 124, 253, 1)" },
+  base: {},
+};
+test("each pack's core copies: corp-core-<pack>.css and its three JSON files, the core's own but for the CSS's first line, which names the pack, and the re-pointed roles' values (D-138; spec.md 4.7.1)", () => {
   const out = generateWebTokens(tokensDir);
   for (const part of [".css", "-light.json", "-dark.json", "-base.json"]) {
     const [core, copy] = [out.get(`corp-core${part}`), out.get(`corp-core-finance${part}`)];
     assert.ok(copy, `corp-core-finance${part} is made`);
     if (part === ".css") {
       const [a, b] = [core.split("\n"), copy.split("\n")];
-      assert.deepEqual(b.slice(1), a.slice(1), "every line but the first");
+      assert.equal(b.length, a.length, "the same lines");
       assert.notEqual(b[0], a[0]);
       assert.match(b[0], /^\/\* Corporate Design System: the core layer's tokens, resolved through the finance pack, as CSS custom properties \(spec\.md 4\.7\)\. Generated from the token files; do not edit\. \*\/$/);
-    } else assert.equal(copy, core, `corp-core-finance${part} equals corp-core${part} byte for byte`);
+      // The light values sit in :root, the dark ones in each dark block; every other line is the core's own.
+      const allowed = (line) => {
+        const m = line.match(/^ +--corp-color-([a-z-]+): (rgba\([^)]+\));$/);
+        return m && [REPOINTED.light, REPOINTED.dark].some((v) => v[`color.${m[1]}`] === m[2]);
+      };
+      const differing = [];
+      for (let i = 1; i < a.length; i++) {
+        if (a[i] === b[i]) continue;
+        assert.ok(allowed(b[i]) && a[i].replace(/:.*/, "") === b[i].replace(/:.*/, ""), `line ${i + 1}: only a re-pointed role's value differs: ${b[i]}`);
+        differing.push(b[i].trim());
+      }
+      const darkBlocks = (core.match(/--corp-color-error:/g) ?? []).length - 1;
+      assert.equal(differing.length, 3 + 2 * darkBlocks, `every line but the first and the re-pointed roles: ${differing.join(" | ")}`);
+    } else {
+      const theme = part.slice(1, -5);
+      const [x, y] = [JSON.parse(core), JSON.parse(copy)];
+      const changed = {};
+      for (const key of new Set([...Object.keys(x.tokens), ...Object.keys(y.tokens)])) {
+        if (JSON.stringify(x.tokens[key]) !== JSON.stringify(y.tokens[key])) changed[key] = y.tokens[key]?.value;
+      }
+      assert.deepEqual(changed, REPOINTED[theme], `corp-core-finance${part}: the core's own but the re-pointed roles`);
+      assert.deepEqual({ ...y, tokens: null }, { ...x, tokens: null }, `corp-core-finance${part}: the same outside its tokens`);
+    }
   }
 });
 
