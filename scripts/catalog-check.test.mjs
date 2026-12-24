@@ -150,7 +150,12 @@ test("the real catalog draws the status colours where spec.md 7.4 and 7.5 name t
   for (const [theme, block] of [["light", light], ["dark", dark]]) {
     for (const role of ["status-warning", "status-success", "status-info"]) assert.ok(block.has(`--corp-color-${role}`), `${theme}: --corp-color-${role} declared`);
   }
-  const rule = (selector) => text.match(new RegExp(`^${selector.replace(/[.*]/g, "\\$&")} \\{([^}]*)\\}`, "m"))?.[1] ?? "";
+  // A rule's body, found by plain string search: the line that starts with the selector and " {" (no RegExp is built
+  // from a string, so nothing needs escaping; CodeQL js/incomplete-sanitization on pull request #30).
+  const rule = (selector) => {
+    const line = text.split(/\r?\n/).find((l) => l.startsWith(`${selector} {`)) ?? "";
+    return line.slice(selector.length + 2, line.indexOf("}") === -1 ? line.length : line.indexOf("}"));
+  };
   assert.match(rule(".notice svg"), /color: var\(--corp-color-status-info\)/, "the notice's info icon");
   assert.match(rule(".warn svg"), /color: var\(--corp-color-status-warning\)/, "the warning line's triangle");
   assert.match(text, / \.done svg \{ color: var\(--corp-color-status-success\); \}/, "the done heading's check");
@@ -159,6 +164,6 @@ test("the real catalog draws the status colours where spec.md 7.4 and 7.5 name t
   assert.match(text, /<section data-t="t-endorse" data-layer="core">/, "the endorsement slot is a core section");
   assert.match(rule(".endorse"), /color: var\(--corp-color-text\)/, "the slot is drawn in text (D-155)");
   assert.match(rule(".endorse svg"), /width: var\(--corp-icon-size\); height: var\(--corp-icon-size\)/, "the symbol at icon.size (D-147)");
-  for (const form of ["words-with-symbol", "words-only", "symbol-only"]) assert.match(text, new RegExp(`data-form="${form}"`), `the form ${form} drawn`);
+  for (const form of ["words-with-symbol", "words-only", "symbol-only"]) assert.ok(text.includes(`data-form="${form}"`), `the form ${form} drawn`);
   assert.doesNotMatch(text, /data-form="full-logo"/, "full-logo waits for a one-colour version (D-155)");
 });
