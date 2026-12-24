@@ -157,24 +157,103 @@ test("check 5 fails on a pack whose themes differ, a token outside its top group
   assert.match(problems, /finance light finance\.color\.ghost refers to color\.nowhere, which does not exist/);
 });
 
-// Iteration 14 (spec.md 4.1, the cascade; decisions.md D-134): a pack re-points core slots in its palette file, and
-// until intent-cr-08 builds the locks the allowed list is empty, so check 5 refuses any re-pointing.
-const corePalette = () => core({ palette: { "primary-1": navy, "primary-2": navy } });
+// Iteration 14 (spec.md 4.1, the cascade; decisions.md D-134): a pack re-points core slots in its palette file.
+// Iteration 13 (D-151 as amended, D-154): the allowed list holds the four status families, and each re-pointing
+// follows the palette file's rules.
+const ref = (to) => ({ $value: `{${to}}` });
+const fifteen = (fn) => Object.fromEntries(Array.from({ length: 15 }, (_, i) => fn(i + 1)));
+const family = (word, to) => fifteen((n) => [`${word}-${n}`, ref(`${to}-${n}`)]);
+const corePalette = () => core({
+  hue: { ...fifteen((n) => [`navy-${n}`, navy]), white },
+  palette: {
+    "primary-1": navy, "primary-2": navy,
+    ...family("action", "color.hue.navy"), ...family("error", "color.hue.navy"), ...family("warning", "color.hue.navy"),
+    ...family("success", "color.hue.navy"), ...family("info", "color.hue.navy"),
+    paper: ref("color.hue.white"),
+  },
+});
+const pack13 = () => pack({ gain: navy, hue: { ...fifteen((n) => [`iris-${n}`, navy]), ...fifteen((n) => [`steelblue-${n}`, navy]) } });
+const palette = (entries) => collect({ color: { $type: "color", palette: entries } });
+const withPalette = (entries) => ({ ...pack13(), palette: palette(entries) });
 
-test("check 5's palette rule: the allowed list is empty; a pack with no palette file, or an empty one, passes", () => {
+test("check 5's palette rule: the allowed list holds the four status families' 60 slots; a pack with no palette file, or an empty one, passes", () => {
   assert.equal(PALETTE_FILE, "palette.tokens.json");
-  assert.deepEqual(ALLOWED_REPOINTINGS, []);
-  const p = pack({ gain: navy });
+  assert.equal(ALLOWED_REPOINTINGS.length, 60);
+  for (const word of ["error", "warning", "success", "info"]) {
+    for (let n = 1; n <= 15; n++) assert.ok(ALLOWED_REPOINTINGS.includes(`color.palette.${word}-${n}`), `${word}-${n} allowed`);
+  }
+  const p = pack13();
   assert.deepEqual(checkPack(corePalette(), { ...p, palette: null }, "finance"), []);
   assert.deepEqual(checkPack(corePalette(), { ...p, palette: collect({}) }, "finance"), []);
 });
 
-test("check 5's palette rule refuses every re-pointing of a core slot, and anything that is no core slot, naming the pack and the token", () => {
-  const p = { ...pack({ gain: navy }), palette: collect({ color: { $type: "color", palette: { "primary-1": { $value: "{finance.color.gain}" }, ghost: navy } } }) };
-  assert.deepEqual(checkPack(corePalette(), p, "finance"), [
-    "finance pack: palette.tokens.json re-points color.palette.primary-1; the allowed list is empty, so a pack re-points nothing until intent-cr-08 builds the locks (spec.md 4.1, D-134)",
-    "finance pack: palette.tokens.json holds color.palette.ghost, which is no core slot; it holds re-pointings of core slots only (spec.md 4.1, D-134)",
+test("check 5's palette rule passes whole status families re-pointed to a pack ramp or a core ramp, warning among them (D-151 as amended)", () => {
+  const entries = { ...family("error", "color.hue.navy"), ...family("success", "finance.color.hue.iris"), ...family("info", "finance.color.hue.steelblue"), ...family("warning", "finance.color.hue.iris") };
+  assert.deepEqual(checkPack(corePalette(), withPalette(entries), "finance"), []);
+});
+
+test("check 5's palette rule refuses a family off the allowed list (action), and anything that is no core slot, naming the pack, the file and the token", () => {
+  const problems = checkPack(corePalette(), withPalette({ ...family("action", "finance.color.hue.iris"), ghost: navy }), "finance");
+  assert.equal(problems.length, 16, problems.join("\n"));
+  assert.equal(problems[0], "finance pack: palette.tokens.json re-points color.palette.action-1, which is not on the allowed list (the four status families error, warning, success and info; spec.md 4.1, D-151)");
+  assert.equal(problems[15], "finance pack: palette.tokens.json holds color.palette.ghost, which is no core slot; it holds re-pointings of core slots only (spec.md 4.1, D-134)");
+});
+
+test("D-154: a palette file's token of another $type fails", () => {
+  const entries = { ...family("error", "finance.color.hue.iris"), "error-3": { $type: "dimension", $value: { value: 8, unit: "px" } } };
+  assert.deepEqual(checkPack(corePalette(), withPalette(entries), "finance"), [
+    "finance pack: palette.tokens.json color.palette.error-3 is dimension, not color; a palette file holds colours only (D-154)",
   ]);
+});
+
+test("D-154: a family whose slot n points to step m fails", () => {
+  const entries = { ...family("error", "finance.color.hue.iris"), "error-3": ref("finance.color.hue.iris-4") };
+  assert.deepEqual(checkPack(corePalette(), withPalette(entries), "finance"), [
+    "finance pack: palette.tokens.json color.palette.error-3 points to step 4 of finance.color.hue.iris; slot 3 points to step 3 (D-154)",
+  ]);
+});
+
+test("D-154: a family pointing to two ramps fails", () => {
+  const entries = { ...family("error", "finance.color.hue.iris"), "error-15": ref("finance.color.hue.steelblue-15") };
+  assert.deepEqual(checkPack(corePalette(), withPalette(entries), "finance"), [
+    "finance pack: palette.tokens.json family error points to 2 ramps (finance.color.hue.iris, finance.color.hue.steelblue); a re-pointed family points to one (D-154)",
+  ]);
+});
+
+test("D-154: a family with some of its 15 slots missing fails (spec.md 4.1, whole families only)", () => {
+  const entries = family("error", "finance.color.hue.iris");
+  delete entries["error-9"];
+  delete entries["error-15"];
+  assert.deepEqual(checkPack(corePalette(), withPalette(entries), "finance"), [
+    "finance pack: palette.tokens.json family error: slots 9, 15 missing; a re-pointed family has all 15 slots (spec.md 4.1, D-154)",
+  ]);
+});
+
+test("D-154: a re-pointing to a slot, a role, a literal or no hue fails, for a family slot and for paper (paper allowed here only)", () => {
+  const entries = {
+    ...family("error", "finance.color.hue.iris"),
+    "error-1": navy,
+    "error-2": ref("color.palette.primary-2"),
+    "error-4": ref("finance.color.gain"),
+    "error-5": ref("finance.color.hue.iris-nowhere-5"),
+  };
+  assert.deepEqual(checkPack(corePalette(), withPalette(entries), "finance"), [
+    "finance pack: palette.tokens.json color.palette.error-1 is a literal; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)",
+    "finance pack: palette.tokens.json color.palette.error-2 refers to color.palette.primary-2, not a hue; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)",
+    "finance pack: palette.tokens.json color.palette.error-4 refers to finance.color.gain, not a hue; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)",
+    "finance pack: palette.tokens.json color.palette.error-5 refers to finance.color.hue.iris-nowhere-5, which is no hue in the core or the finance pack (D-154)",
+  ]);
+  const allowed = [...ALLOWED_REPOINTINGS, "color.palette.paper"];
+  for (const [to, message] of [
+    [navy, "finance pack: palette.tokens.json color.palette.paper is a literal; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)"],
+    [ref("color.palette.error-1"), "finance pack: palette.tokens.json color.palette.paper refers to color.palette.error-1, not a hue; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)"],
+    [ref("color.page"), "finance pack: palette.tokens.json color.palette.paper refers to color.page, not a hue; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)"],
+  ]) assert.deepEqual(checkPack(corePalette(), withPalette({ paper: to }), "finance", allowed), [message]);
+  assert.deepEqual(checkPack(corePalette(), withPalette({ paper: ref("finance.color.hue.iris-2") }), "finance", allowed), [], "paper to one step of a pack ramp");
+  assert.deepEqual(checkPack(corePalette(), withPalette({ paper: ref("color.hue.white") }), "finance", allowed), [], "paper to white");
+  assert.deepEqual(checkPack(corePalette(), withPalette({ paper: ref("color.hue.white") }), "finance"), [
+    "finance pack: palette.tokens.json re-points color.palette.paper, which is not on the allowed list (the four status families error, warning, success and info; spec.md 4.1, D-151)",
+  ], "paper is on no allowed list today (D-154 (1))");
 });
 
 test("readPacks reads a pack's palette file when there is one, else null; checkAll runs the palette rule", () => {

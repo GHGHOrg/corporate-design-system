@@ -89,8 +89,9 @@ test("readLayers gives each layer its roles only, its scope everything, so no ge
 });
 
 // Iteration 14, step 7 (D-138; spec.md 4.7, each pack's core copies): a made-up core and pack whose palette file
-// re-points the core's slot primary-14 to the pack's own hue. The checks refuse a re-pointing today (the empty
-// allowed list); the generators must still resolve one, so that the copy carries it the day one is allowed.
+// re-points the core's slot primary-14 to the pack's own hue. The checks refuse this one (primary is not on the
+// allowed list, which holds the four status families; D-151 as amended); the generators resolve any re-pointing, so
+// that the copy carries it the day one is allowed.
 function writeRepointed(dir, { repoint = true } = {}) {
   const lit = (hex) => ({ $value: { colorSpace: "srgb", components: [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 10000) / 10000), hex } });
   const core = { color: { $type: "color", hue: { "navy-14": lit("#0A1A36") }, palette: { "primary-14": { $value: "{color.hue.navy-14}" } }, text: { $value: "{color.palette.primary-14}" } } };

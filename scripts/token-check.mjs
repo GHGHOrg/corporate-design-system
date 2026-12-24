@@ -196,14 +196,56 @@ export function checkCardShadow(tokens, label) {
 const merge = (...maps) => new Map(maps.flatMap((m) => [...m]));
 const PARTS = ["light", "dark", "base"];
 
-// The core slots a pack may re-point in its palette file (spec.md 4.1, the cascade; D-134). Empty until
-// intent-cr-08 builds the locks: the interim guard (intent-cr-09 section 5), so a pack re-points nothing.
-export const ALLOWED_REPOINTINGS = [];
+// The core slots a pack may re-point in its palette file (spec.md 4.1, Allowed re-pointings; D-134; D-151 as
+// amended): the four status families, 60 slots. Its ceiling, every core family and single slot not locked, is
+// reached by later change requests; `paper` and `ink` join only by one (D-154 (1)).
+export const STATUS_FAMILIES = ["error", "warning", "success", "info"];
+export const ALLOWED_REPOINTINGS = STATUS_FAMILIES.flatMap((family) => Array.from({ length: 15 }, (_, i) => `color.palette.${family}-${i + 1}`));
+const SINGLE_SLOTS = ["color.palette.paper", "color.palette.ink"];
+
+// D-154: what a palette file's re-pointings may hold. Each token's $type is color; each is a reference to a hue of
+// the core or the pack, never a slot, a role or a literal; a re-pointed family points slot n to step n of one ramp,
+// with all 15 slots; a single slot (paper, ink) points to white, black or one step of a ramp.
+function checkRepointings(core, pack, name, tokens) {
+  const problems = [];
+  const at = `${name} pack: ${PALETTE_FILE}`;
+  const families = new Map();
+  for (const token of tokens) {
+    const { type, value } = pack.palette.get(token);
+    // Every slot written counts as present, whatever else fails on it.
+    const slot = SINGLE_SLOTS.includes(token) ? null : token.match(/^color\.palette\.(.+)-(\d+)$/);
+    if (slot) {
+      if (!families.has(slot[1])) families.set(slot[1], { steps: new Set(), ramps: new Set() });
+      families.get(slot[1]).steps.add(Number(slot[2]));
+    }
+    if (type !== "color") { problems.push(`${at} ${token} is ${type}, not color; a palette file holds colours only (D-154)`); continue; }
+    if (!isReference(value)) { problems.push(`${at} ${token} is a literal; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)`); continue; }
+    const target = value.slice(1, -1);
+    if (!target.startsWith("color.hue.") && !target.startsWith(`${name}.color.hue.`)) {
+      problems.push(`${at} ${token} refers to ${target}, not a hue; a re-pointing refers to a hue, never a slot, a role or a literal (D-154)`);
+      continue;
+    }
+    if (!core.light.has(target) && !pack.light.has(target)) { problems.push(`${at} ${token} refers to ${target}, which is no hue in the core or the ${name} pack (D-154)`); continue; }
+    if (!slot) continue;
+    const step = target.match(/^(.+)-(\d+)$/);
+    if (!step) { problems.push(`${at} ${token} refers to ${target}, which is no ramp step; a family's slot n points to step n of one ramp (D-154)`); continue; }
+    families.get(slot[1]).ramps.add(step[1]);
+    if (step[2] !== slot[2]) problems.push(`${at} ${token} points to step ${step[2]} of ${step[1]}; slot ${slot[2]} points to step ${slot[2]} (D-154)`);
+  }
+  for (const [family, { steps, ramps }] of families) {
+    const missing = Array.from({ length: 15 }, (_, i) => i + 1).filter((n) => !steps.has(n));
+    if (missing.length > 0) problems.push(`${at} family ${family}: slot${missing.length > 1 ? "s" : ""} ${missing.join(", ")} missing; a re-pointed family has all 15 slots (spec.md 4.1, D-154)`);
+    if (ramps.size > 1) problems.push(`${at} family ${family} points to ${ramps.size} ramps (${[...ramps].join(", ")}); a re-pointed family points to one (D-154)`);
+  }
+  return problems;
+}
 
 // 5. A pack, checked with the core (D-52): light and dark hold the same tokens; its colors are sound; every token
 // sits under the pack's own top group; its references resolve, within the pack or into the core. Since iteration 14
-// (D-134): its palette file holds re-pointings of core slots only, each on the allowed list.
-export function checkPack(core, pack, name) {
+// (D-134): its palette file holds re-pointings of core slots only, each on the allowed list; since iteration 13
+// (D-154), each following the palette file's rules. `allowed` is for tests of a single slot's rule, which no
+// allowed list holds today.
+export function checkPack(core, pack, name, allowed = ALLOWED_REPOINTINGS) {
   const problems = [
     ...checkSameTokens(pack.light, pack.dark).map((p) => `${name} pack: ${p}`),
     ...checkColors(pack.light, `${name} light`),
@@ -221,14 +263,18 @@ export function checkPack(core, pack, name) {
       else if (target.type !== value.type) problems.push(`${name} ${part} ${token} is ${value.type} but refers to a ${target.type}`);
     }
   }
+  const allowedHere = [];
   for (const token of (pack.palette ?? new Map()).keys()) {
     const isCoreSlot = token.startsWith("color.palette.") && core.light.has(token);
     if (!isCoreSlot) {
       problems.push(`${name} pack: ${PALETTE_FILE} holds ${token}, which is no core slot; it holds re-pointings of core slots only (spec.md 4.1, D-134)`);
-    } else if (!ALLOWED_REPOINTINGS.includes(token)) {
-      problems.push(`${name} pack: ${PALETTE_FILE} re-points ${token}; the allowed list is empty, so a pack re-points nothing until intent-cr-08 builds the locks (spec.md 4.1, D-134)`);
+    } else if (!allowed.includes(token)) {
+      problems.push(`${name} pack: ${PALETTE_FILE} re-points ${token}, which is not on the allowed list (the four status families error, warning, success and info; spec.md 4.1, D-151)`);
+    } else {
+      allowedHere.push(token);
     }
   }
+  if (allowedHere.length > 0) problems.push(...checkRepointings(core, pack, name, allowedHere));
   return problems;
 }
 
