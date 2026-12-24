@@ -104,8 +104,10 @@ const expect = (problems, ...messages) => {
   for (const m of messages) assert.ok(problems.includes(m), `missing: ${m}\ngot:\n${problems.join("\n")}`);
 };
 
-// Iteration 14, step 5: the core's real theme files hold the three tiers (the finance pack's from step 6).
-test("the real core theme files pass every tier rule: 152 hues (119 provisional), 167 slots, roles as references (D-134 to D-139)", () => {
+// Iteration 14, step 5: the core's real theme files hold the three tiers (the finance pack's from step 6). Iteration
+// 13, step 6: with the four status ramps (60 hues, 52 provisional), the three new families (45 slots) and the status
+// roles on D-150's placed steps.
+test("the real core theme files pass every tier rule: 212 hues (171 provisional), 212 slots, roles as references, the status roles on their placed steps (D-134 to D-139, D-150)", () => {
   const core = readTokens(join(here, "..", "tokens"));
   const problems = [
     ...checkTiers(core.light, { layer: "core", theme: "light" }),
@@ -118,9 +120,18 @@ test("the real core theme files pass every tier rule: 152 hues (119 provisional)
   for (const theme of ["light", "dark"]) {
     const names = [...core[theme].keys()];
     const hues = names.filter((n) => n.startsWith("color.hue."));
-    assert.equal(hues.length, 152, `${theme}: hues`);
-    assert.equal(hues.filter((n) => core[theme].get(n).extensions?.corp?.provisional === true).length, 119, `${theme}: provisional hues`);
-    assert.equal(names.filter((n) => n.startsWith("color.palette.")).length, 167, `${theme}: slots`);
+    assert.equal(hues.length, 212, `${theme}: hues`);
+    assert.equal(hues.filter((n) => core[theme].get(n).extensions?.corp?.provisional === true).length, 171, `${theme}: provisional hues`);
+    assert.equal(names.filter((n) => n.startsWith("color.palette.")).length, 212, `${theme}: slots`);
+  }
+  const steps = { light: { error: 10, "status-warning": 8, "status-success": 8, "status-info": 7 }, dark: { error: 6, "status-warning": 7, "status-success": 7, "status-info": 6 } };
+  const family = { error: "error", "status-warning": "warning", "status-success": "success", "status-info": "info" };
+  for (const theme of ["light", "dark"]) {
+    for (const [role, step] of Object.entries(steps[theme])) {
+      assert.equal(core[theme].get(`color.${role}`).value, `{color.palette.${family[role]}-${step}}`, `${theme} ${role}`);
+      const hue = core[theme].get(`color.palette.${family[role]}-${step}`).value.slice(1, -1);
+      assert.equal(core[theme].get(hue).extensions?.corp?.provisional, undefined, `${theme} ${role}: ${hue} is a placed step (D-150)`);
+    }
   }
 });
 
