@@ -102,6 +102,7 @@ export function measure(hexA, hexB) {
 
 // A pair judged against the floor. `every`: all four ways count (status against status, and against the keep-apart
 // list); else only as seen normally counts, and a recorded exception lets a close pair pass, reported as known.
+// `lowest` is the pair's value that the floor is judged on, and its way of seeing (step 13, plan section 12, finding 1).
 export function judge({ label, theme, a, b, values, every, exceptions = EXCEPTIONS }) {
   const at = `${label} ${theme}`;
   const problems = [];
@@ -110,30 +111,34 @@ export function judge({ label, theme, a, b, values, every, exceptions = EXCEPTIO
     const [way, value] = WAYS.map((w) => [w, values[w]]).reduce((low, next) => (next[1] < low[1] ? next : low));
     if (value < FLOOR) problems.push(`${at}: ${a} vs ${b} is ${value.toFixed(2)} in ${way}, under the floor of ${FLOOR} (D-149)`);
     else if (value < CLOSE) known.push(`${at}: ${a} vs ${b} ${value.toFixed(2)} in ${way}, under ${CLOSE}, close to the floor (D-150)`);
-    return { problems, known };
+    return { problems, known, lowest: { label, theme, a, b, value, way, every: true } };
   }
   if (values.normal < FLOOR) {
     const exception = exceptions.find((e) => e.label === label && e.theme === theme && e.a === a && e.b === b);
     if (exception) known.push(`${at}: ${a} vs ${b} ${values.normal.toFixed(2)} as seen normally, an exception: ${exception.reason} (D-149)`);
     else problems.push(`${at}: ${a} vs ${b} is ${values.normal.toFixed(2)} as seen normally, under the floor of ${FLOOR}, and no exception is recorded (D-149)`);
   }
-  return { problems, known };
+  return { problems, known, lowest: { label, theme, a, b, value: values.normal, way: "normal", every: false } };
 }
+
+// The --lowest flag's line for one pair; worded apart from the known items, so their "close to the floor" count holds.
+export const lowestLine = (p) => `${p.label} ${p.theme}: ${p.a} vs ${p.b} ${p.value.toFixed(2)} ${p.every ? `in ${p.way} (all four ways)` : "as seen normally"}`;
 
 // One set of colours (a layer's resolved roles in one theme): the four status colours against each other, the
 // keep-apart list, the data colours and the pack's own colours.
 function checkSet(label, theme, colourOf, own) {
   const problems = [];
   const known = [];
+  const pairs = [];
   const missing = [...STATUS, ...KEEP_APART, ...DATA, ...own].filter((name) => colourOf(name) === null);
-  if (missing.length) return { problems: missing.map((name) => `${label} ${theme}: ${name} does not resolve to a colour (D-149)`), known };
-  const add = (r) => { problems.push(...r.problems); known.push(...r.known); };
+  if (missing.length) return { problems: missing.map((name) => `${label} ${theme}: ${name} does not resolve to a colour (D-149)`), known, pairs };
+  const add = (r) => { problems.push(...r.problems); known.push(...r.known); pairs.push(r.lowest); };
   for (let i = 0; i < STATUS.length; i++) {
     for (let j = i + 1; j < STATUS.length; j++) add(judge({ label, theme, a: STATUS[i], b: STATUS[j], values: measure(colourOf(STATUS[i]), colourOf(STATUS[j])), every: true }));
     for (const other of KEEP_APART) add(judge({ label, theme, a: STATUS[i], b: other, values: measure(colourOf(STATUS[i]), colourOf(other)), every: true }));
     for (const other of [...DATA, ...own]) add(judge({ label, theme, a: STATUS[i], b: other, values: measure(colourOf(STATUS[i]), colourOf(other)), every: false }));
   }
-  return { problems, known };
+  return { problems, known, pairs };
 }
 
 const colourIn = (scope) => (name) => {
@@ -146,24 +151,29 @@ const colourIn = (scope) => (name) => {
   }
 };
 
-// The core in each theme, and each pack's core copy in each theme against its own roles.
+// The core in each theme, and each pack's core copy in each theme against its own roles. `pairs`: every pair's
+// lowest value and way (judge's `lowest`), in the order measured.
 export function checkAll(dir) {
   const problems = [];
   const known = [];
+  const pairs = [];
   const core = readLayers(dir)[0];
-  const add = (r) => { problems.push(...r.problems); known.push(...r.known); };
+  const add = (r) => { problems.push(...r.problems); known.push(...r.known); pairs.push(...r.pairs); };
   for (const theme of ["light", "dark"]) add(checkSet("core", theme, colourIn(core.scope[theme]), []));
   for (const copy of readCopies(dir)) {
     for (const theme of ["light", "dark"]) add(checkSet(`${copy.pack} copy`, theme, colourIn(copy.scope[theme]), PACK_OWN[copy.pack] ?? []));
   }
-  return { problems, known };
+  return { problems, known, pairs };
 }
 
+// node scripts/distinct-check.mjs [folder] [--lowest]: --lowest adds every pair's lowest value before "ok".
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const dir = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "tokens");
-  const { problems, known } = checkAll(dir);
+  const args = process.argv.slice(2);
+  const dir = args.find((a) => !a.startsWith("--")) ?? join(dirname(fileURLToPath(import.meta.url)), "..", "tokens");
+  const { problems, known, pairs } = checkAll(dir);
   for (const problem of problems) console.log(`distinct-check: ${problem}`);
   if (problems.length > 0) process.exit(1);
   for (const item of known) console.log(`distinct-check: known: ${item}`);
+  if (args.includes("--lowest")) for (const p of pairs) console.log(`distinct-check: lowest: ${lowestLine(p)}`);
   console.log("distinct-check: ok");
 }

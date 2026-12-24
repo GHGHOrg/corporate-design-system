@@ -149,3 +149,41 @@ test("the distinct-check command exits 0 on the real files and ends with ok", ()
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /distinct-check: ok\n?$/);
 });
+
+// Iteration 13, step 13's Build interlude (plan section 12, finding 1): every pair's lowest value and its way of
+// seeing, in the four ways for status against status and the keep-apart list, as seen normally for the rest.
+test("judge gives each pair's lowest value and way: the lowest of the four ways when every way counts, else as seen normally", () => {
+  const values = { normal: 30, protan: 12.5, deutan: 14, tritan: 20 };
+  const base = { label: "core", theme: "light", a: "color.error", b: "color.status-warning", values };
+  assert.deepEqual(judge({ ...base, every: true }).lowest, { label: "core", theme: "light", a: "color.error", b: "color.status-warning", value: 12.5, way: "protan", every: true });
+  assert.deepEqual(judge({ ...base, b: "color.data-1", every: false }).lowest, { label: "core", theme: "light", a: "color.error", b: "color.data-1", value: 30, way: "normal", every: false });
+});
+
+test("checkAll gives every pair's lowest value: 216 pairs (100 in the core, 116 in the finance copy), none under the floor, thirteen under 11, the same as the known items", () => {
+  const { pairs, known } = checkAll(tokensDir);
+  assert.equal(pairs.length, 216);
+  assert.equal(pairs.filter((p) => p.label === "core").length, 100);
+  assert.equal(pairs.filter((p) => p.label === "finance copy").length, 116);
+  assert.ok(pairs.every((p) => p.value >= FLOOR), "none under the floor");
+  assert.ok(pairs.every((p) => (p.every ? WAYS.includes(p.way) : p.way === "normal")), "the way: one of four, or normal");
+  const close = pairs.filter((p) => p.every && p.value < 11);
+  assert.equal(close.length, 13);
+  assert.equal(close.length, known.filter((k) => k.includes("close to the floor")).length);
+});
+
+test("the command's --lowest flag prints every pair's lowest value before ok; without it the output is unchanged (exit 0, the 13 close pairs, ok)", () => {
+  const script = join(here, "distinct-check.mjs");
+  const plain = spawnSync(process.execPath, [script, tokensDir], { encoding: "utf8" });
+  const full = spawnSync(process.execPath, [script, tokensDir, "--lowest"], { encoding: "utf8" });
+  for (const run of [plain, full]) {
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.match(run.stdout, /distinct-check: ok\n?$/);
+    assert.equal(run.stdout.split("\n").filter((l) => l.includes("close to the floor")).length, 13);
+  }
+  assert.ok(!plain.stdout.includes("distinct-check: lowest:"), "no lowest lines without the flag");
+  const lowest = full.stdout.split("\n").filter((l) => l.startsWith("distinct-check: lowest: "));
+  assert.equal(lowest.length, 216);
+  assert.ok(lowest.includes("distinct-check: lowest: core light: color.status-warning vs color.status-success 10.01 in protan (all four ways)"), "the real pair, in the four ways");
+  assert.ok(lowest.every((l) => / \d+\.\d\d (in (protan|deutan|tritan|normal) \(all four ways\)|as seen normally)$/.test(l)), "each line ends with its value and way");
+  assert.deepEqual(full.stdout.split("\n").filter((l) => !l.startsWith("distinct-check: lowest: ")), plain.stdout.split("\n"), "the flag only adds lines");
+});
