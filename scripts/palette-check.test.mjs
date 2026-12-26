@@ -130,6 +130,15 @@ test("the real core theme files pass every tier rule: 287 hues (171 provisional)
       assert.ok(ramp.every((h) => h.extensions === undefined && h.description === undefined), `${theme}: ${word} carries no mark`);
     }
   }
+  // The core's surfaces (D-158, D-159): neutral on softgrey, each role on its own step; dark band is page's slot, light band navy.
+  const surfaces = {
+    light: { page: "neutral-1", card: "neutral-3", float: "neutral-3", divider: "neutral-5", "text-secondary": "neutral-10", band: "primary-14" },
+    dark: { page: "neutral-14", card: "neutral-13", float: "neutral-12", divider: "neutral-11", "text-secondary": "neutral-5", band: "neutral-14" },
+  };
+  for (const theme of ["light", "dark"]) {
+    for (let n = 1; n <= 15; n++) assert.equal(core[theme].get(`color.palette.neutral-${n}`).value, `{color.hue.softgrey-${n}}`, `${theme}: neutral-${n}`);
+    for (const [role, slot] of Object.entries(surfaces[theme])) assert.equal(core[theme].get(`color.${role}`).value, `{color.palette.${slot}}`, `${theme} ${role}`);
+  }
   const steps = { light: { error: 10, "status-warning": 8, "status-success": 8, "status-info": 7 }, dark: { error: 6, "status-warning": 7, "status-success": 7, "status-info": 6 } };
   const family = { error: "error", "status-warning": "warning", "status-success": "success", "status-info": "info" };
   for (const theme of ["light", "dark"]) {

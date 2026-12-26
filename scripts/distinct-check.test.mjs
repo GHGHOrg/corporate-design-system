@@ -113,7 +113,7 @@ test("the real pair that must pass: core light status-warning #A5721B vs status-
   assert.deepEqual(judge({ label: "core", theme: "light", a: "color.status-warning", b: "color.status-success", values, every: true }).problems, []);
 });
 
-test("the real token files pass, and the thirteen pairs under 11 are reported as known, each at its recorded value: D-150's seven status pairs and its amendment's six status-against-keep-apart pairs", () => {
+test("the real token files pass, and the twelve pairs under 11 are reported as known, each at its recorded value: D-150's seven status pairs and, as amended, five status-against-keep-apart pairs", () => {
   const { problems, known } = checkAll(tokensDir);
   assert.deepEqual(problems, []);
   const seven = [
@@ -126,17 +126,18 @@ test("the real token files pass, and the thirteen pairs under 11 are reported as
     ["finance copy light", "color.error", "color.status-warning", "10.9", "protan"],
   ];
   // D-150 as amended 2026-12-24 (step 8): dark icon-action and link are one colour, the dark gold, so four distinct pairs.
-  const six = [
+  // As amended 2026-12-26 (D-158): the core's text-secondary is grey, so its dark status-info pair left the list; the
+  // finance copy keeps navy (D-160), and its pair.
+  const five = [
     ["core dark", "color.error", "color.icon-action", "10.13", "tritan"],
     ["core dark", "color.error", "color.link", "10.13", "tritan"],
-    ["core dark", "color.status-info", "color.text-secondary", "10.68", "protan"],
     ["finance copy dark", "color.error", "color.icon-action", "10.06", "tritan"],
     ["finance copy dark", "color.error", "color.link", "10.06", "tritan"],
     ["finance copy dark", "color.status-info", "color.text-secondary", "10.68", "protan"],
   ];
   const close = known.filter((k) => k.includes("close to the floor"));
-  assert.equal(close.length, 13, close.join("\n"));
-  for (const [at, a, b, value, way] of [...seven, ...six]) {
+  assert.equal(close.length, 12, close.join("\n"));
+  for (const [at, a, b, value, way] of [...seven, ...five]) {
     const line = close.find((k) => k.startsWith(`${at}: ${a} vs ${b} `) && k.includes(` in ${way},`));
     assert.ok(line, `${at}: ${a} vs ${b} in ${way} reported`);
     const measured = Number(line.match(/ (\d+\.\d\d) in /)[1]);
@@ -159,7 +160,7 @@ test("judge gives each pair's lowest value and way: the lowest of the four ways 
   assert.deepEqual(judge({ ...base, b: "color.data-1", every: false }).lowest, { label: "core", theme: "light", a: "color.error", b: "color.data-1", value: 30, way: "normal", every: false });
 });
 
-test("checkAll gives every pair's lowest value: 216 pairs (100 in the core, 116 in the finance copy), none under the floor, thirteen under 11, the same as the known items", () => {
+test("checkAll gives every pair's lowest value: 216 pairs (100 in the core, 116 in the finance copy), none under the floor, twelve under 11, the same as the known items; the core's dark status-info vs text-secondary at 19.79 (D-150 as amended)", () => {
   const { pairs, known } = checkAll(tokensDir);
   assert.equal(pairs.length, 216);
   assert.equal(pairs.filter((p) => p.label === "core").length, 100);
@@ -167,18 +168,20 @@ test("checkAll gives every pair's lowest value: 216 pairs (100 in the core, 116 
   assert.ok(pairs.every((p) => p.value >= FLOOR), "none under the floor");
   assert.ok(pairs.every((p) => (p.every ? WAYS.includes(p.way) : p.way === "normal")), "the way: one of four, or normal");
   const close = pairs.filter((p) => p.every && p.value < 11);
-  assert.equal(close.length, 13);
+  assert.equal(close.length, 12);
   assert.equal(close.length, known.filter((k) => k.includes("close to the floor")).length);
+  const left = pairs.find((p) => p.label === "core" && p.theme === "dark" && p.a === "color.status-info" && p.b === "color.text-secondary");
+  assert.deepEqual([left.value.toFixed(2), left.way], ["19.79", "tritan"]);
 });
 
-test("the command's --lowest flag prints every pair's lowest value before ok; without it the output is unchanged (exit 0, the 13 close pairs, ok)", () => {
+test("the command's --lowest flag prints every pair's lowest value before ok; without it the output is unchanged (exit 0, the 12 close pairs, ok)", () => {
   const script = join(here, "distinct-check.mjs");
   const plain = spawnSync(process.execPath, [script, tokensDir], { encoding: "utf8" });
   const full = spawnSync(process.execPath, [script, tokensDir, "--lowest"], { encoding: "utf8" });
   for (const run of [plain, full]) {
     assert.equal(run.status, 0, run.stdout + run.stderr);
     assert.match(run.stdout, /distinct-check: ok\n?$/);
-    assert.equal(run.stdout.split("\n").filter((l) => l.includes("close to the floor")).length, 13);
+    assert.equal(run.stdout.split("\n").filter((l) => l.includes("close to the floor")).length, 12);
   }
   assert.ok(!plain.stdout.includes("distinct-check: lowest:"), "no lowest lines without the flag");
   const lowest = full.stdout.split("\n").filter((l) => l.startsWith("distinct-check: lowest: "));

@@ -257,8 +257,9 @@ test("componentsText writes a colour's components as the token files do, checked
 
 test("the printout: each group's lines in the files' layout, one per token, which parse and pass the tier rules", () => {
   // The core's families (D-150): error re-pointed to crimson; warning, success and info, after error, on the new ramps.
+  // neutral on softgrey since iteration 15 (D-158).
   assert.deepEqual(FAMILIES.core, [
-    ["primary", "navy"], ["neutral", "navy"], ["action", "gold"], ["error", "crimson"],
+    ["primary", "navy"], ["neutral", "softgrey"], ["action", "gold"], ["error", "crimson"],
     ["warning", "amber"], ["success", "emerald"], ["info", "azure"],
     ["data-1", "indigo"], ["data-2", "orange"], ["data-3", "purple"], ["data-4", "blue"], ["data-5", "brown"], ["data-6", "lime"], ["data-7", "teal"],
   ]);
@@ -281,6 +282,7 @@ test("the printout: each group's lines in the files' layout, one per token, whic
   assert.equal(core.filter((l) => l.includes(PROVISIONAL_TEXT)).length, 171);
   assert.ok(core.includes('      "error-1": { "$value": "{color.hue.crimson-1}" },'), "the error family on crimson");
   assert.ok(core.includes('      "info-15": { "$value": "{color.hue.azure-15}" },'), "the info family on azure");
+  assert.ok(core.includes('      "neutral-14": { "$value": "{color.hue.softgrey-14}" },'), "the neutral family on softgrey");
 
   const finance = groupLines("finance");
   assert.equal(finance.length, 2 + 60 + 2 + 30);

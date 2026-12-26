@@ -96,7 +96,7 @@ export const PLACED = {
 // The slot families and the ramp each points to (spec.md 4.2, Slot families; D-135, D-137).
 export const FAMILIES = {
   core: [
-    ["primary", "navy"], ["neutral", "navy"], ["action", "gold"], ["error", "crimson"],
+    ["primary", "navy"], ["neutral", "softgrey"], ["action", "gold"], ["error", "crimson"], // neutral: D-158
     ["warning", "amber"], ["success", "emerald"], ["info", "azure"], // D-150
     ["data-1", "indigo"], ["data-2", "orange"], ["data-3", "purple"], ["data-4", "blue"], ["data-5", "brown"], ["data-6", "lime"], ["data-7", "teal"],
   ],

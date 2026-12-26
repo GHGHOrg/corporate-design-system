@@ -26,13 +26,34 @@ test("one zip per layer, named corp-<layer>-android.zip (D-124), then one core c
 
 // Decision 4 (plan/iterations/14-palette-and-cascade.md section 10): the copy zip is proven by its bytes against the
 // core's zip, which v1.5.0's Android build proved. Iteration 13, step 7 (D-151 as amended; plan decision 8): the
-// finance palette file re-points error, success and info, so exactly five colour lines differ besides line 2; night
-// status-info stays #FF73B1FF, since steelblue-6 equals azure-6.
+// finance palette file re-points error, success and info; night status-info stays #FF73B1FF, since steelblue-6 equals
+// azure-6. Iteration 15 (D-160): and neutral, so the copy keeps the navy surfaces: eighteen colour lines differ besides
+// line 2, nine in each theme (spec.md 4.7).
 const REPOINTED_LINES = {
-  "res/values/corp_core.xml": { corp_color_error: "#FF7F5714", corp_color_status_success: "#FF8B45FA", corp_color_status_info: "#FF5185C7" },
-  "res/values-night/corp_core.xml": { corp_color_error: "#FFB7A182", corp_color_status_success: "#FF6E7CFD" },
+  "res/values/corp_core.xml": {
+    corp_color_page: "#FFEBF0F8",
+    corp_color_card: "#FFDFE7F6",
+    corp_color_float: "#FFDFE7F6",
+    corp_color_text_secondary: "#FF295C85",
+    corp_color_divider: "#FFB0C4E8",
+    corp_color_error: "#FF7F5714",
+    corp_color_status_success: "#FF8B45FA",
+    corp_color_status_info: "#FF5185C7",
+    corp_color_icon_chevron: "#FF295C85",
+  },
+  "res/values-night/corp_core.xml": {
+    corp_color_page: "#FF0A1A36",
+    corp_color_card: "#FF0E2B47",
+    corp_color_float: "#FF153D5A",
+    corp_color_band: "#FF0A1A36",
+    corp_color_text_secondary: "#FFB0C4E8",
+    corp_color_divider: "#FF1C4F6C",
+    corp_color_error: "#FFB7A182",
+    corp_color_status_success: "#FF6E7CFD",
+    corp_color_icon_chevron: "#FFB0C4E8",
+  },
 };
-test("the finance pack's core copy zip: the core zip's entries in the same order, each byte-equal but line 2 of a values file and the five re-pointed colours, line 2 still one comment with no -- (decision 4; spec.md 4.7.2)", () => {
+test("the finance pack's core copy zip: the core zip's entries in the same order, each byte-equal but line 2 of a values file and the eighteen re-pointed colours, line 2 still one comment with no -- (decision 4; spec.md 4.7.2)", () => {
   const [core, copy] = [readZip(out.get("corp-core-android.zip")), readZip(out.get("corp-core-finance-android.zip"))];
   assert.deepEqual(copy.names, core.names);
   let differing = 0;

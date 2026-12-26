@@ -27,7 +27,7 @@
     { "fg": "text-secondary", "bg": ["card"], "themes": ["light", "dark"], "min": 4.5, "opacity": 0.89, "source": "D-80: the chart message at opacity.chart-message" },
     { "fg": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7"], "bg": ["card"], "themes": ["light", "dark"], "min": 3, "opacity": 0.75, "source": "D-82: chart context series at opacity.chart-context (data-1 to data-7 since iteration 08)" },
     { "fg": "error", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 4.5, "source": "D-16, D-27: a refused field's message (added); D-151: the finance copy's dark error is 4.57 on float (plan/iterations/13-locks-and-endorsement.md section 5)" },
-    { "fg": ["status-warning", "status-success", "status-info"], "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 3, "source": "D-150, D-152: the status icons and fills, never text (added); light status-info is 3.01 on card and float" },
+    { "fg": ["status-warning", "status-success", "status-info"], "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 3, "source": "D-150, D-152: the status icons and fills, never text (added); light status-info is 3.02 on the core's card and float (D-158), 3.06 on the finance copy's (D-151)" },
     { "fg": "field-line", "bg": ["card", "page", "float"], "themes": ["light", "dark"], "min": 3, "source": "D-17: a text field's outline (added)" },
     { "fg": "on-chip-on", "bg": ["chip-on"], "themes": ["light", "dark"], "min": 4.5, "source": "D-17, D-18: a selected chip's text (added)" },
     { "fg": "on-check", "bg": ["check"], "themes": ["light", "dark"], "min": 3, "source": "D-18, D-36: the check mark in a checked box (added)" },

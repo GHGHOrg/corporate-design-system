@@ -32,9 +32,30 @@ function writeRepointed(dir) {
 // Iteration 13, step 7 (D-151 as amended; plan decision 6): the finance palette file re-points error, success and
 // info, so the copy differs from the core in exactly those roles' values: light error, status-success and
 // status-info, dark error and status-success; dark status-info stays rgba(115, 177, 255, 1), steelblue-6 = azure-6.
+// Iteration 15 (D-160): and neutral, so the copy keeps the navy surfaces; nine values in each theme (spec.md 4.7).
 const REPOINTED = {
-  light: { "color.error": "rgba(127, 87, 20, 1)", "color.status-success": "rgba(139, 69, 250, 1)", "color.status-info": "rgba(81, 133, 199, 1)" },
-  dark: { "color.error": "rgba(183, 161, 130, 1)", "color.status-success": "rgba(110, 124, 253, 1)" },
+  light: {
+    "color.page": "rgba(235, 240, 248, 1)",
+    "color.card": "rgba(223, 231, 246, 1)",
+    "color.float": "rgba(223, 231, 246, 1)",
+    "color.text-secondary": "rgba(41, 92, 133, 1)",
+    "color.divider": "rgba(176, 196, 232, 1)",
+    "color.error": "rgba(127, 87, 20, 1)",
+    "color.status-success": "rgba(139, 69, 250, 1)",
+    "color.status-info": "rgba(81, 133, 199, 1)",
+    "color.icon-chevron": "rgba(41, 92, 133, 1)",
+  },
+  dark: {
+    "color.page": "rgba(10, 26, 54, 1)",
+    "color.card": "rgba(14, 43, 71, 1)",
+    "color.float": "rgba(21, 61, 90, 1)",
+    "color.band": "rgba(10, 26, 54, 1)",
+    "color.text-secondary": "rgba(176, 196, 232, 1)",
+    "color.divider": "rgba(28, 79, 108, 1)",
+    "color.error": "rgba(183, 161, 130, 1)",
+    "color.status-success": "rgba(110, 124, 253, 1)",
+    "color.icon-chevron": "rgba(176, 196, 232, 1)",
+  },
   base: {},
 };
 // The CSS copy's lines that differ from the core's, each judged: only a re-pointed role's value may differ, and only
@@ -83,7 +104,7 @@ test("each pack's core copies: corp-core-<pack>.css and its three JSON files, th
       const { differing, problems } = cssCopyDiffs(core, copy);
       assert.deepEqual(problems, []);
       const darkBlocks = (core.match(/--corp-color-error:/g) ?? []).length - 1;
-      assert.equal(differing.length, 3 + 2 * darkBlocks, `every line but the first and the re-pointed roles: ${differing.join(" | ")}`);
+      assert.equal(differing.length, 9 + 9 * darkBlocks, `every line but the first and the re-pointed roles: ${differing.join(" | ")}`);
     } else {
       const theme = part.slice(1, -5);
       const [x, y] = [JSON.parse(core), JSON.parse(copy)];
@@ -180,7 +201,8 @@ test("values the same in both themes sit only in the plain :root block; colors a
 
 test("colors: rgba(R, G, B, A) with commas, from the hex, A the exact alpha or 1 (D-112)", () => {
   const css = out.get("corp-core.css");
-  assert.equal(cssVar(css, "color.page"), "rgba(235, 240, 248, 1)");
+  assert.equal(cssVar(css, "color.page"), "rgba(241, 243, 245, 1)");
+  assert.equal(cssVar(out.get("corp-core-finance.css"), "color.page"), "rgba(235, 240, 248, 1)", "the finance copy keeps navy (D-160)");
   assert.equal(cssVar(css, "color.press"), "rgba(10, 26, 54, 0.1)");
   assert.equal(cssVar(css, "color.bar-line"), "rgba(0, 0, 0, 0)");
   assert.equal(json("corp-core-light.json").tokens["color.hover"].value, "rgba(10, 26, 54, 0.05)");
