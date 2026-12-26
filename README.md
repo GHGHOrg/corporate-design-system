@@ -227,7 +227,7 @@ A new version is released only through this repository. The version number tells
 
 An app sees a change only when it moves up to the new version. Anything to be removed is first marked as on its way out for at least one middle-number release, so an app can move across before it goes. Each release has notes saying what changed and what an app must do. A release is published only after its files have been built again on a fresh machine and compared with it; once published, it cannot change, and a fault is fixed by the next release.
 
-A middle-number release may add tokens and groups anywhere in the token files ([spec 4.7](spec/spec.md#47-outputs-and-versions)). An app whose build generates code from them must skip or handle those it doesn't use; ATS's generator is fixed in its own change request before ATS moves up to v1.6.0. An app that takes the ready-made files sees no change.
+A middle-number release may add tokens and groups anywhere in the token files ([spec 4.7](spec/spec.md#47-outputs-and-versions)). An app whose build generates code from them must skip or handle those it doesn't use. If the app is on the finance pack, its build must also apply [tokens/finance/palette.tokens.json](tokens/finance/palette.tokens.json) to the core's colors, or the app gets the core's grey surfaces and red errors. ATS needs both, in its own change request, before it moves up to v1.6.0 or later. An app that takes the ready-made files has nothing to fix in its build, but changed colors still reach it: check its screens.
 
 ### Color names from v2.0.0
 
