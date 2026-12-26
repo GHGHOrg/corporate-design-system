@@ -25,7 +25,7 @@ This page is for anyone who applies the system to an app, new or existing. You d
 
 | Part | What it is | Details |
 | --- | --- | --- |
-| Colors | Navy, with gold for the one main action on a screen. Four status colors: red for errors, amber for warnings, green for something done, blue for information; the finance pack makes errors bronze, done violet and information steel blue. A light theme and a dark theme, each complete. The app follows the device's light or dark setting. | [spec 4.2](spec/spec.md#42-color-roles) |
+| Colors | Grey surfaces with navy bars, and gold for the one main action on a screen. Four status colors: red for errors, amber for warnings, green for something done, blue for information. The finance pack keeps navy surfaces, and makes errors bronze, done violet and information steel blue. A light theme and a dark theme, each complete. The app follows the device's light or dark setting. | [spec 4.2](spec/spec.md#42-color-roles) |
 | Fonts | Asap for text and figures, Asap Condensed for small, dense parts, and one font for each script Asap doesn't cover (see [Languages and their fonts](#languages-and-their-fonts)). | [spec 4.3](spec/spec.md#43-type), [spec 6](spec/spec.md#6-fonts) |
 | Shape and spacing | One corner rounding for cards and buttons, tight spacing so more fits, and window widths for phone, tablet and desktop layouts. | [spec 4.4](spec/spec.md#44-shape-spacing-and-sizes) |
 | Focus, hover and pressed | One focus ring for keyboard users, a hover layer for mouse users, a pressed layer for touch. | [spec 4.5](spec/spec.md#45-elevation-and-states) |
@@ -64,7 +64,7 @@ A pack's folder follows one pattern, so a second pack looks like the first:
 | `color.light.tokens.json`, `color.dark.tokens.json` | The pack's own colors, under its name (`finance.color.gain`), in each theme | Gain and loss, cash |
 | `base.tokens.json` | The pack's own sizes | The donut's sizes, the ratio field |
 | `pack.json` | Its brand model | Endorsed |
-| `palette.tokens.json` | The core colors it changes for its industry, each as a whole ramp of 15 steps (optional) | Errors bronze, done violet, information steel blue, since green and red mean gain and loss there |
+| `palette.tokens.json` | The core colors it changes for its industry, each as a whole ramp of 15 steps (optional) | Errors bronze, done violet, information steel blue, since green and red mean gain and loss there; its surfaces navy, where the core's are grey |
 | `locks.json` | The core colors its brands may not change (branded-house and endorsed packs) | The four status colors |
 | `endorsement.json` | Where its products show the endorsement mark, and in which forms (branded-house and endorsed packs) | The About screen: the words with the symbol, the words only, or the symbol only |
 | `icons/<pack>/` | Its own icons, each with its meaning | Pie chart, briefcase, wallet |
@@ -85,7 +85,7 @@ Each pack names one brand model, which says how alike its brands look:
 | Who | Decides |
 | --- | --- |
 | The council: one member per industry, who is its pack owner, and the core team's lead, who chairs it | Every core change, each industry's brand model, the core minimum and each pack's locked extras, where the endorsement mark appears, the enterprise's colors |
-| The owner of this repository | Approves for the council until it first meets, each recorded in [decisions.md](decisions.md) |
+| The owner of this repository | Approves each stage of a change, merges it and makes the release's tag. Until the council first met, on 2026-12-25, approved for it, each recorded in [decisions.md](decisions.md) |
 | The core team | Makes and checks every change; the only team that edits this repository |
 | Pack owners | Propose their pack's brand model and locked extras; decide its values outside what is locked |
 | Brand stewards | Approve their brand's values within its model, once the checks pass |
@@ -109,8 +109,8 @@ Another platform, such as an iPhone app or a desktop app that isn't a web page, 
 Each release from v1.4.0 carries ready-made files for a web app, next to the fonts ([spec 4.7](spec/spec.md#47-outputs-and-versions), [spec 6](spec/spec.md#6-fonts)). Put the ones you use, and the font files they name, in one folder on your own site.
 
 - **The values as CSS:** `corp-core.css`, and `corp-finance.css` for the finance pack. Every color, size and text setting is a CSS variable named `--corp-` plus the token's name (`--corp-color-page`, `--corp-finance-color-gain`), light and dark. A page follows the reader's light or dark setting; `data-corp-theme="light"` or `"dark"` on any element fixes the theme for it and everything inside. The font families come from the font sheets below, not from these files.
-- **The values as JSON, for code:** `corp-core-light.json`, `corp-core-dark.json` and `corp-core-base.json`, and the finance pack's three. Each reads `{"tokens": {"color.page": {"value": "rgba(235, 240, 248, 1)"}, …}}`.
-- **On the finance pack** (from v1.6.0): use `corp-core-finance.css` and `corp-core-finance-light.json`, `-dark.json` and `-base.json` in place of `corp-core.css` and its three, never beside them. They are the core's values as the finance pack sees them, under the same names; today the values are the same, so a later change to the pack's colors reaches the app with no new files to take. `corp-finance.css` and its files are used as before.
+- **The values as JSON, for code:** `corp-core-light.json`, `corp-core-dark.json` and `corp-core-base.json`, and the finance pack's three. Each reads `{"tokens": {"color.page": {"value": "rgba(241, 243, 245, 1)"}, …}}`.
+- **On the finance pack** (from v1.6.0): use `corp-core-finance.css` and `corp-core-finance-light.json`, `-dark.json` and `-base.json` in place of `corp-core.css` and its three, never beside them. They are the core's values as the finance pack sees them, under the same names: the surfaces, dividers and secondary text stay navy, and errors, done and information take the pack's colors; everything else equals the core's. An app that reads the core's own files instead gets grey surfaces and red errors. `corp-finance.css` and its files are used as before.
 - **The fonts:** always link `corp-core-fonts-asap-latin.css`, and the sheet of each other script the app carries (`corp-core-fonts-asap-greek.css`, `-cyrillic`, `-japanese`, `-simplified-chinese`, `-tamil`). A font downloads only when a page shows a character in its range: its script's letters, or a joining mark it holds that no earlier font has.
 - **Line heights for Japanese, Chinese and Tamil:** link `corp-core-type-japanese.css` (and the others) for the scripts the app carries.
 - **Tag languages:** set `lang` on the page, and on any element whose language you know, user content too. Chinese needs `zh-Hans`, `zh-SG` or `zh-CN` to be drawn in Chinese forms rather than Japanese. Both that and the line heights follow the tag of the element that carries the text style, or a container around it: a tag on a span inside styled text changes neither.
@@ -290,4 +290,4 @@ If the system doesn't cover something your app needs, such as a new component, a
 - **Open an issue** on this repository on GitHub, saying what your app needs and why.
 - **Or send a message to the owner** of the system.
 
-The council and the roles named in [intent.md](intent/intent.md) decide (section 4, Who contributes); until the council first meets, the owner decides for it. An accepted request is written up as a change request and goes through design, build and review before it reaches a release. Things still undecided are listed in [spec 9](spec/spec.md#9-open-design-points).
+The council and the roles named in [intent.md](intent/intent.md) decide (section 4, Who contributes). An accepted request is written up as a change request and goes through design, build and review before it reaches a release. Things still undecided are listed in [spec 9](spec/spec.md#9-open-design-points).

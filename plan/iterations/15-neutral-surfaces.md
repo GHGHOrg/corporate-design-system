@@ -41,10 +41,10 @@ Changed:
 - tokens/finance/palette.tokens.json: 15 re-pointings, `neutral-n` to `{color.hue.navy-n}`, 60 in all; its `$description` names `neutral` and D-160 (step 3).
 - scripts/token-check.mjs and its test: `ALLOWED_REPOINTINGS` holds the four status families and `neutral`. The core minimum of the locks, `STATUS_FAMILIES`, stays the four (step 3).
 - Tests that pin today's values or counts, each changed only where D-157 to D-160 change the value (decision 2): scripts/hue-steps.test.mjs, palette-check.test.mjs, token-check.test.mjs, contrast-check.test.mjs, distinct-check.test.mjs, token-layers.test.mjs, web-tokens.test.mjs, android-outputs.test.mjs.
-- scripts/contrast-pairs.json: only `source` notes that quote a changed figure (light `status-info`, 3.02 in the core, 3.01 in the finance copy). No pair and no minimum changes.
+- scripts/contrast-pairs.json: only `source` notes that quote a changed figure (light `status-info`, 3.02 in the core, 3.06 in the finance copy). No pair and no minimum changes.
 - catalog/: thirteen values in the token block, six in light and seven in dark (step 4); one sentence in the finance part (decision 3, step 5).
 - README.md: the Colors row; the finance pack's row on the core colours it changes; the JSON example, which shows today's `page`; the sentence saying the finance copy's values equal the core's; and "Approves for the council until it first meets", since the council has met. Each wording shown first (step 5).
-- CLAUDE.md sections 3 and 8: the allowed list and the counts (75 slots, 287 hues, twelve close pairs); and the three proposed additions, each with a yes of its own (step 5): say before overwriting a folder; convert a CRLF file after a heredoc appends to it; never build a RegExp from a string in a test.
+- CLAUDE.md sections 3 and 8: the allowed list and the counts (75 slots, twelve close pairs); and the three proposed additions, each with a yes of its own (step 5): say before overwriting a folder; convert a CRLF file after a heredoc appends to it; never build a RegExp from a string in a test.
 - spec.md and decisions.md: no change expected; anything found is asked first.
 
 Unchanged: icons/, fonts/, tokens/base.tokens.json, tokens/finance/color.light.tokens.json, tokens/finance/color.dark.tokens.json, tokens/finance/base.tokens.json, tokens/finance/pack.json, locks.json and endorsement.json, tokens/scripts/, the generators' code, palette-check.mjs, contrast-check.mjs, distinct-check.mjs, .github/, proof/web-outputs.html.
@@ -90,6 +90,10 @@ None.
 
 ## 11. Status and notes
 - 2026-12-26: drafted after Design ended (f6dc57e), from the trials of section 4; the order set by the owner the same day (section 6), and section 10's decisions 1 to 5 answered.
+- 2026-12-26, step 5, spec.md amended in Build (the accepted spec.md of 781e321 changed after Design ended, the wording approved by the owner): 4.2's `status-info` row gives the finance copy's light ratio on `card` and `float` as 3.06:1, not 3.01:1, and names both colours. 3.01 was the core's #317FFF on the navy surfaces; the finance copy's `status-info` is steelblue, #5185C7 (D-151). Found by Claude Code at step 4, whose contrast test holds 3.06. Section 5 corrected with it. No token, pair or minimum changes.
+- 2026-12-26, step 5, an older fault fixed in the catalog, with the owner's yes: the refused field's caption said "Refused: bronze, never red", wrong since v1.7.0, which made the core's `error` red (D-150) and left the caption as it was. It now says "Refused: the error red; bronze in the finance pack". Found by Claude Code at step 4; not part of intent-cr-10. No token or drawing changes.
+- 2026-12-26, step 5, an older fault fixed in README.md, with the owner's yes: "Using it on the web" said that the finance copy's values are the same as the core's, wrong since v1.7.0, when the pack re-pointed its status colours (D-151). It now says what differs. Named in intent-cr-10 outcome 6.
+- 2026-12-26, step 5, the owner's B: CLAUDE.md gets no hue count, so section 5 no longer names 287 hues for it. palette-check prints the count at every run; a number in CLAUDE.md would need an edit by hand at every new ramp.
 
 ## 12. Findings
 None yet; written at step 7.
