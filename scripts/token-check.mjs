@@ -197,10 +197,11 @@ const merge = (...maps) => new Map(maps.flatMap((m) => [...m]));
 const PARTS = ["light", "dark", "base"];
 
 // The core slots a pack may re-point in its palette file (spec.md 4.1, Allowed re-pointings; D-134; D-151 as
-// amended): the four status families, 60 slots. Its ceiling, every core family and single slot not locked, is
+// amended): the four status families, and since iteration 15 `neutral`, the core's surfaces (D-160), 75 slots. The
+// locks' core minimum stays the four (CORE_MINIMUM, below). The list's ceiling, every core family and single slot not locked, is
 // reached by later change requests; `paper` and `ink` join only by one (D-154 (1)).
 export const STATUS_FAMILIES = ["error", "warning", "success", "info"];
-export const ALLOWED_REPOINTINGS = STATUS_FAMILIES.flatMap((family) => Array.from({ length: 15 }, (_, i) => `color.palette.${family}-${i + 1}`));
+export const ALLOWED_REPOINTINGS = [...STATUS_FAMILIES, "neutral"].flatMap((family) => Array.from({ length: 15 }, (_, i) => `color.palette.${family}-${i + 1}`));
 const SINGLE_SLOTS = ["color.palette.paper", "color.palette.ink"];
 
 // D-154: what a palette file's re-pointings may hold. Each token's $type is color; each is a reference to a hue of
@@ -278,7 +279,7 @@ export function checkPack(core, pack, name, allowed = ALLOWED_REPOINTINGS) {
     if (!isCoreSlot) {
       problems.push(`${name} pack: ${PALETTE_FILE} holds ${token}, which is no core slot; it holds re-pointings of core slots only (spec.md 4.1, D-134)`);
     } else if (!allowed.includes(token)) {
-      problems.push(`${name} pack: ${PALETTE_FILE} re-points ${token}, which is not on the allowed list (the four status families error, warning, success and info; spec.md 4.1, D-151)`);
+      problems.push(`${name} pack: ${PALETTE_FILE} re-points ${token}, which is not on the allowed list (the four status families error, warning, success and info, and neutral; spec.md 4.1, D-151, D-160)`);
     } else {
       allowedHere.push(token);
     }
