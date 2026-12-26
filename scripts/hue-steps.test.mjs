@@ -141,10 +141,36 @@ test("the placement rule: the status ramps placed in iteration 13 (D-150, D-151)
   }
   assert.equal(largest.hex, "#5185C7", "the furthest, the finance pack's steelblue-7");
   assert.equal(largest.d.toFixed(1), "3.7");
-  assert.deepEqual(Object.keys(PLACED.core), ["navy", "gold", "bronze", "indigo", "orange", "purple", "blue", "brown", "lime", "teal", "crimson", "amber", "emerald", "azure"]);
+  assert.deepEqual(Object.keys(PLACED.core), ["navy", "gold", "bronze", "indigo", "orange", "purple", "blue", "brown", "lime", "teal", "crimson", "amber", "emerald", "azure", "coolgrey", "violetgrey", "softgrey", "garnet", "cerulean"]);
   assert.deepEqual(Object.keys(PLACED.finance), ["green", "red", "iris", "steelblue"]);
-  assert.equal(Object.values(PLACED.core).flat().length, 39, "39 placed colours in the core");
+  assert.equal(Object.values(PLACED.core).flat().length, 114, "114 placed colours in the core");
   assert.equal(Object.values(PLACED.finance).flat().length, 10, "10 in the finance pack");
+});
+
+// The group brand team's five ramps (iteration 15; D-157): all 15 steps chosen, the codes read from the accepted intent's
+// table, so none is retyped here; each code on the step it takes alone, and each ramp's largest distance and its step
+// as spec.md 4.2's table gives them. A ramp placed on every step leaves nothing to compute.
+test("the group brand team's five ramps (D-157): the 75 codes of intent-cr-10's table, each on its own step, none computed", () => {
+  const words = ["coolgrey", "violetgrey", "softgrey", "garnet", "cerulean"];
+  const intent = readFileSync(join(here, "..", "intent", "intent-cr-10-neutral-surfaces.md"), "utf8").split(/\r?\n/);
+  assert.ok(intent.some((l) => l.trim() === `| Step | ${words.map((w) => `\`${w}\``).join(" | ")} |`), "the table's columns, in this order");
+  const rows = intent.filter((l) => /^ {3}\| \d+ \| #/.test(l)).map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
+  assert.deepEqual(rows.map((r) => r[0]), Array.from({ length: 15 }, (_, i) => String(i + 1)));
+  const largest = { coolgrey: [5, "3.1"], violetgrey: [2, "0.7"], softgrey: [1, "1.1"], garnet: [4, "1.8"], cerulean: [5, "1.4"] };
+  words.forEach((word, column) => {
+    const codes = rows.map((r) => r[column + 1]);
+    for (const code of codes) assert.match(code, /^#[0-9A-F]{6}$/, word);
+    assert.deepEqual(PLACED.core[word], codes, `${word}'s codes, lightest first`);
+    const distances = codes.map((hex, i) => {
+      assert.equal(placeLs([lStar(hex)])[0], i + 1, `${word} ${hex} takes step ${i + 1} alone`);
+      return Math.abs(lStar(hex) - GRID[i]);
+    });
+    const most = Math.max(...distances);
+    assert.deepEqual([distances.indexOf(most) + 1, most.toFixed(1)], largest[word], `${word}'s largest distance`);
+    const ramp = computeRamp(place(PLACED.core[word]));
+    assert.deepEqual(ramp.map((s) => s.hex), codes, `${word} unchanged by the method`);
+    assert.ok(ramp.every((s) => s.provisional === false), `${word}: none provisional`);
+  });
 });
 
 test("the placement rule's two cases on made-up L*: a tie goes to the lighter step; a shared step sends the one further off to the nearest free step on its own side", () => {
@@ -239,15 +265,16 @@ test("the printout: each group's lines in the files' layout, one per token, whic
   assert.deepEqual(FAMILIES.finance, [["gain", "green"], ["loss", "red"]]);
   const core = groupLines("core");
   assert.deepEqual(groupLines("core"), core, "two runs identical");
-  assert.equal(core.length, 2 + 212 + 2 + 212);
+  assert.equal(core.length, 2 + 287 + 2 + 212);
   assert.equal(core[0], '    "hue": {');
   assert.equal(core[1], '      "navy-1": { "$value": { "colorSpace": "srgb", "components": [0.9216, 0.9412, 0.9725], "hex": "#EBF0F8" } },');
   assert.match(core[4], /^ {6}"navy-4": \{ "\$value": \{ "colorSpace": "srgb", "components": \[[0-9., ]+\], "hex": "#[0-9A-F]{6}" \}, "\$description": "Provisional: computed \(spec\.md 4\.2\); replaced when its brand or pack owner approves a value", "\$extensions": \{ "corp": \{ "provisional": true \} \} \},$/);
-  assert.equal(core[211], '      "white": { "$value": { "colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF" } },');
-  assert.equal(core[212], '      "black": { "$value": { "colorSpace": "srgb", "components": [0.0, 0.0, 0.0], "hex": "#000000" } }');
-  assert.equal(core[213], "    },");
-  assert.equal(core[214], '    "palette": {');
-  assert.equal(core[215], '      "primary-1": { "$value": "{color.hue.navy-1}" },');
+  assert.match(core[211], /^ {6}"coolgrey-1": \{ "\$value": \{ [^{}]*"hex": "#EEF0F2" \} \},$/);
+  assert.equal(core[286], '      "white": { "$value": { "colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF" } },');
+  assert.equal(core[287], '      "black": { "$value": { "colorSpace": "srgb", "components": [0.0, 0.0, 0.0], "hex": "#000000" } }');
+  assert.equal(core[288], "    },");
+  assert.equal(core[289], '    "palette": {');
+  assert.equal(core[290], '      "primary-1": { "$value": "{color.hue.navy-1}" },');
   assert.equal(core.at(-3), '      "paper": { "$value": "{color.hue.white}" },');
   assert.equal(core.at(-2), '      "ink": { "$value": "{color.hue.black}" }');
   assert.equal(core.at(-1), "    },");
@@ -268,7 +295,7 @@ test("the printout: each group's lines in the files' layout, one per token, whic
   // Wrapped as a theme file, the lines parse and pass the tier rules (the roles are checked at steps 5 and 6).
   const wrap = (lines, open, close) => JSON.parse(`${open}\n${lines.join("\n").replace(/,$/, "")}\n${close}`);
   const coreTokens = collect(wrap(core, '{ "color": { "$type": "color",', "} }"));
-  assert.equal(coreTokens.size, 212 + 212);
+  assert.equal(coreTokens.size, 287 + 212);
   assert.deepEqual(checkTiers(coreTokens, { layer: "core", theme: "light" }), []);
   const financeTokens = collect(wrap(finance, '{ "finance": { "color": { "$type": "color",', "} } }"));
   assert.equal(financeTokens.size, 90);
