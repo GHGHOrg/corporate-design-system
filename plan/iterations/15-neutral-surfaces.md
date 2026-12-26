@@ -94,6 +94,7 @@ None.
 - 2026-12-26, step 5, an older fault fixed in the catalog, with the owner's yes: the refused field's caption said "Refused: bronze, never red", wrong since v1.7.0, which made the core's `error` red (D-150) and left the caption as it was. It now says "Refused: the error red; bronze in the finance pack". Found by Claude Code at step 4; not part of intent-cr-10. No token or drawing changes.
 - 2026-12-26, step 5, an older fault fixed in README.md, with the owner's yes: "Using it on the web" said that the finance copy's values are the same as the core's, wrong since v1.7.0, when the pack re-pointed its status colours (D-151). It now says what differs. Named in intent-cr-10 outcome 6.
 - 2026-12-26, step 5, the owner's B: CLAUDE.md gets no hue count, so section 5 no longer names 287 hues for it. palette-check prints the count at every run; a number in CLAUDE.md would need an edit by hand at every new ramp.
+- 2026-12-26, before step 6, a commit of its own, not part of intent-cr-10: D-161 records that the council confirmed the owner's earlier approvals for it (S48) at its first meeting, 2026-12-25. spec.md's Source line now reads D-01 to D-161, with the owner's yes. No token, script or output changes.
 
 ## 12. Findings
 None yet; written at step 7.
