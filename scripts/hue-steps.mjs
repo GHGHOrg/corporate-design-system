@@ -58,7 +58,7 @@ const cartesian = (L, C, h) => [L, C * Math.cos((h * Math.PI) / 180), C * Math.s
 export const lStarOfOklch = (L, C, h) => lStarOfLinear(fromOklab(cartesian(L, C, h)));
 const hueBetween = (h1, h2, t) => (h1 + ((((h2 - h1 + 540) % 360) - 180) * t) + 360) % 360;
 
-// Today's colours (spec.md 4.2, the placement table), lightest first; navy's 13 make the grid (D-07, D-08).
+// The placed colours (spec.md 4.2, the placement table), lightest first; navy's 13 make the grid (D-07, D-08).
 export const NAVY = ["#EBF0F8", "#E6ECF5", "#DFE7F6", "#B0C4E8", "#8AABC5", "#6291B9", "#376A9E", "#295C85", "#1C4F6C", "#153D5A", "#0E2B47", "#0A1A36", "#050D1C"];
 export const PLACED = {
   core: {
@@ -77,6 +77,12 @@ export const PLACED = {
     amber: ["#A5721B", "#BA7F14"],
     emerald: ["#558D57", "#57A45B"],
     azure: ["#317FFF", "#73B1FF"],
+    // The group brand team's five ramps (D-157): all 15 steps chosen, as intent-cr-10 section 2 lists them, never recomputed.
+    coolgrey: ["#EEF0F2", "#EAECEE", "#E4E7EA", "#D1D5DB", "#C7CCD3", "#A3A7AD", "#898D91", "#777A7E", "#65676B", "#56585B", "#494B4D", "#393A3C", "#292A2B", "#1A1B1B", "#0D0D0D"],
+    violetgrey: ["#EFEFF3", "#E9E9EE", "#E6E6EB", "#D4D4D9", "#C3C3C7", "#A7A7AA", "#8C8C8F", "#79797C", "#676769", "#58585A", "#4A4A4C", "#3A3A3B", "#2A2A2A", "#1B1B1B", "#0D0D0D"],
+    softgrey: ["#F1F3F5", "#EAECEE", "#E5E7E9", "#D3D5D7", "#C2C3C5", "#A6A7A8", "#8B8C8E", "#797A7B", "#666768", "#585859", "#4A4A4B", "#3A3A3A", "#292A2A", "#1A1B1B", "#0D0D0D"],
+    garnet: ["#FBF0F1", "#F8E8E9", "#F6E1E3", "#F2D2D5", "#EAB5BA", "#E1979E", "#D46A74", "#CC4D59", "#C32F3D", "#A32B35", "#88272E", "#692225", "#491B1C", "#2C1414", "#130B0B"],
+    cerulean: ["#F0F4F8", "#E5EDF2", "#E1EAF0", "#C3D5E2", "#B4CADB", "#86AAC5", "#6895B6", "#4A80A8", "#2C6B99", "#285C83", "#244E6E", "#1E3D54", "#182C3B", "#121C24", "#0A0D10"],
   },
   finance: {
     green: ["#8FE08A", "#7FD47A", "#1B6B1F"],
@@ -90,7 +96,7 @@ export const PLACED = {
 // The slot families and the ramp each points to (spec.md 4.2, Slot families; D-135, D-137).
 export const FAMILIES = {
   core: [
-    ["primary", "navy"], ["neutral", "navy"], ["action", "gold"], ["error", "crimson"],
+    ["primary", "navy"], ["neutral", "softgrey"], ["action", "gold"], ["error", "crimson"], // neutral: D-158
     ["warning", "amber"], ["success", "emerald"], ["info", "azure"], // D-150
     ["data-1", "indigo"], ["data-2", "orange"], ["data-3", "purple"], ["data-4", "blue"], ["data-5", "brown"], ["data-6", "lime"], ["data-7", "teal"],
   ],

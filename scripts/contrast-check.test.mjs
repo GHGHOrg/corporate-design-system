@@ -36,9 +36,11 @@ test("the real token files pass every pair", () => {
   assert.deepEqual(problems, []);
 });
 
-test("the measured values match decisions.md's contrast check, D-57, D-80 and D-82", () => {
-  const { results } = checkAll(tokensDir, pairsPath);
-  const at = (...args) => find(results, ...args).ratio.toFixed(2);
+// Since iteration 15 the core's surfaces are grey (D-158) and the finance pack's core copy keeps navy (D-160): the figures
+// recorded on navy are held on the copy, all of them as they were.
+test("the measured values match decisions.md's contrast check, D-57, D-80 and D-82, on the finance copy, which keeps navy (D-160)", () => {
+  const { copies } = checkAll(tokensDir, pairsPath);
+  const at = (...args) => find(copies[0].results, ...args).ratio.toFixed(2);
   assert.equal(at("light", "text", "card"), "13.92");
   // decisions.md's record (2026-11-26) shows 14.57 and, for dark bar-selected on bar, 10.60; the exact values are
   // 14.5647 and 10.6053, so the record differs by rounding only.
@@ -52,6 +54,21 @@ test("the measured values match decisions.md's contrast check, D-57, D-80 and D-
   assert.equal(at("dark", "text-secondary", "card", 0.89), "6.80");
   assert.equal(at("light", "data-6", "card", 0.75), "3.03");
   assert.equal(at("light", "data-2", "card", 0.75), "3.10");
+});
+
+test("the same pairs on the core's grey surfaces (D-158)", () => {
+  const { results } = checkAll(tokensDir, pairsPath);
+  const at = (...args) => find(results, ...args).ratio.toFixed(2);
+  assert.equal(at("light", "text", "card"), "13.95");
+  assert.equal(at("dark", "text", "page"), "14.53");
+  assert.equal(at("dark", "bar-selected", "bar"), "10.61");
+  assert.equal(at("light", "link", "card"), "4.56");
+  assert.equal(at("light", "data-6", "card"), "4.75");
+  assert.equal(at("dark", "data-7", "card"), "7.83");
+  assert.equal(at("light", "text-secondary", "card", 0.89), "4.51");
+  assert.equal(at("dark", "text-secondary", "card", 0.89), "6.80");
+  assert.equal(at("light", "data-6", "card", 0.75), "3.03");
+  assert.equal(at("light", "data-2", "card", 0.75), "3.09");
 });
 
 test("0.89 and 0.75 are the lowest opacities that pass on today's tokens (D-80, D-82)", () => {
@@ -143,11 +160,12 @@ test("the real pack's pairs are measured: the finance pack's gain and loss on ca
 // Iteration 14, step 7 (D-138; spec.md 4.7): contrast-check measures each pack's resolved core copy.
 // Iteration 13, step 7 (D-151 as amended): the finance copy re-points error, success and info; a pair differs from the
 // core's exactly when one of its colours is a re-pointed role in that theme (dark status-info is #73B1FF in both).
+// Iteration 15 (D-160): neutral too, so the surfaces, dark band and text-secondary.
 test("each pack's core copy is measured too: every pair as the core's but those of the re-pointed roles", () => {
   const { results, copies } = checkAll(tokensDir, pairsPath);
   assert.deepEqual(copies.map((c) => c.pack), ["finance"]);
   assert.equal(copies[0].results.length, results.length);
-  const repointed = { light: ["error", "status-success", "status-info"], dark: ["error", "status-success"] };
+  const repointed = { light: ["error", "status-success", "status-info", "page", "card", "float", "text-secondary"], dark: ["error", "status-success", "page", "card", "float", "band", "text-secondary"] };
   copies[0].results.forEach((r, i) => {
     const label = `${r.theme} ${r.fg} on ${r.bg}`;
     assert.deepEqual([r.theme, r.fg, r.bg], [results[i].theme, results[i].fg, results[i].bg], label);
@@ -209,7 +227,8 @@ test("the command exits 1 and names the problem on broken tokens, 0 on the real 
 
 // Iteration 13, step 8 (plan section 5): each status icon colour at 3:1 on card, page and float in both themes
 // (D-150, D-152); the endorsement mark in text, its words at 4.5:1 and its symbol at 3:1 on the same three (D-155);
-// each measured on the core and on the finance pack's core copy. Light status-info is 3.01 on card and float (D-152),
+// each measured on the core and on the finance pack's core copy. Light status-info is 3.02 on the core's card and float
+// (D-158; 3.01 on the navy ones, D-152) and 3.06 on the finance copy's, whose info is steelblue (D-151),
 // and the copy's dark error 4.57 on float (plan section 5): a change to those surfaces is checked against them.
 test("iteration 13's pairs: the status icon colours at 3:1 and the endorsement mark in text (4.5:1 words, 3:1 symbol) on card, page and float, in the core and the finance copy", () => {
   const { problems, results, copies } = checkAll(tokensDir, pairsPath);
@@ -229,6 +248,9 @@ test("iteration 13's pairs: the status icon colours at 3:1 and the endorsement m
       }
     }
   }
-  for (const bg of ["card", "float"]) assert.equal(find(results, "light", "status-info", bg).ratio.toFixed(2), "3.01", `light status-info on ${bg} (D-152)`);
+  for (const bg of ["card", "float"]) {
+    assert.equal(find(results, "light", "status-info", bg).ratio.toFixed(2), "3.02", `light status-info on ${bg} (D-158)`);
+    assert.equal(find(copies[0].results, "light", "status-info", bg).ratio.toFixed(2), "3.06", `the finance copy's light status-info on ${bg} (D-151)`);
+  }
   assert.equal(find(copies[0].results, "dark", "error", "float").ratio.toFixed(2), "4.57", "the finance copy's dark error on float (plan section 5)");
 });

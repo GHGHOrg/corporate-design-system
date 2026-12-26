@@ -15,7 +15,7 @@ const root = join(here, "..");
 const catalog = join(root, "catalog", "component-catalog.html");
 
 // A made-up catalog around real token and icon names, so only the broken part fails.
-const page = ({ base = "--corp-space-gap: 8px;", light = "--corp-color-page: #EBF0F8;", dark = "--corp-color-page: #0A1A36;", icons = '{"lucide/check": "<path d=\\"M20 6 9 17l-5-5\\" />"}', fonts = "", sections = '<section data-layer="core"></section><section data-layer="finance"></section>' } = {}) =>
+const page = ({ base = "--corp-space-gap: 8px;", light = "--corp-color-page: #F1F3F5;", dark = "--corp-color-page: #1A1B1B;", icons = '{"lucide/check": "<path d=\\"M20 6 9 17l-5-5\\" />"}', fonts = "", sections = '<section data-layer="core"></section><section data-layer="finance"></section>' } = {}) =>
   `<style>${fonts}</style><style id="catalog-tokens">:root { ${base} } .panel { ${light} } .panel.dark { ${dark} }</style>${sections}<script id="catalog-icons" type="application/json">${icons}</script>`;
 
 test("the real catalog passes every rule (tokens, icons, fonts, layers, scripts, variables, own names)", () => {
@@ -29,7 +29,7 @@ test("a token's CSS name is --corp- and its dotted name with dots as hyphens (D-
 
 test("the token block reads :root, light and dark", () => {
   const block = tokenBlock(page());
-  assert.deepEqual(block, { base: new Map([["--corp-space-gap", "8px"]]), light: new Map([["--corp-color-page", "#EBF0F8"]]), dark: new Map([["--corp-color-page", "#0A1A36"]]) });
+  assert.deepEqual(block, { base: new Map([["--corp-space-gap", "8px"]]), light: new Map([["--corp-color-page", "#F1F3F5"]]), dark: new Map([["--corp-color-page", "#1A1B1B"]]) });
   assert.deepEqual(tokenBlock("<style>.x{}</style>"), null);
 });
 
@@ -38,7 +38,7 @@ test("a made-up catalog with right values passes", () => {
 });
 
 test("a value that differs, a name that is no token, a deprecated name and a colour in base fail", () => {
-  const block = tokenBlock(page({ base: "--corp-space-gap: 9px; --corp-space-huge: 99px;", light: "--corp-color-page: #EBF0F8; --corp-color-gold: #C9A227;", dark: "--corp-color-page: #0A1A36; --corp-color-gold: #E0BC4A;" }));
+  const block = tokenBlock(page({ base: "--corp-space-gap: 9px; --corp-space-huge: 99px;", light: "--corp-color-page: #F1F3F5; --corp-color-gold: #C9A227;", dark: "--corp-color-page: #1A1B1B; --corp-color-gold: #E0BC4A;" }));
   const problems = checkTokens(block, readLayers(root)).join("\n");
   assert.match(problems, /base --corp-space-gap is 9px, the token space\.gap is 8px/);
   assert.match(problems, /base --corp-space-huge is no token of the core or a pack/);
@@ -50,12 +50,12 @@ test("a value that differs, a name that is no token, a deprecated name and a col
 test("a role that refers through a slot to a hue is compared at its resolved value, and a wrong value still fails", () => {
   const layers = readLayers(root);
   assert.equal(layers.light.get("color.page").value, "{color.palette.neutral-1}");
-  assert.equal(layers.light.get("color.palette.neutral-1").value, "{color.hue.navy-1}");
+  assert.equal(layers.light.get("color.palette.neutral-1").value, "{color.hue.softgrey-1}");
   assert.equal(layers.dark.get("color.text").value, "{color.palette.primary-2}");
   assert.equal(layers.dark.get("color.palette.primary-2").value, "{color.hue.navy-2}");
-  assert.deepEqual(checkTokens(tokenBlock(page({ light: "--corp-color-page: #EBF0F8;", dark: "--corp-color-text: #E6ECF5;" })), layers), []);
+  assert.deepEqual(checkTokens(tokenBlock(page({ light: "--corp-color-page: #F1F3F5;", dark: "--corp-color-text: #E6ECF5;" })), layers), []);
   const wrong = checkTokens(tokenBlock(page({ light: "--corp-color-page: #E6ECF5;", dark: "--corp-color-text: #EBF0F8;" })), layers).join("\n");
-  assert.match(wrong, /light --corp-color-page is #E6ECF5, the token color\.page is #EBF0F8/);
+  assert.match(wrong, /light --corp-color-page is #E6ECF5, the token color\.page is #F1F3F5/);
   assert.match(wrong, /dark --corp-color-text is #EBF0F8, the token color\.text is #E6ECF5/);
 });
 

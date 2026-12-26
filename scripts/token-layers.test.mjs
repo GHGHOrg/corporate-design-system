@@ -116,7 +116,7 @@ test("readLayers gives each layer its roles only, its scope everything, so no ge
 
 // Iteration 14, step 7 (D-138; spec.md 4.7, each pack's core copies): a made-up core and pack whose palette file
 // re-points the core's slot primary-14 to the pack's own hue. The checks refuse this one (primary is not on the
-// allowed list, which holds the four status families; D-151 as amended); the generators resolve any re-pointing, so
+// allowed list, which holds the four status families and neutral; D-151 as amended, D-160); the generators resolve any re-pointing, so
 // that the copy carries it the day one is allowed.
 function writeRepointed(dir, { repoint = true } = {}) {
   const lit = (hex) => ({ $value: { colorSpace: "srgb", components: [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 10000) / 10000), hex } });
@@ -134,11 +134,32 @@ test("readCopies gives each pack's core copy: the core's roles, resolved through
   const copies = readCopies(tokensDir);
   assert.deepEqual(copies.map((c) => [c.name, c.pack]), [["core", "finance"]]);
   const [core] = readLayers(tokensDir);
-  // Iteration 13, step 7 (D-151 as amended): the finance copy differs from the core in exactly five values; dark
-  // status-info stays #73B1FF, since steelblue-6 equals azure-6.
+  // Iteration 13, step 7 (D-151 as amended): the finance copy differs from the core in its re-pointed roles; dark
+  // status-info stays #73B1FF, since steelblue-6 equals azure-6. Iteration 15 (D-160): the copy keeps the navy surfaces, so
+  // eighteen values, nine in each theme (spec.md 4.7).
   const differs = {
-    light: { "color.error": "#7F5714", "color.status-success": "#8B45FA", "color.status-info": "#5185C7" },
-    dark: { "color.error": "#B7A182", "color.status-success": "#6E7CFD" },
+    light: {
+      "color.page": "#EBF0F8",
+      "color.card": "#DFE7F6",
+      "color.float": "#DFE7F6",
+      "color.text-secondary": "#295C85",
+      "color.divider": "#B0C4E8",
+      "color.error": "#7F5714",
+      "color.status-success": "#8B45FA",
+      "color.status-info": "#5185C7",
+      "color.icon-chevron": "#295C85",
+    },
+    dark: {
+      "color.page": "#0A1A36",
+      "color.card": "#0E2B47",
+      "color.float": "#153D5A",
+      "color.band": "#0A1A36",
+      "color.text-secondary": "#B0C4E8",
+      "color.divider": "#1C4F6C",
+      "color.error": "#B7A182",
+      "color.status-success": "#6E7CFD",
+      "color.icon-chevron": "#B0C4E8",
+    },
     base: {},
   };
   for (const theme of ["light", "dark", "base"]) {

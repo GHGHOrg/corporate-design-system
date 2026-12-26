@@ -169,7 +169,7 @@ test("check 5 fails on a pack whose themes differ, a token outside its top group
 
 // Iteration 14 (spec.md 4.1, the cascade; decisions.md D-134): a pack re-points core slots in its palette file.
 // Iteration 13 (D-151 as amended, D-154): the allowed list holds the four status families, and each re-pointing
-// follows the palette file's rules.
+// follows the palette file's rules. Iteration 15 (D-160): and `neutral`, the core's surfaces.
 const ref = (to) => ({ $value: `{${to}}` });
 const fifteen = (fn) => Object.fromEntries(Array.from({ length: 15 }, (_, i) => fn(i + 1)));
 const family = (word, to) => fifteen((n) => [`${word}-${n}`, ref(`${to}-${n}`)]);
@@ -178,7 +178,7 @@ const corePalette = () => core({
   palette: {
     "primary-1": navy, "primary-2": navy,
     ...family("action", "color.hue.navy"), ...family("error", "color.hue.navy"), ...family("warning", "color.hue.navy"),
-    ...family("success", "color.hue.navy"), ...family("info", "color.hue.navy"),
+    ...family("success", "color.hue.navy"), ...family("info", "color.hue.navy"), ...family("neutral", "color.hue.navy"),
     paper: ref("color.hue.white"),
   },
 });
@@ -186,12 +186,12 @@ const pack13 = () => pack({ gain: navy, hue: { ...fifteen((n) => [`iris-${n}`, n
 const palette = (entries) => collect({ color: { $type: "color", palette: entries } });
 const withPalette = (entries) => ({ ...pack13(), palette: palette(entries) });
 
-test("check 5's palette rule: the allowed list holds the four status families' 60 slots; a pack with no palette file, or an empty one, passes", () => {
+test("check 5's palette rule: the allowed list holds the four status families and neutral, 75 slots, and nothing else, the locks' core minimum still the four (D-148, D-160); a pack with no palette file, or an empty one, passes", () => {
   assert.equal(PALETTE_FILE, "palette.tokens.json");
-  assert.equal(ALLOWED_REPOINTINGS.length, 60);
-  for (const word of ["error", "warning", "success", "info"]) {
-    for (let n = 1; n <= 15; n++) assert.ok(ALLOWED_REPOINTINGS.includes(`color.palette.${word}-${n}`), `${word}-${n} allowed`);
-  }
+  const slots = (word) => Array.from({ length: 15 }, (_, i) => `color.palette.${word}-${i + 1}`);
+  assert.equal(ALLOWED_REPOINTINGS.length, 75);
+  assert.deepEqual(ALLOWED_REPOINTINGS, ["error", "warning", "success", "info", "neutral"].flatMap(slots));
+  assert.deepEqual(CORE_MINIMUM, ["error", "warning", "success", "info"], "the locks' core minimum");
   const p = pack13();
   assert.deepEqual(checkPack(corePalette(), { ...p, palette: null }, "finance"), []);
   assert.deepEqual(checkPack(corePalette(), { ...p, palette: collect({}) }, "finance"), []);
@@ -202,10 +202,15 @@ test("check 5's palette rule passes whole status families re-pointed to a pack r
   assert.deepEqual(checkPack(corePalette(), withPalette(entries), "finance"), []);
 });
 
+test("check 5's palette rule passes neutral re-pointed as a whole family, to a core ramp or a pack ramp (D-160)", () => {
+  assert.deepEqual(checkPack(corePalette(), withPalette(family("neutral", "color.hue.navy")), "finance"), []);
+  assert.deepEqual(checkPack(corePalette(), withPalette(family("neutral", "finance.color.hue.iris")), "finance"), []);
+});
+
 test("check 5's palette rule refuses a family off the allowed list (action), and anything that is no core slot, naming the pack, the file and the token", () => {
   const problems = checkPack(corePalette(), withPalette({ ...family("action", "finance.color.hue.iris"), ghost: navy }), "finance");
   assert.equal(problems.length, 16, problems.join("\n"));
-  assert.equal(problems[0], "finance pack: palette.tokens.json re-points color.palette.action-1, which is not on the allowed list (the four status families error, warning, success and info; spec.md 4.1, D-151)");
+  assert.equal(problems[0], "finance pack: palette.tokens.json re-points color.palette.action-1, which is not on the allowed list (the four status families error, warning, success and info, and neutral; spec.md 4.1, D-151, D-160)");
   assert.equal(problems[15], "finance pack: palette.tokens.json holds color.palette.ghost, which is no core slot; it holds re-pointings of core slots only (spec.md 4.1, D-134)");
 });
 
@@ -262,14 +267,14 @@ test("D-154: a re-pointing to a slot, a role, a literal or no hue fails, for a f
   assert.deepEqual(checkPack(corePalette(), withPalette({ paper: ref("finance.color.hue.iris-2") }), "finance", allowed), [], "paper to one step of a pack ramp");
   assert.deepEqual(checkPack(corePalette(), withPalette({ paper: ref("color.hue.white") }), "finance", allowed), [], "paper to white");
   assert.deepEqual(checkPack(corePalette(), withPalette({ paper: ref("color.hue.white") }), "finance"), [
-    "finance pack: palette.tokens.json re-points color.palette.paper, which is not on the allowed list (the four status families error, warning, success and info; spec.md 4.1, D-151)",
+    "finance pack: palette.tokens.json re-points color.palette.paper, which is not on the allowed list (the four status families error, warning, success and info, and neutral; spec.md 4.1, D-151, D-160)",
   ], "paper is on no allowed list today (D-154 (1))");
 });
 
-test("the real finance palette file: exactly 45 re-pointings, error to the core's bronze, success to iris, info to steelblue, slot n to step n (D-151 as amended, D-154)", () => {
+test("the real finance palette file: exactly 60 re-pointings, error to the core's bronze, success to iris, info to steelblue, neutral to the core's navy, slot n to step n (D-151 as amended, D-154, D-160)", () => {
   const palette = readPacks(tokensDir).finance.palette;
   const expected = [];
-  for (const [family, ramp] of [["error", "color.hue.bronze"], ["success", "finance.color.hue.iris"], ["info", "finance.color.hue.steelblue"]]) {
+  for (const [family, ramp] of [["error", "color.hue.bronze"], ["success", "finance.color.hue.iris"], ["info", "finance.color.hue.steelblue"], ["neutral", "color.hue.navy"]]) {
     for (let n = 1; n <= 15; n++) expected.push([`color.palette.${family}-${n}`, `{${ramp}-${n}}`]);
   }
   assert.deepEqual([...palette].map(([name, token]) => [name, token.value]), expected);
