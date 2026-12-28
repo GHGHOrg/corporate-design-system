@@ -103,6 +103,8 @@ Section 2 ("through apps on phones, tablets, desktop and the web") and open ques
 | `xxxxl` | 80 | none |
 | `xxxxxl` | 128 | none |
 
+Replaced 2026-12-28: the team then proposed Polaris's scale up to 96 (0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80 and 96), which the council approved the same day (decisions.md D-162). The table above, the concerns and the working agent's leaning below are kept as the record of the first proposal.
+
 The scale's two columns are the two directions, as the team's second picture shows (2026-12-28): purple is vertical space, above and below; green is horizontal space, at the sides and between items. Both use the same steps, so it is one scale. The picture's example has 24 above and below, 16 at the sides and 24 between two pieces of content. It is read here as showing the directions, not as proposing those values: today's are tighter (`space.margin` 12, `space.inset` 10, `space.gap` 8).
 
 Concerns for Design to settle:
