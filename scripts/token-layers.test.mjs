@@ -218,11 +218,12 @@ test("readLayers and readCopies list the spacing steps by size, before the group
 // zips mobile's, the core in Default and a pack's core copy in the pack's mode. The real platform files hold no value,
 // so each case is the real tokens folder, copied, with made-up platform or density values in it.
 const iconsDir = join(here, "..", "icons");
-const withFiles = (files, use) => {
+const withFiles = (files, use, mode) => {
   const dir = mkdtempSync(join(tmpdir(), "token-layers-values-"));
   try {
     cpSync(tokensDir, dir, { recursive: true });
     for (const [path, tokens] of Object.entries(files)) writeFileSync(join(dir, `${path}.tokens.json`), JSON.stringify(tokens));
+    if (mode) writeFileSync(join(dir, "finance", "density.json"), JSON.stringify({ mode }));
     return use(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -263,12 +264,13 @@ test("a made-up mobile value changes the Android zips in that value only, in val
   assert.deepEqual(lineDiffs(before, after), { "corp-core-android.zip res/values/corp_core.xml": xml, "corp-core-finance-android.zip res/values/corp_core.xml": xml });
 });
 
-// The core copy's sizes as the outputs write them, with the pack in `mode`.
-const copyIn = (dir, mode) => {
-  const [web] = readCopies(dir, { platform: "web", modes: { finance: mode } });
-  const [mobile] = readCopies(dir, { platform: "mobile", modes: { finance: mode } });
+// The core copy's sizes as the outputs write them, with `files` in the folder and the pack's density.json naming `mode`
+// (step 10; D-170).
+const copyIn = (files, mode) => withFiles(files, (dir) => {
+  const [web] = readCopies(dir, { platform: "web" });
+  const [mobile] = readCopies(dir, { platform: "mobile" });
   return { web: new Map(layerOutputs(web)), mobile: layerResources(mobile) };
-};
+}, mode);
 
 test("a value on each of the four levels: the last one that holds a value wins, in the outputs (D-169 (2))", () => {
   const read = ({ web, mobile }, name) => [JSON.parse(web.get("corp-core-finance-base.json")).tokens[name].value, Number(mobile.get("values/corp_core.xml").split(`<dimen name="corp_${name.replace(/[.-]/g, "_")}">`)[1].split("dp<")[0])];
@@ -277,8 +279,8 @@ test("a value on each of the four levels: the last one that holds a value wins, 
     "density/compact": { ...dims("space", { inset: step(200), gap: step(150) }), ...dims("layout", { "gutter-medium": step(200), "gutter-expanded": step(400) }) },
     "density/compact.web": { ...dims("button", { "medium-height": px(34) }), ...dims("space", { inset: step(150) }) },
   };
+  const compact = copyIn(files, "compact"), usual = copyIn(files, "default");
   withFiles(files, (dir) => {
-    const compact = copyIn(dir, "compact"), usual = copyIn(dir, "default");
     assert.deepEqual(read(compact, "space.margin"), [12, 12], "shared");
     assert.deepEqual(read(compact, "space.gap"), [6, 6], "the density mode over the shared value");
     assert.deepEqual(read(compact, "button.large-height"), [44, 48], "the platform over the shared value, whatever the mode");
@@ -287,15 +289,15 @@ test("a value on each of the four levels: the last one that holds a value wins, 
     assert.deepEqual([read(usual, "space.gap"), read(usual, "button.medium-height"), read(usual, "space.inset")], [[8, 8], [36, 40], [12, 12]], "the same pack in Default");
     const core = JSON.parse(generateWebTokens(dir).get("corp-core-base.json")).tokens;
     assert.deepEqual([core["space.gap"].value, core["button.medium-height"].value, core["space.inset"].value], [8, 36, 12], "the core's own outputs are in Default");
-  });
+  }, "compact");
 });
 
 test("a pack in each mode: its core copy differs from Default's in the modes' values and in nothing else, on both platforms (D-168, D-182)", () => {
   const names = ["space-margin", "space-gap", "space-inset", "layout-gutter-medium", "layout-gutter-expanded"];
   const table = { default: [12, 8, 12, 16, 24], compact: [12, 8, 8, 8, 16], comfortable: [16, 12, 16, 24, 32], sparse: [24, 20, 20, 32, 48] };
-  const usual = copyIn(tokensDir, "default");
+  const usual = copyIn({}, "default");
   for (const [mode, sizes] of Object.entries(table)) {
-    const copy = copyIn(tokensDir, mode);
+    const copy = copyIn({}, mode);
     const changed = names.flatMap((name, i) => (sizes[i] === table.default[i] ? [] : [[name, table.default[i], sizes[i]]]));
     const web = lineDiffs(usual.web, copy.web), mobile = lineDiffs(usual.mobile, copy.mobile);
     assert.deepEqual(web, changed.length === 0 ? {} : {
@@ -306,6 +308,16 @@ test("a pack in each mode: its core copy differs from Default's in the modes' va
       "values/corp_core.xml": changed.map(([n, a, b]) => [a, b].map((v) => `<dimen name="corp_${n.replaceAll("-", "_")}">${v}dp</dimen>`).join(" > ")),
     }, `mobile, ${mode}`);
   }
+});
+
+test("a pack's density.json changes its own core copy's files and no other output; a broken one stops the generators (D-170)", () => {
+  const before = texts(tokensDir);
+  const sparse = withFiles({}, texts, "sparse");
+  assert.deepEqual(Object.keys(lineDiffs(before, sparse)), ["corp-core-finance.css", "corp-core-finance-base.json", "corp-core-finance-android.zip res/values/corp_core.xml"]);
+  assert.deepEqual(lineDiffs(before, withFiles({}, texts, "default")), {}, "Default written out changes nothing");
+  const refused = { message: 'finance pack: density.json\'s mode "dense" is not one of the four (compact, default, comfortable, sparse; spec.md 4.1, D-170)' };
+  assert.throws(() => withFiles({}, generateWebTokens, "dense"), refused);
+  assert.throws(() => withFiles({}, (dir) => generateAndroidOutputs({ tokensDir: dir, iconsDir }), "dense"), refused);
 });
 
 test("numberText writes plain decimals exactly, and refuses what has none", () => {

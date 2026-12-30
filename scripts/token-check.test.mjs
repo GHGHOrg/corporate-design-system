@@ -52,6 +52,9 @@ import {
   valuesFor,
   checkValueFiles,
   listedTwice,
+  DENSITY_FILE,
+  checkDensity,
+  readModes,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -63,7 +66,7 @@ const navy = color("#0A1A36", [10 / 255, 26 / 255, 54 / 255]);
 const shadow = (layers) => ({ $type: "shadow", $value: layers });
 const twoLayers = [{}, {}];
 
-test("the real token files pass every check, packs with their locks.json and endorsement.json, and the platform and density files included", () => {
+test("the real token files pass every check, packs with their locks.json, endorsement.json and density.json, and the platform and density files included", () => {
   assert.deepEqual(checkAll(readTokens(tokensDir), readPacks(tokensDir), readPackFiles(tokensDir), valueFiles), []);
 });
 
@@ -407,39 +410,91 @@ test("check 11 (D-146) refuses, naming the pack and the file: a missing file, a 
   assert.deepEqual(one(endorsed, places({ about: ["words-only", "words-only"] })), ["finance pack: endorsement.json lists words-only twice for about (D-146)"]);
 });
 
-test("readPackFiles reads each pack's locks.json and endorsement.json as text, or null; readPacks carries neither", () => {
+// Iteration 16, step 10 (D-170 to D-172; spec.md 4.1): a pack names its density mode in density.json, which the
+// generators read through readModes().
+const inDefault = '{"mode": "default"}';
+
+test("check 16 (D-170, D-172): a branded-house or endorsed pack's density.json naming one of the four modes passes; a house-of-brands pack has none", () => {
+  assert.equal(DENSITY_FILE, "density.json");
+  for (const model of [endorsed, '{"model": "branded-house"}']) {
+    for (const mode of ["compact", "default", "comfortable", "sparse"]) assert.deepEqual(checkDensity("finance", model, JSON.stringify({ mode })), [], mode);
+  }
+  assert.deepEqual(checkDensity("finance", '{"model": "house-of-brands"}', null), []);
+});
+
+test("check 16 (D-170, D-172) refuses, naming the pack and the file: a missing file, a house-of-brands file, no JSON, a byte-order mark, another shape or key, the key twice, no mode, an unknown mode", () => {
+  const one = (packJson, text) => checkDensity("finance", packJson, text);
+  const unknown = (value) => [`finance pack: density.json's mode ${value} is not one of the four (compact, default, comfortable, sparse; spec.md 4.1, D-170)`];
+  assert.deepEqual(one(endorsed, null), ["finance pack: no density.json; a branded-house or endorsed pack names its density mode there, Default too (spec.md 4.1, D-170)"]);
+  assert.deepEqual(one('{"model": "branded-house"}', null), one(endorsed, null));
+  assert.deepEqual(one('{"model": "house-of-brands"}', inDefault), ["finance pack: density.json in a house-of-brands pack, whose brands each start from Default (spec.md 4.1, D-172)"]);
+  assert.deepEqual(one(endorsed, "{"), ["finance pack: density.json is not JSON (D-170)"]);
+  assert.deepEqual(one(endorsed, `\uFEFF${inDefault}`), ["finance pack: density.json starts with a byte-order mark (D-170)"]);
+  assert.deepEqual(one(endorsed, '"default"'), ['finance pack: density.json is not exactly {"mode": "<value>"} (D-170)']);
+  assert.deepEqual(one(endorsed, '{"mode": "default", "modes": ["compact"]}'), ["finance pack: density.json holds the key modes; only mode (D-170)"]);
+  assert.deepEqual(one(endorsed, '{"mode": "compact", "mode": "default"}'), ['finance pack: density.json holds "mode" twice (D-170)']);
+  assert.deepEqual(one(endorsed, "{}"), ["finance pack: density.json has no mode (D-170)"]);
+  assert.deepEqual(one(endorsed, '{"mode": "dense"}'), unknown('"dense"'));
+  assert.deepEqual(one(endorsed, '{"mode": "Default"}'), unknown('"Default"'));
+  assert.deepEqual(one(endorsed, '{"mode": ["default"]}'), unknown('["default"]'));
+});
+
+test("readModes gives the generators each pack's mode, a house-of-brands pack in Default, and throws check 16's problem rather than fall back to Default", () => {
+  assert.deepEqual(readModes(tokensDir), { finance: "default" }, "finance's council member named Default, 2026-12-31");
+  const dir = mkdtempSync(join(tmpdir(), "token-check-modes-"));
+  try {
+    const pack = (name, packJson, density) => {
+      mkdirSync(join(dir, name));
+      for (const file of ["color.light.tokens.json", "color.dark.tokens.json", "base.tokens.json"]) writeFileSync(join(dir, name, file), "{}");
+      writeFileSync(join(dir, name, "pack.json"), packJson);
+      if (density) writeFileSync(join(dir, name, "density.json"), density);
+    };
+    pack("retail", endorsed, '{"mode": "compact"}');
+    pack("travel", '{"model": "house-of-brands"}', null);
+    assert.deepEqual(readModes(dir), { retail: "compact", travel: "default" });
+    pack("health", endorsed, null);
+    assert.throws(() => readModes(dir), { message: "health pack: no density.json; a branded-house or endorsed pack names its density mode there, Default too (spec.md 4.1, D-170)" });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("readPackFiles reads each pack's locks.json, endorsement.json and density.json as text, or null; readPacks carries none of them", () => {
   const real = readPackFiles(tokensDir);
   assert.deepEqual(Object.keys(real), ["finance"]);
   assert.deepEqual(JSON.parse(real.finance.locks), { locked: ["error", "warning", "success", "info"] }, "the finance pack locks the core minimum (D-148)");
   assert.deepEqual(JSON.parse(real.finance.endorsement), { places: { about: ["words-with-symbol", "words-only", "symbol-only"] } }, "the finance pack's places and forms (D-156)");
+  assert.deepEqual(JSON.parse(real.finance.density), { mode: "default" }, "the finance pack's density mode (D-170)");
   const dir = mkdtempSync(join(tmpdir(), "token-check-packfiles-"));
   try {
     mkdirSync(join(dir, "retail"));
     for (const file of ["color.light.tokens.json", "color.dark.tokens.json", "base.tokens.json"]) writeFileSync(join(dir, "retail", file), "{}");
     writeFileSync(join(dir, "retail", "locks.json"), minimum);
     writeFileSync(join(dir, "retail", "endorsement.json"), aboutAll);
-    assert.deepEqual(readPackFiles(dir), { retail: { locks: minimum, endorsement: aboutAll } });
+    assert.deepEqual(readPackFiles(dir), { retail: { locks: minimum, endorsement: aboutAll, density: null } });
     assert.deepEqual(Object.keys(readPacks(dir).retail), ["light", "dark", "base", "packJson", "palette"], "readPacks carries no pack file");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("checkAll runs checks 10 and 11 with the pack files it is given: none given, the endorsed finance pack is refused for each missing file", () => {
+test("checkAll runs checks 10, 11 and 16 with the pack files it is given: none given, the endorsed finance pack is refused for each missing file", () => {
   const core = readTokens(tokensDir), packs = readPacks(tokensDir);
-  assert.deepEqual(checkAll(core, packs, { finance: { locks: null, endorsement: null } }, valueFiles), [
+  assert.deepEqual(checkAll(core, packs, { finance: { locks: null, endorsement: null, density: null } }, valueFiles), [
     "finance pack: no locks.json; a branded-house or endorsed pack locks the core minimum (spec.md 4.1, D-148)",
     "finance pack: no endorsement.json; a branded-house or endorsed pack names where it shows the mark (spec.md 4.1, D-146)",
+    "finance pack: no density.json; a branded-house or endorsed pack names its density mode there, Default too (spec.md 4.1, D-170)",
   ]);
   assert.deepEqual(checkAll(core, packs), checkAll(core, packs, {}), "the pack files default to none, never to a pass");
-  assert.equal(checkAll(core, packs, {}, valueFiles).length, 2);
-  const broken = { finance: { locks: JSON.stringify({ locked: ["error"] }), endorsement: JSON.stringify({ places: { settings: ["words-only"] } }) } };
+  assert.equal(checkAll(core, packs, {}, valueFiles).length, 3);
+  const broken = { finance: { locks: JSON.stringify({ locked: ["error"] }), endorsement: JSON.stringify({ places: { settings: ["words-only"] } }), density: '{"mode": "dense"}' } };
   assert.deepEqual(checkAll(core, packs, broken, valueFiles), [
     "finance pack: locks.json lacks warning of the core minimum (error, warning, success, info; spec.md 4.1, D-148)",
     "finance pack: locks.json lacks success of the core minimum (error, warning, success, info; spec.md 4.1, D-148)",
     "finance pack: locks.json lacks info of the core minimum (error, warning, success, info; spec.md 4.1, D-148)",
     "finance pack: endorsement.json names the place settings, which is not on spec.md 4.1's list (about) (D-146)",
     "finance pack: endorsement.json has no about; every such pack shows the mark on its About screen (spec.md 4.1, D-146)",
+    "finance pack: density.json's mode \"dense\" is not one of the four (compact, default, comfortable, sparse; spec.md 4.1, D-170)",
   ]);
 });
 

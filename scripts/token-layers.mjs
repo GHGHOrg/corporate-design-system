@@ -5,7 +5,7 @@
 //   layer's own maps hold its roles only, without its hues and slots (D-138).
 //   Since iteration 16 the core's base lists the spacing scale's steps by size, before its other spacing tokens (D-163).
 //   Both readers give the core's sizes on one platform, "web" or "mobile", the core in Default and what a pack sees in
-//   its density mode (iteration 16; D-169; spec.md 4.1, 4.7); without a platform, the shared values.
+//   the density mode its density.json names (iteration 16; D-169, D-170; spec.md 4.1, 4.7); without a platform, the shared values.
 // - readCopies(), coreThrough(): each pack's core copy, the core's roles resolved through the pack's palette file
 //   (iteration 14, step 7; D-138).
 // - resolveValue(): the literal value a token ends at, following its references (D-111).
@@ -17,7 +17,7 @@
 //   16; D-200).
 // Built-in modules only.
 
-import { readTokens, readPacks, readValueFiles, valuesFor, resolveToken, STEP, LEFT_OUT, DEPRECATED, NO_EQUAL } from "./token-check.mjs";
+import { readTokens, readPacks, readValueFiles, valuesFor, readModes, resolveToken, STEP, LEFT_OUT, DEPRECATED, NO_EQUAL } from "./token-check.mjs";
 
 // A layer's hue and slot groups (iteration 14; spec.md 4.1, 4.2): `color.hue.*` and `color.palette.*` in the core,
 // `<pack>.color.hue.*` and `<pack>.color.palette.*` in a pack.
@@ -49,9 +49,10 @@ const baseReader = (dir, core, platform) => {
 // [{ name, light, dark, base, scope }]: the core first, then each pack by name. light, dark and base hold the
 // layer's tokens without its hues and slots, so every generator writes roles only (D-138; spec.md 4.7, Roles only);
 // scope holds the maps a layer's references resolve in, whole (a pack's own tokens and the core's, hues and slots
-// included), so every role still resolves to its value. `modes` names a pack's density mode, { finance: "compact" }; a
-// pack it leaves out is in Default.
-export function readLayers(dir, { platform, modes = {} } = {}) {
+// included), so every role still resolves to its value. The core is in Default, and the core a pack's tokens refer to in
+// the mode of the pack's density.json (scripts/token-check.mjs's readModes()).
+export function readLayers(dir, { platform } = {}) {
+  const modes = readModes(dir);
   const core = readTokens(dir);
   const baseIn = baseReader(dir, core, platform);
   core.base = baseIn();
@@ -78,8 +79,9 @@ export function coreThrough(core, pack, part) {
 // per pack by name: the core's roles, as readLayers() gives them, resolved through the pack's palette file. Its scope
 // holds the core seen through the pack and the pack's own tokens, so a re-pointing to a pack's hue resolves. While no
 // pack re-points anything, a copy resolves every role as the core does. Its sizes are those of the pack's density mode
-// (iteration 16; D-169, D-170), named in `modes` as for readLayers().
-export function readCopies(dir, { platform, modes = {} } = {}) {
+// (iteration 16; D-169, D-170).
+export function readCopies(dir, { platform } = {}) {
+  const modes = readModes(dir);
   const themes = readTokens(dir);
   const baseIn = baseReader(dir, themes, platform);
   return Object.entries(readPacks(dir)).map(([pack, tokens]) => {

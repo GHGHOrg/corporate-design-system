@@ -14,7 +14,8 @@
 // of the core refers to one. Lines of chips keep their touch areas apart (D-177). A deprecated token with no equal
 // value says so in a second form, for two names (D-199); the list of the 22 names the outputs leave out is sound (D-200).
 // The platform and density files hold only what differs, only names on their closed lists, and final values that keep
-// the rules on touch areas, gutters and side margins (D-169, D-210).
+// the rules on touch areas, gutters and side margins (D-169, D-210). A branded-house or endorsed pack names its density
+// mode in density.json, exactly {"mode": "<value>"} with one of four values; a house-of-brands pack has none (D-170, D-172).
 //
 // As a command: node scripts/token-check.mjs [tokens folder]   (default: tokens/ next to scripts/)
 // prints each problem and exits 1 if there is any, else prints "token-check: ok" and exits 0.
@@ -383,8 +384,10 @@ export function checkDeprecations(core, packs = {}) {
 
 // A pack's own files beside its token files, iteration 13 (D-146, D-148): locks.json and endorsement.json. Read here
 // alone, as text, never by readPacks(), which the generators' reader (token-layers.mjs) calls: no generator reads them.
+// Since iteration 16 density.json too (D-170), which the generators do read, through readModes() below.
 export const LOCKS_FILE = "locks.json";
 export const ENDORSEMENT_FILE = "endorsement.json";
+export const DENSITY_FILE = "density.json";
 export const CORE_MINIMUM = STATUS_FAMILIES; // the four status families, spec.md 4.1 (D-148 (2))
 export const PLACES = ["about"]; // spec.md 4.1's closed list (D-146 (1))
 export const FORMS = ["words-with-symbol", "words-only", "symbol-only", "full-logo"]; // D-146
@@ -396,7 +399,7 @@ export function readPackFiles(dir) {
   for (const name of readdirSync(dir).sort()) {
     const sub = join(dir, name);
     if (!(statSync(sub).isDirectory() && existsSync(join(sub, FILES[0])))) continue;
-    files[name] = { locks: text(join(sub, LOCKS_FILE)), endorsement: text(join(sub, ENDORSEMENT_FILE)) };
+    files[name] = { locks: text(join(sub, LOCKS_FILE)), endorsement: text(join(sub, ENDORSEMENT_FILE)), density: text(join(sub, DENSITY_FILE)) };
   }
   return files;
 }
@@ -734,12 +737,40 @@ export function checkValueFiles(base, files) {
 const checkValuesInPacks = (inPacks) =>
   inPacks.map(([pack, name]) => `${pack} pack: ${name}: a pack's own platform and density values come with the first pack that needs them, by a change request (spec.md 4.1; plan/iterations/16-spacing-density-grid.md, decision 5)`);
 
-// packFiles: readPackFiles()'s result. A pack it does not name is read as having neither file, so a branded-house or
-// endorsed pack is refused for each (checks 10 and 11, iteration 13 step 7); leaving it out never passes one.
+// 16. A pack's density.json (iteration 16; D-170 to D-172; spec.md 4.1): exactly {"mode": "<value>"}, read with
+// pack.json's model; the value one of the four modes, written out even when it is Default.
+export function checkDensity(name, packJson, text) {
+  const at = `${name} pack: ${DENSITY_FILE}`;
+  const model = modelOf(packJson);
+  if (model === "house-of-brands") return text === null ? [] : [`${at} in a house-of-brands pack, whose brands each start from Default (spec.md 4.1, D-172)`];
+  if (!SHOWS_MARK.includes(model)) return [];
+  if (text === null) return [`${name} pack: no ${DENSITY_FILE}; a branded-house or endorsed pack names its density mode there, Default too (spec.md 4.1, D-170)`];
+  const { value, problem } = parseOneKey(text, at, "mode", '{"mode": "<value>"}', "D-170");
+  if (problem) return [problem];
+  if (value === undefined) return [`${at} has no mode (D-170)`];
+  if (!MODES.includes(value)) return [`${at}'s mode ${JSON.stringify(value)} is not one of the four (${MODES.join(", ")}; spec.md 4.1, D-170)`];
+  return [];
+}
+
+// { finance: "default" }: each pack's density mode, for the generators (scripts/token-layers.mjs). A house-of-brands pack
+// is in Default (D-172), and so is a pack with no model, which check 8 refuses. A file check 16 refuses stops the
+// generator with the check's words: it never falls back to Default unseen.
+export function readModes(dir) {
+  return Object.fromEntries(Object.entries(readPacks(dir)).map(([name, { packJson }]) => {
+    const at = join(dir, name, DENSITY_FILE);
+    const text = existsSync(at) ? readFileSync(at, "utf8") : null;
+    const [problem] = checkDensity(name, packJson, text);
+    if (problem) throw new Error(problem);
+    return [name, SHOWS_MARK.includes(modelOf(packJson)) ? JSON.parse(text).mode : "default"];
+  }));
+}
+
+// packFiles: readPackFiles()'s result. A pack it does not name is read as having none of the files, so a branded-house
+// or endorsed pack is refused for each (checks 10 and 11, iteration 13 step 7; check 16); leaving it out never passes one.
 // valueFiles: readValueFiles()'s result; left out, each platform and density file counts as missing (check 15).
 export function checkAll({ light, dark, base }, packs = {}, packFiles = {}, valueFiles = { platforms: {}, density: {}, inPacks: [] }) {
   const core = { light, dark, base };
-  const filesOf = (name) => packFiles[name] ?? { locks: null, endorsement: null };
+  const filesOf = (name) => ({ locks: null, endorsement: null, density: null, ...packFiles[name] });
   return [
     ...checkSameTokens(light, dark),
     ...checkColors(light, "light"),
@@ -759,6 +790,7 @@ export function checkAll({ light, dark, base }, packs = {}, packFiles = {}, valu
     ...Object.keys(packs).flatMap(checkPackName),
     ...Object.entries(packs).flatMap(([name, pack]) => checkLocks(name, pack.packJson, filesOf(name).locks, light)),
     ...Object.entries(packs).flatMap(([name, pack]) => checkEndorsement(name, pack.packJson, filesOf(name).endorsement)),
+    ...Object.entries(packs).flatMap(([name, pack]) => checkDensity(name, pack.packJson, filesOf(name).density)),
     ...checkValueFiles(base, valueFiles),
     ...checkValuesInPacks(valueFiles.inPacks),
   ];

@@ -75,7 +75,7 @@ Changed:
 - scripts/token-check.mjs and its test: the scale and the spacing rule; `chip.height` with `chip.row-gap`; D-199's second form of `$deprecated`; the list of the 22 names; the closed lists, the platform and density files; density.json.
 - scripts/name-check.mjs and its test: it reads any folder of token files as one collection whose files hold the same names, so it learns the platform and density files, which hold only what differs.
 - scripts/token-layers.mjs and its test: the steps sorted by size; a layer read for one platform and one mode, in spec.md 4.1's order; the finance copy in its pack's mode.
-- scripts/web-tokens.mjs, scripts/android-tokens.mjs, scripts/android-outputs.mjs and their tests: each reads its own platform; the deprecation marks; the 22 names left out by the list.
+- scripts/web-tokens.mjs, scripts/android-tokens.mjs, scripts/android-outputs.mjs and their tests: each reads its own platform; the deprecation marks; the 22 names left out by the list. Noted 2026-12-31: scripts/android-outputs.mjs and its test did not need to change, since scripts/android-tokens.mjs reads mobile's values.
 - scripts/contrast-check.mjs, its test and scripts/contrast-pairs.json: a translucent layer over a surface as a background; D-193's and D-202's pairs.
 - scripts/catalog-check.mjs and its test (decision 4); catalog/component-catalog.html.
 - README.md, CLAUDE.md sections 3, 4 and 8, plan/open-items.md, spec/spec.md (each planned mark, section 6, and decision 3's rule in 7.4).
@@ -269,6 +269,8 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 - 2026-12-30: decision 3 answered (the owner's A) and written into decisions.md as D-214, awaiting the council; the wording for spec.md 7.4, approved by the owner, goes in only after the council's yes (step 11): "On it the press and hover layers take `on-chip-on` too, each at its own alpha (D-214)."
 - 2026-12-30: both look-ups run, five pages in all, each with the owner's yes; the results are in section 6.
 - 2026-12-30: drafted after Design ended (66822f2), from section 4's trial; section 10's eight decisions asked one at a time and answered. The same day, after the advisor's reading of the draft (e1803bbe…868b): hover joins the press in decision 3, which now goes to the council as D-214; four more points in the release notes; OI-29 added to step 14. The owner is asking finance's council member for the pack's density mode.
+- 2026-12-31: steps 2 to 9 are done, one commit each: step 2 edc36d2, step 3 9f32de7, step 4 7b0f887, step 5 2a2b553, step 6 4302895, step 7 2d475a6, step 8 ab1e6ab, step 9 eef10df. The owner approved their wording of spec.md and the commits the same day.
+- 2026-12-31: finance's council member named Default, passed on by the owner the same day. Step 10 builds with it, so the finance pack's core copy gets nothing beyond the core's own changes (section 1).
 
 ## 12. Findings
 None yet; the review is step 17's.
