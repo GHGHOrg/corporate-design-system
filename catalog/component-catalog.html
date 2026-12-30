@@ -343,7 +343,7 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 .panel { --catalog-press-alpha: 0; --catalog-hover-alpha: 0; }
 .cur { position: relative; overflow: clip; } .t-name { display: block; font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); } .cur .t-name { font-weight: 700; } .cur.ring { z-index: 1; }
 .cur.line::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--corp-row-indicator-width); background: var(--corp-color-button-text); }
-.cur.pale { background: var(--corp-color-press); }
+.cur.pale { background: var(--corp-color-press); } .cur.pale, .cur.pale .sec, .cur.pale .gain, .cur.pale .loss { color: var(--corp-color-text); }
 .cur.fill { background: var(--corp-color-chip-on); } .cur.fill, .cur.fill .sec, .cur.fill .chev { color: var(--corp-color-on-chip-on); }
 .cur.fill.pressed, .cur.fill.hovered { box-shadow: none; } .cur.fill.pressed::after, .cur.fill.hovered::after { content: ""; position: absolute; inset: 0; background: var(--corp-color-on-chip-on); opacity: var(--catalog-press-alpha); } .cur.fill.hovered::after { opacity: var(--catalog-hover-alpha); }
 .r.ro { min-height: var(--corp-row-dense-read-height); }
@@ -611,7 +611,7 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     <div class="div"></div>
     <div class="r"><span class="grow"><span class="t-name">Eighth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
   </div>
-  <span class="lbl">Pale fill and indicator: the fill of a pressed row, with the indicator</span>
+  <span class="lbl">Pale fill and indicator: the fill of a pressed row, with the indicator; all its text in text, in every state</span>
   <div class="card">
     <div class="r cur line pale"><span class="grow"><b class="t-name">First item</b><span class="t-small sec">current</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
@@ -731,7 +731,7 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
 <section data-t="t-long" data-layer="core"><h2>Fields with large text and long values</h2><p>A field grows with the reader's text, and no value is cut or shrunk (7.2; D-212, D-213). How a field shows that part of its value is out of view is the app's choice; here its edge fades. Assistive technology is told the value once, from the field.</p></section>
 <section data-t="t-selection" data-layer="core"><h2>Selection controls</h2><p>Checkbox, radio button and filter chips (7.3). The checkbox's mark is the check icon, at checkbox.mark-size in both sizes (D-105).</p></section>
 <section data-t="t-rows" data-layer="core"><h2>Rows</h2><p>Standard and dense rows, label-and-value rows, a settings row, progress rows and an unavailable item (7.4, 4.5).</p></section>
-<section data-t="t-current" data-layer="core"><h2>The current row</h2><p>In a list beside its details, the row whose details are shown (7.4; D-202, D-214). The app picks one of the three ways and keeps to it. In use a list has one current row; here each way is drawn at rest, under a pointer, pressed and with keyboard focus. Assistive technology is told which row is current, on the web with <b>aria-current="true"</b>.</p></section>
+<section data-t="t-current" data-layer="core"><h2>The current row</h2><p>In a list beside its details, the row whose details are shown (7.4; D-202, D-214, D-215). The app picks one of the three ways and keeps to it. In use a list has one current row; here each way is drawn at rest, under a pointer, pressed and with keyboard focus. Assistive technology is told which row is current, on the web with <b>aria-current="true"</b>.</p></section>
 <section data-t="t-surfaces" data-layer="core"><h2>Surfaces and messages</h2><p>The title band, cards, the summary card, a notice, a warning line, a blocked card, nothing to enter, the done heading, a wizard step and a combined review (7.5).</p></section>
 <section data-t="t-layers" data-layer="core"><h2>Layers</h2><p>Every layer is drawn inside the window (rule 11): dialog, menu, choice layer and both date pickers (7.6).</p></section>
 <section data-t="t-wide" data-layer="core" data-wide><h2>Larger windows</h2><p>From medium up (breakpoint.medium), the date picker opens next to its field and the side rail replaces the bar; content is capped at layout.max-width in columns (4.4, 7.6, 7.7).</p></section>
@@ -753,6 +753,18 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     <div class="r dense"><span class="grow">Item C</span><span class="t-small sec">no price</span></div>
   </div>
   <span class="lbl">Gain and loss figures with their sign; a change line in condensed; a price state where there is no current value</span>
+  <div class="card">
+    <div class="r dense cur line pale"><b class="grow">Item A</b><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
+    <div class="div"></div>
+    <div class="r dense"><span class="grow">Item B</span><span class="num">$4,500.00</span><span class="t-one loss num">−$120.00 (−2.60%)</span></div>
+    <div class="div"></div>
+    <div class="r dense cur line pale hovered"><b class="grow">Item C</b><span class="num">$3,100.00</span><span class="t-one gain num">+$95.00 (+3.16%)</span></div>
+    <div class="div"></div>
+    <div class="r dense"><span class="grow">Item D</span><span class="num">$2,040.00</span><span class="t-one gain num">+$40.00 (+2.00%)</span></div>
+    <div class="div"></div>
+    <div class="r dense cur line pale pressed"><b class="grow">Item E</b><span class="num">$1,260.00</span><span class="t-one loss num">−$35.00 (−2.70%)</span></div>
+  </div>
+  <span class="lbl">The current row marked by a pale fill and the indicator, at rest, under a pointer and pressed: gains and losses in text, told apart by their sign; every other row keeps its colours</span>
   <div class="stack"><div class="field"><span class="fl">Amount</span><span class="sec">$</span><span class="v num">500.00</span></div><span class="lbl">Amount field: the currency symbol before the number</span></div>
   <div class="ratio"><div class="field dense"><span class="num">2</span></div><span class="next"><span class="t-body">for</span><span class="field dense"><span class="num">1</span></span></span></div>
   <span class="lbl">Ratio: two dense fields, each at least finance.field.ratio-width</span>

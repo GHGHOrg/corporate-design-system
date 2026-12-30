@@ -8,7 +8,8 @@
 // generator uses too), so one that
 // passes exactly but not once rounded fails. Since iteration 14, every pair is measured again on each pack's core copy
 // (D-138). Since iteration 16 a pair may lie on a translucent layer over its background, such as a pressed row's
-// (D-202, D-214): the two are blended first, and the layer's alpha is rounded in the second measurement too.
+// (D-202, D-214), or on several, the first undermost (D-215: the pale current row under a hover or a press): they are
+// blended first, and each layer's alpha is rounded in the second measurement too.
 // Built-in modules only, no packages.
 //
 // As a command: node scripts/contrast-check.mjs [tokens folder] [pairs file]
@@ -61,6 +62,8 @@ function layerOf(tokens, layer) {
   return { components: colour.components, alpha: own.alpha, from };
 }
 const layerName = (layer) => (typeof layer === "string" ? layer : `${layer.colour} at ${layer.alpha}'s alpha`);
+// A pair's layers from the undermost up: none, one, or a list.
+const layersOf = (t) => (t.layer === undefined ? [] : list(t.layer));
 
 // Every single test the pairs file asks for: one foreground on one background in one theme.
 export function expand(pairs) {
@@ -68,14 +71,14 @@ export function expand(pairs) {
 }
 
 // Runs every test. Returns { problems, known, results } where results hold each measured ratio and, for a pair on a
-// layer, `change`: the ratio of the surface with the layer to the surface without it.
+// layer, `change`: the ratio of the surface with its uppermost layer to the surface without that one.
 export function checkPairs(themes, pairs) {
   const problems = [];
   const known = [];
   const results = [];
   for (const t of expand(pairs)) {
     const at = t.opacity !== undefined ? ` at ${t.opacity}` : "";
-    const what = `${t.theme} ${t.fg}${at} on ${t.layer ? `${layerName(t.layer)} over ` : ""}${t.bg}`;
+    const what = `${t.theme} ${t.fg}${at} on ${layersOf(t).map((layer) => `${layerName(layer)} over `).reverse().join("")}${t.bg}`;
     const tokens = themes[t.theme];
     if (!tokens) {
       problems.push(`${what}: no theme ${t.theme}`);
@@ -91,23 +94,26 @@ export function checkPairs(themes, pairs) {
     }
     const fg = colourOf(tokens, fgName);
     const bg = colourOf(tokens, t.bg);
-    const layer = t.layer ? layerOf(tokens, t.layer) : undefined;
-    const error = fg.error ?? bg.error ?? layer?.error ?? (bg.alpha < 1 ? `${t.bg} is translucent, so it is a layer and no surface` : undefined);
+    const layers = layersOf(t).map((layer) => layerOf(tokens, layer));
+    const empty = Array.isArray(t.layer) && layers.length === 0 ? "its list of layers is empty" : undefined;
+    const error = empty ?? fg.error ?? bg.error ?? layers.find((layer) => layer.error)?.error ?? (bg.alpha < 1 ? `${t.bg} is translucent, so it is a layer and no surface` : undefined);
     if (error) {
       problems.push(`${what}: ${error}`);
       continue;
     }
     // The pair with each alpha as given: the colours' own, or as Android holds them.
-    const under = (alpha) => (layer ? blend(layer.components, bg.components, alpha) : bg.components);
-    const measure = (own, ofLayer) => ratio(blend(fg.components, under(ofLayer), own * (t.opacity ?? 1)), under(ofLayer));
-    const value = measure(fg.alpha, layer?.alpha);
+    const exact = (alpha) => alpha;
+    const inBits = (alpha) => alphaByte(alpha) / 255;
+    const under = (held, of = layers) => of.reduce((below, layer) => blend(layer.components, below, held(layer.alpha)), bg.components);
+    const measure = (held) => ratio(blend(fg.components, under(held), held(fg.alpha) * (t.opacity ?? 1)), under(held));
+    const value = measure(exact);
     const shown = `${what}${fgName !== t.fg ? ` (as ${fgName} until ${t.planned})` : ""}`;
-    results.push({ ...t, ratio: value, ...(layer ? { change: ratio(under(layer.alpha), bg.components) } : {}) });
+    results.push({ ...t, ratio: value, ...(layers.length > 0 ? { change: ratio(under(exact), under(exact, layers.slice(0, -1))) } : {}) });
     if (value >= t.min) {
       // D-131: on Android the colour's own alpha is held in 8 bits, round(alpha × 255); measured again with it.
-      const held = [...(fg.alpha < 1 ? [["its", fg.alpha]] : []), ...(layer ? [[`${layer.from}'s`, layer.alpha]] : [])];
+      const held = [...(fg.alpha < 1 ? [["its", fg.alpha]] : []), ...new Map(layers.map((layer) => [`${layer.from}'s`, layer.alpha]))];
       if (held.length === 0) continue;
-      const rounded = measure(alphaByte(fg.alpha) / 255, layer && alphaByte(layer.alpha) / 255);
+      const rounded = measure(inBits);
       if (rounded >= t.min) continue;
       const hex = (alpha) => alphaByte(alpha).toString(16).toUpperCase().padStart(2, "0");
       const text = `${shown}: ${rounded.toFixed(2)}:1 with ${held.map(([whose, alpha]) => `${whose} alpha ${alpha} rounded to Android's ${alphaByte(alpha)}/255 (#${hex(alpha)})`).join(" and ")}`;

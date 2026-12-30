@@ -536,7 +536,7 @@ Where a component names Asap or Asap Condensed with a size and no type token, it
 - **Current row** (D-202): in a list beside its details (4.4), the row whose details are shown is marked, its name in weight 700. The app chooses one of three ways, uses it throughout and records it:
   - **Indicator:** an indicator at the leading edge, `row.indicator-width` (3) wide, as tall as the row, in `button-text`.
   - **Filled row:** the row filled in `chip-on`, its text and icons in `on-chip-on`. On it the press and hover layers take `on-chip-on` too, each at its own alpha (D-214).
-  - **Pale fill and indicator:** the same fill as a pressed row, with the indicator.
+  - **Pale fill and indicator:** the same fill as a pressed row, with the indicator. On it all text takes `text`, in every state, a gain or a loss too; the sign tells them apart (D-215).
 
   In all three, the mark does not rest on colour alone, does not move the text and follows the card's corners. A press and the keyboard focus still show on the current row. A longer bold name may wrap, never cut. Assistive technology is told which row is current, by the platform's own state. With one screen at a time, no row is marked.
 - **Label-and-value rows** (D-31): the label in `text-secondary`; a result is a total line under a divider in medium weight. A long value goes under its label at full width (D-33).
@@ -580,7 +580,7 @@ All are drawn inside the window over `scrim`, on `float` (rule 11).
 - **Back and menu** on the title band: chevron-left and ellipsis-vertical as icon buttons (7.1).
 
 ### 7.8 Data display
-- **Gain and loss figures** (finance pack, D-102): the finance pack rule (section 3); `finance.color.gain` and `finance.color.loss` (on the summary card, `finance.color.gain-on-summary` and `finance.color.loss-on-summary`); a percentage in brackets takes the figure's color.
+- **Gain and loss figures** (finance pack, D-102): the finance pack rule (section 3); `finance.color.gain` and `finance.color.loss` (on the summary card, `finance.color.gain-on-summary` and `finance.color.loss-on-summary`); a percentage in brackets takes the figure's color. On the current row they take the row's text colour instead where it is filled (`on-chip-on`) or has the pale fill (`text`; 7.4, D-202, D-215).
 - **Change line** (finance pack, D-102): a short line under a figure in `type.one-day`, colored as gain or loss.
 - **Price state** (D-32; finance pack, D-102): where a figure has no current value, a word in `text-secondary` in its place; a stale value's age in Asap Condensed 12 under it.
 - **Donut** (D-38, D-41, D-75, D-102): a core chart kind with the core's rules (7.9): at most 5 slices, values shown; slice colors as in 4.2, with gaps between slices; a slice of `chart.donut-label-threshold` (5%) or more labelled in Asap Condensed 12 medium in `slice-label`; a single slice of 100% is a full ring with no gap; a slice under 5% shows its percentage after the amount; every row names its slice. The core donut has no sizes until `chart.*` (plan/open-items.md OI-7), like the other chart kinds. The finance pack's donut is `finance.donut.size` across, with a `finance.donut.ring` ring and `finance.donut.gap-degrees` between slices, and rows `space.touch` tall with a round `finance.donut.swatch` swatch. The core's `donut.*` stay, deprecated, until OI-9.

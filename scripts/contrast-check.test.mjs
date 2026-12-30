@@ -165,7 +165,7 @@ test("each pack's core copy is measured too: every pair as the core's but those 
   const { results, copies } = checkAll(tokensDir, pairsPath);
   assert.deepEqual(copies.map((c) => c.pack), ["finance"]);
   assert.equal(copies[0].results.length, results.length);
-  assert.equal(results.length, 165, "150 before iteration 16, 15 with it");
+  assert.equal(results.length, 177, "150 before iteration 16, 27 with it");
   const repointed = { light: ["error", "status-success", "status-info", "page", "card", "float", "text-secondary"], dark: ["error", "status-success", "page", "card", "float", "band", "text-secondary"] };
   copies[0].results.forEach((r, i) => {
     const label = `${r.theme} ${r.fg} on ${r.bg}`;
@@ -235,6 +235,71 @@ test("D-131: a pair that passes on a layer, but not once the layer's alpha is ro
   assert.ok(rounded < exact);
   assert.deepEqual(checkPairs(themes, layered("press", { min: exact })).problems, [`light text on press over card: ${rounded.toFixed(2)}:1 with press's alpha 0.1 rounded to Android's 26/255 (#1A), needs ${exact}:1 (D-131)`]);
   assert.deepEqual(checkPairs(themes, layered("press", { min: rounded })).problems, []);
+});
+
+// Step 12a (D-215; spec.md 7.4): a pale current row that is hovered or pressed has a second layer over its first.
+test("a pair on two layers is measured on the surface with both, the first undermost, and fails below its minimum, naming both", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#666666"), press: hex("#000000", 0.1), hover: hex("#FF0000", 0.2) }) };
+  const text = [0x66 / 255, 0x66 / 255, 0x66 / 255];
+  const pressed = blend([0, 0, 0], [1, 1, 1], 0.1), both = blend([1, 0, 0], pressed, 0.2);
+  assert.deepEqual(checkPairs(themes, layered("press")).problems, [], "on one layer it passes");
+  const { problems, results } = checkPairs(themes, layered(["press", "hover"]));
+  assert.deepEqual(problems, [`light text on hover over press over card: ${ratio(text, both).toFixed(2)}:1, needs 4.5:1 (test)`]);
+  assert.equal(results[0].ratio, ratio(text, both));
+  assert.equal(results[0].change, ratio(both, pressed), "how far the upper layer changes what lies under it");
+  assert.notEqual(checkPairs(themes, layered(["hover", "press"])).results[0].ratio, results[0].ratio, "the order counts");
+});
+
+test("two layers may be the same one twice; a fault in either is refused, and so is an empty list", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#000000"), press: hex("#000000", 0.1) }) };
+  const { problems, results } = checkPairs(themes, layered(["press", "press"]));
+  assert.deepEqual(problems, []);
+  assert.equal(results[0].ratio, ratio([0, 0, 0], blend([0, 0, 0], blend([0, 0, 0], [1, 1, 1], 0.1), 0.1)));
+  assert.deepEqual(checkPairs(themes, layered(["press", "ghost"])).problems, ["light text on ghost over press over card: token color.ghost does not exist"]);
+  assert.deepEqual(checkPairs(themes, layered(["card", "press"])).problems, ["light text on press over card over card: card is not translucent, so it is a surface and no layer"]);
+  assert.deepEqual(checkPairs(themes, layered([])).problems, ["light text on card: its list of layers is empty"]);
+});
+
+test("D-131: with two layers, each alpha is rounded to 8 bits in the second measurement, and each is named once", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#666666"), press: hex("#000000", 0.1), hover: hex("#000000", 0.05) }) };
+  const text = [0x66 / 255, 0x66 / 255, 0x66 / 255];
+  const on = (a, b) => ratio(text, blend([0, 0, 0], blend([0, 0, 0], [1, 1, 1], a), b));
+  const press = "press's alpha 0.1 rounded to Android's 26/255 (#1A)", hover = "hover's alpha 0.05 rounded to Android's 13/255 (#0D)";
+  assert.deepEqual(checkPairs(themes, layered(["press", "hover"], { min: on(0.1, 0.05) })).problems, [`light text on hover over press over card: ${on(26 / 255, 13 / 255).toFixed(2)}:1 with ${press} and ${hover}, needs ${on(0.1, 0.05)}:1 (D-131)`]);
+  assert.deepEqual(checkPairs(themes, layered(["press", "press"], { min: on(0.1, 0.1) })).problems, [`light text on press over press over card: ${on(26 / 255, 26 / 255).toFixed(2)}:1 with ${press}, needs ${on(0.1, 0.1)}:1 (D-131)`]);
+});
+
+test("D-215: on the pale current row under a hover and a press, text passes in the core and the finance copy, where text-secondary, a gain and a loss would not", () => {
+  const { problems, results, copies } = checkAll(tokensDir, pairsPath);
+  assert.deepEqual(problems, []);
+  const both = ["light", "dark"], hovered = ["press", "hover"], pressed = ["press", "press"];
+  const at = (set, t, layer) => set.find((r) => r.theme === t && r.fg === "text" && r.bg === "card" && JSON.stringify(r.layer) === JSON.stringify(layer));
+  const shown = (set) => both.map((t) => [hovered, pressed].map((l) => at(set, t, l)?.ratio.toFixed(2)));
+  assert.deepEqual(shown(results), [["10.43", "9.47"], ["7.39", "6.55"]]);
+  assert.deepEqual(shown(copies[0].results), [["10.41", "9.45"], ["7.53", "6.69"]]);
+  for (const set of [results, copies[0].results]) for (const t of both) for (const l of [hovered, pressed]) assert.equal(at(set, t, l).min, 4.5);
+  // The chevron and the indicator keep their colours and need 3: hover, press, in light then dark.
+  const drawn = (set, fg) => both.map((t) => [hovered, pressed].map((l) => set.find((r) => r.theme === t && r.fg === fg && r.bg === "card" && JSON.stringify(r.layer) === JSON.stringify(l))).map((r) => `${r?.ratio.toFixed(2)}, needs ${r?.min}`));
+  assert.deepEqual(drawn(results, "icon-chevron"), [["4.29, needs 3", "3.89, needs 3"], ["4.98, needs 3", "4.41, needs 3"]]);
+  assert.deepEqual(drawn(results, "button-text"), [["8.70, needs 3", "7.90, needs 3"], ["4.79, needs 3", "4.25, needs 3"]]);
+  assert.deepEqual(drawn(copies[0].results, "icon-chevron"), [["4.26, needs 3", "3.87, needs 3"], ["5.07, needs 3", "4.50, needs 3"]]);
+  assert.deepEqual(drawn(copies[0].results, "button-text"), [["8.69, needs 3", "7.88, needs 3"], ["4.88, needs 3", "4.33, needs 3"]]);
+  // Why the row's text changes: D-215's figures for what it had before, at rest / hover / press.
+  const dir = mkdtempSync(join(tmpdir(), "contrast-"));
+  try {
+    const path = join(dir, "pairs.json");
+    const pairs = ["text-secondary", "finance.color.gain", "finance.color.loss"].flatMap((fg) => ["press", hovered, pressed].map((layer) => ({ fg, bg: "card", layer, themes: both, min: 4.5, source: "D-202" })));
+    writeFileSync(path, JSON.stringify({ pairs }));
+    const before = checkAll(tokensDir, path);
+    const figures = (set, fg) => both.map((t) => set.filter((r) => r.fg === fg && r.theme === t).map((r) => r.ratio.toFixed(2)).join(" / "));
+    assert.deepEqual(figures(before.results, "text-secondary"), ["4.71 / 4.29 / 3.89", "5.96 / 4.98 / 4.41"]);
+    const copy = before.copies[0].results;
+    assert.deepEqual(figures(copy, "text-secondary"), ["4.68 / 4.26 / 3.87", "6.06 / 5.07 / 4.50"]);
+    assert.deepEqual(figures(copy, "finance.color.gain"), ["4.38 / 3.99 / 3.62", "5.90 / 4.94 / 4.39"]);
+    assert.deepEqual(figures(copy, "finance.color.loss"), ["4.32 / 3.93 / 3.57", "6.29 / 5.27 / 4.68"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("iteration 16's pairs are measured in the core and the finance copy: the icon-only bar's line, the three current rows, and a press and a hover on the filled one", () => {
