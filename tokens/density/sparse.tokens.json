@@ -1,0 +1,5 @@
+{
+  "$description": "Sparse mode: the most space of the four. Each value refers to a step and stands only where it differs from Default's, which base.tokens.json holds (D-168, D-169, D-182; spec.md 4.1, 4.4).",
+  "space": { "$type": "dimension", "margin": { "$value": "{space.600}" }, "gap": { "$value": "{space.500}" }, "inset": { "$value": "{space.500}" } },
+  "layout": { "$type": "dimension", "gutter-medium": { "$value": "{space.800}" }, "gutter-expanded": { "$value": "{space.1200}" } }
+}

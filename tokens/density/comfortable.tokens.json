@@ -1,0 +1,5 @@
+{
+  "$description": "Comfortable mode: more space than Default. Each value refers to a step and stands only where it differs from Default's, which base.tokens.json holds (D-168, D-169, D-182; spec.md 4.1, 4.4).",
+  "space": { "$type": "dimension", "margin": { "$value": "{space.400}" }, "gap": { "$value": "{space.300}" }, "inset": { "$value": "{space.400}" } },
+  "layout": { "$type": "dimension", "gutter-medium": { "$value": "{space.600}" }, "gutter-expanded": { "$value": "{space.800}" } }
+}

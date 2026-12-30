@@ -24,12 +24,14 @@ test("the real token files pass every rule, with nothing on the known list", () 
   assert.deepEqual(readKnown(knownPath), []);
 });
 
-test("the real files form the core's two collections, the finance pack's two (D-52, D-102) and the Script collection's six modes (D-101)", () => {
+test("the real files form the core's two collections, the finance pack's two (D-52, D-102), the density and platform files, which hold only what differs (D-169), and the Script collection's six modes (D-101)", () => {
   assert.deepEqual(readCollections(tokensDir).map((c) => [c.label, Object.keys(c.modes)]), [
     ["core colours", ["light", "dark"]],
     ["core base", ["base"]],
+    ["density", ["comfortable", "compact", "sparse"]],
     ["finance colours", ["light", "dark"]],
     ["finance base", ["base"]],
+    ["platforms", ["mobile", "web"]],
     ["scripts", ["cyrillic", "greek", "japanese", "latin", "simplified-chinese", "tamil"]],
   ]);
 });
@@ -54,6 +56,24 @@ test("rule 5 fails when modes differ in names or types", () => {
   assert.ok(texts.includes("motion duration.long is in brisk but not in calm (D-55 rule 5)"), texts.join("\n"));
   assert.ok(texts.includes("motion duration.medium is in calm but not in brisk (D-55 rule 5)"), texts.join("\n"));
   assert.ok(texts.includes("motion duration.short is dimension in brisk but color in calm (D-55 rule 5)"), texts.join("\n"));
+});
+
+// Iteration 16, step 8 (D-169 (4)): a platform or density file holds a value only where it differs, so rule 5 does not
+// hold inside these two folders; the script that feeds Figma fills in the common values (plan/open-items.md OI-8).
+test("the platform and density files may hold different names; rules 1 and 3 still hold in them, and rule 5 in every other folder", () => {
+  const dir = mkdtempSync(join(tmpdir(), "name-check-values-"));
+  try {
+    for (const folder of ["density", "platforms", "motion"]) {
+      mkdirSync(join(dir, folder));
+      writeFileSync(join(dir, folder, "a.tokens.json"), JSON.stringify({ chip: { height: dim } }));
+      writeFileSync(join(dir, folder, "b.tokens.json"), "{}");
+    }
+    assert.deepEqual(checkAll(dir).problems, ["motion chip.height is in a but not in b (D-55 rule 5)"]);
+    writeFileSync(join(dir, "platforms", "b.tokens.json"), JSON.stringify({ chip: { rowGap: dim } }));
+    assert.match(checkAll(dir).problems.join("\n"), /platforms chip\.rowGap: segment "rowGap" is not lowercase words/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("a known name is reported with its fix, and the list fails when an entry no longer occurs", () => {

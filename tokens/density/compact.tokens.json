@@ -1,0 +1,5 @@
+{
+  "$description": "Compact mode: the least space, so more fits; its side margin and gap are Default's. Each value refers to a step and stands only where it differs from Default's, which base.tokens.json holds (D-168, D-169, D-182; spec.md 4.1, 4.4).",
+  "space": { "$type": "dimension", "inset": { "$value": "{space.200}" } },
+  "layout": { "$type": "dimension", "gutter-medium": { "$value": "{space.200}" }, "gutter-expanded": { "$value": "{space.400}" } }
+}

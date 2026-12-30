@@ -44,18 +44,27 @@ import {
   LEFT_OUT,
   NO_EQUAL_NAMES,
   checkLeftOut,
+  PLATFORMS,
+  MODES,
+  PLATFORM_TOKENS,
+  DENSITY_TOKENS,
+  readValueFiles,
+  valuesFor,
+  checkValueFiles,
+  listedTwice,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokensDir = join(here, "..", "tokens");
+const valueFiles = readValueFiles(tokensDir);
 
 const color = (hex, components, extra = {}) => ({ $value: { colorSpace: "srgb", components, hex, ...extra } });
 const navy = color("#0A1A36", [10 / 255, 26 / 255, 54 / 255]);
 const shadow = (layers) => ({ $type: "shadow", $value: layers });
 const twoLayers = [{}, {}];
 
-test("the real token files pass every check, packs and their locks.json and endorsement.json included", () => {
-  assert.deepEqual(checkAll(readTokens(tokensDir), readPacks(tokensDir), readPackFiles(tokensDir)), []);
+test("the real token files pass every check, packs with their locks.json and endorsement.json, and the platform and density files included", () => {
+  assert.deepEqual(checkAll(readTokens(tokensDir), readPacks(tokensDir), readPackFiles(tokensDir), valueFiles), []);
 });
 
 test("readPacks takes only folders that hold the core's files (not tokens/scripts/)", () => {
@@ -418,14 +427,14 @@ test("readPackFiles reads each pack's locks.json and endorsement.json as text, o
 
 test("checkAll runs checks 10 and 11 with the pack files it is given: none given, the endorsed finance pack is refused for each missing file", () => {
   const core = readTokens(tokensDir), packs = readPacks(tokensDir);
-  assert.deepEqual(checkAll(core, packs, { finance: { locks: null, endorsement: null } }), [
+  assert.deepEqual(checkAll(core, packs, { finance: { locks: null, endorsement: null } }, valueFiles), [
     "finance pack: no locks.json; a branded-house or endorsed pack locks the core minimum (spec.md 4.1, D-148)",
     "finance pack: no endorsement.json; a branded-house or endorsed pack names where it shows the mark (spec.md 4.1, D-146)",
   ]);
   assert.deepEqual(checkAll(core, packs), checkAll(core, packs, {}), "the pack files default to none, never to a pass");
-  assert.equal(checkAll(core, packs).length, 2);
+  assert.equal(checkAll(core, packs, {}, valueFiles).length, 2);
   const broken = { finance: { locks: JSON.stringify({ locked: ["error"] }), endorsement: JSON.stringify({ places: { settings: ["words-only"] } }) } };
-  assert.deepEqual(checkAll(core, packs, broken), [
+  assert.deepEqual(checkAll(core, packs, broken, valueFiles), [
     "finance pack: locks.json lacks warning of the core minimum (error, warning, success, info; spec.md 4.1, D-148)",
     "finance pack: locks.json lacks success of the core minimum (error, warning, success, info; spec.md 4.1, D-148)",
     "finance pack: locks.json lacks info of the core minimum (error, warning, success, info; spec.md 4.1, D-148)",
@@ -524,6 +533,142 @@ test("check 14: the fixed list holds the 22 names deprecated before any output c
   for (const problem of problems) assert.ok(checkAll({ ...real, base }, packs, readPackFiles(tokensDir)).includes(problem), "checkAll runs it");
 });
 
+// Iteration 16, step 8 (D-168, D-169, D-174, D-182, D-210; spec.md 4.1, 4.4): the platform and density files.
+const baseFor = (extra = {}) => collect({
+  space: { $type: "dimension", 100: px(4), 200: px(8), 300: px(12), 400: px(16), 600: px(24), margin: ref("space.300"), gap: ref("space.200"), inset: ref("space.300"), touch: px(48) },
+  icon: { size: { $type: "dimension", ...px(24) } },
+  breakpoint: { $type: "dimension", medium: px(600) },
+  layout: { $type: "dimension", "gutter-medium": ref("space.400"), "gutter-expanded": ref("space.600"), "content-share": { $type: "number", $value: 0.9 } },
+  button: { $type: "dimension", "large-height": px(48), "large-padding": ref("space.600") },
+  chip: { $type: "dimension", height: px(32), "row-gap": ref("space.400") },
+  ...extra,
+});
+// The five required files, empty but for `files`, e.g. { "platforms/web": { … }, "density/compact.web": { … } }.
+const holding = (files = {}) => {
+  const out = { platforms: {}, density: {}, inPacks: [] };
+  for (const [path, tokens] of Object.entries({ "platforms/web": {}, "platforms/mobile": {}, "density/compact": {}, "density/comfortable": {}, "density/sparse": {}, ...files })) {
+    const [folder, name] = path.split("/");
+    if (tokens !== undefined) out[folder][`${name}.tokens.json`] = tokens === null ? null : collect(tokens);
+  }
+  return out;
+};
+const dims = (group, tokens) => ({ [group]: { $type: "dimension", ...tokens } });
+const refused = (files, base = baseFor()) => checkValueFiles(base, holding(files));
+
+test("check 15: the two closed lists, every name on them a current token of the core; no name on both today (D-174, D-210)", () => {
+  assert.deepEqual(PLATFORMS, ["web", "mobile"]);
+  assert.deepEqual(MODES, ["compact", "default", "comfortable", "sparse"]);
+  assert.deepEqual(DENSITY_TOKENS, ["space.margin", "space.gap", "space.inset", "layout.gutter-medium", "layout.gutter-expanded"]);
+  assert.deepEqual(PLATFORM_TOKENS, [
+    "breakpoint.medium", "breakpoint.expanded", "breakpoint.large", "breakpoint.extra-large", "layout.column-min-width", "layout.column-max-width", "tile.min-width",
+    "button.large-height", "button.medium-height", "button.small-height", "button.large-padding", "button.medium-padding", "button.small-padding", "button.text-padding",
+    "field.height", "field.padding", "field.dense-height", "field.dense-padding", "chip.height", "chip.padding", "chip.row-gap", "layer.menu-item-padding",
+  ]);
+  const { base } = readTokens(tokensDir);
+  for (const name of [...PLATFORM_TOKENS, ...DENSITY_TOKENS]) assert.ok(base.has(name) && base.get(name).deprecated === undefined, name);
+  assert.deepEqual(listedTwice(), []);
+  assert.deepEqual(listedTwice(["button.small-padding", "space.inset"], ["space.inset"]), ["space.inset is on both lists, the platform files' and the density modes': a platform's value for it wins in every mode, unless the platform has a value for that mode (spec.md 4.1, D-174)"]);
+});
+
+test("check 15: the real files: web and mobile hold no value; the modes hold D-168's and D-182's, and only where they differ from Default", () => {
+  assert.deepEqual(Object.keys(valueFiles.platforms).sort(), ["mobile.tokens.json", "web.tokens.json"]);
+  for (const [file, tokens] of Object.entries(valueFiles.platforms)) assert.equal(tokens.size, 0, file);
+  assert.deepEqual(Object.keys(valueFiles.density).sort(), ["comfortable.tokens.json", "compact.tokens.json", "sparse.tokens.json"]);
+  assert.deepEqual([...valueFiles.density["compact.tokens.json"].keys()], ["space.inset", "layout.gutter-medium", "layout.gutter-expanded"]);
+  const { base } = readTokens(tokensDir);
+  const table = { compact: [12, 8, 8, 8, 16], default: [12, 8, 12, 16, 24], comfortable: [16, 12, 16, 24, 32], sparse: [24, 20, 20, 32, 48] };
+  for (const platform of PLATFORMS) {
+    for (const mode of MODES) {
+      const values = valuesFor(base, valueFiles, platform, mode);
+      assert.deepEqual([...values.keys()], [...base.keys()], "the same names in the same order");
+      const five = DENSITY_TOKENS.map((name) => base.get(values.get(name).value.slice(1, -1)).value.value);
+      assert.deepEqual(five, table[mode], `${platform}, ${mode}`);
+      for (const name of base.keys()) if (!DENSITY_TOKENS.includes(name)) assert.equal(values.get(name), base.get(name), `${mode}: ${name}`);
+    }
+  }
+});
+
+test("valuesFor: shared, the density mode, the platform, the platform's value for that mode; the last one that holds a value wins (D-169 (2))", () => {
+  const inset = (step) => dims("space", { inset: ref(`space.${step}`) });
+  const read = (files, platform, mode) => valuesFor(baseFor(), holding(files), platform, mode).get("space.inset").value;
+  const files = { "density/compact": inset(200), "platforms/web": inset(400), "density/compact.web": inset(600) };
+  assert.equal(read({}, "web", "compact"), "{space.300}", "shared");
+  assert.equal(read({ "density/compact": inset(200) }, "web", "compact"), "{space.200}", "the mode over the shared value");
+  assert.equal(read({ ...files, "density/compact.web": undefined }, "web", "compact"), "{space.400}", "the platform over the mode");
+  assert.equal(read(files, "web", "compact"), "{space.600}", "the platform's value for that mode over all");
+  assert.equal(read(files, "web", "default"), "{space.400}", "another mode");
+  assert.equal(read(files, "mobile", "compact"), "{space.200}", "the other platform");
+  assert.throws(() => read({ "density/sparse": undefined }, "web", "sparse"), { message: "no tokens/density/sparse.tokens.json, so Sparse mode has no values (spec.md 4.1, D-169)" });
+  const old = { ...dims("chip", { height: { ...px(32), $deprecated: "Use {chip.size}. Removed in v2.0.0." } }) };
+  assert.deepEqual(valuesFor(baseFor(old), holding({ "platforms/web": dims("chip", { height: px(36) }) }), "web", "default").get("chip.height"), { type: "dimension", value: { value: 36, unit: "px" }, deprecated: "Use {chip.size}. Removed in v2.0.0." }, "a platform's value keeps the shared token's deprecation (D-210)");
+});
+
+test("check 15 passes sound values: a platform's size and padding, a mode's space, a platform's value for one mode, Default among them", () => {
+  assert.deepEqual(refused({}), []);
+  assert.deepEqual(refused({
+    "platforms/web": { ...dims("button", { "large-height": px(40), "large-padding": ref("space.400") }), ...dims("breakpoint", { medium: px(640) }) },
+    "density/compact": dims("space", { inset: ref("space.200") }),
+    "density/compact.mobile": dims("space", { inset: ref("space.400") }),
+    "density/default.web": { ...dims("space", { margin: ref("space.400") }), ...dims("button", { "large-height": px(44) }) },
+  }), []);
+});
+
+test("check 15 refuses, naming the file and the token: a name off the list, one the shared file lacks, another type, a step, a spacing value that is no reference to a step, a size that is no px value, a value that does not differ, one of the five for every mode at once", () => {
+  const cases = [
+    [{ "platforms/web": dims("icon", { size: px(20) }) }, "tokens/platforms/web.tokens.json icon.size is not on the closed list of what this file may hold (spec.md 4.1, D-169, D-210)"],
+    [{ "platforms/mobile": { layout: { "content-share": { $type: "number", $value: 0.8 } } } }, "tokens/platforms/mobile.tokens.json layout.content-share is not on the closed list of what this file may hold (spec.md 4.1, D-169, D-210)"],
+    [{ "density/compact": dims("button", { "large-padding": ref("space.400") }) }, "tokens/density/compact.tokens.json button.large-padding is not on the closed list of what this file may hold (spec.md 4.1, D-169, D-210)"],
+    [{ "platforms/web": dims("field", { height: px(48) }) }, "tokens/platforms/web.tokens.json field.height is not in base.tokens.json, the shared file (spec.md 4.1, D-169)"],
+    [{ "platforms/web": { button: { "large-height": { $type: "number", $value: 40 } } } }, "tokens/platforms/web.tokens.json button.large-height is number, but dimension in base.tokens.json (spec.md 4.1, D-169)"],
+    [{ "density/sparse": dims("space", { 300: px(14) }) }, "tokens/density/sparse.tokens.json space.300 is a step of the scale, whose value is the same everywhere (spec.md 4.1, 4.4, D-169)"],
+    [{ "density/compact": dims("space", { inset: px(8) }) }, "tokens/density/compact.tokens.json space.inset is spacing, so it refers to a step of the scale (spec.md 4.1, D-164, D-174)"],
+    [{ "platforms/web": dims("chip", { "row-gap": ref("space.margin") }) }, "tokens/platforms/web.tokens.json chip.row-gap is spacing, so it refers to a step of the scale (spec.md 4.1, D-164, D-174)"],
+    [{ "platforms/web": dims("button", { "large-padding": ref("space.700") }) }, "tokens/platforms/web.tokens.json button.large-padding is spacing, so it refers to a step of the scale (spec.md 4.1, D-164, D-174)"],
+    [{ "platforms/web": dims("button", { "large-height": ref("space.400") }) }, "tokens/platforms/web.tokens.json button.large-height is a size, so it holds its own value in px (spec.md 4.1)"],
+    [{ "platforms/web": dims("button", { "large-height": px(48) }) }, "tokens/platforms/web.tokens.json button.large-height is what it would be without it; a file holds a value only where it differs (spec.md 4.1, D-169)"],
+    [{ "density/compact": dims("space", { inset: ref("space.200") }), "density/compact.web": dims("space", { inset: ref("space.200") }) }, "tokens/density/compact.web.tokens.json space.inset is what it would be without it; a file holds a value only where it differs (spec.md 4.1, D-169)"],
+    [{ "platforms/web": dims("space", { margin: ref("space.400") }) }, "tokens/platforms/web.tokens.json space.margin is one of the density modes' five; a platform's own value for it is held for one mode, in tokens/density/<mode>.web.tokens.json (spec.md 4.1, D-210)"],
+  ];
+  for (const [files, message] of cases) assert.deepEqual(refused(files), [message]);
+});
+
+test("check 15 refuses a missing file and an unknown one, default.tokens.json among them (decision 1)", () => {
+  assert.deepEqual(refused({ "platforms/mobile": undefined, "density/sparse": undefined }), ["no tokens/platforms/mobile.tokens.json (spec.md 4.1, D-169)", "no tokens/density/sparse.tokens.json (spec.md 4.1, D-169)"]);
+  assert.deepEqual(refused({ "platforms/ios": null, "density/default": null }), [
+    "tokens/platforms/ios.tokens.json is no platform's file: the platforms are web and mobile (spec.md 4.1, D-169)",
+    "tokens/density/default.tokens.json is no density mode's file: they are compact, comfortable and sparse, each with .web or .mobile after it for one platform, and default.web and default.mobile; base.tokens.json holds Default (spec.md 4.1, D-169)",
+  ]);
+});
+
+test("check 15 refuses final values on a platform or in a mode: a gutter smaller than space.gap, a side margin under 12, chip lines whose touch areas overlap", () => {
+  const web = { "platforms/web": dims("chip", { height: px(28) }) };
+  assert.deepEqual(refused(web), ["web in Compact mode, web in Default mode, web in Comfortable mode, web in Sparse mode: chip.height (28) and chip.row-gap (16) are 44 together, under space.touch (48): the touch areas of two lines of chips would overlap (spec.md 7.3, D-177)"]);
+  assert.deepEqual(refused({ "density/compact": dims("space", { margin: ref("space.200") }) }), ["web in Compact mode, mobile in Compact mode: space.margin (8) is under 12, the least side margin: with less, a back arrow's touch area leaves the screen (spec.md 7.5, D-184)"]);
+  assert.deepEqual(refused({ "density/compact.mobile": dims("layout", { "gutter-medium": ref("space.100") }) }), ["mobile in Compact mode: layout.gutter-medium (4) is smaller than space.gap (8) (spec.md 4.4, D-179)"]);
+  assert.deepEqual(refused({ "density/sparse": dims("layout", { "gutter-expanded": ref("space.200") }) }), ["web in Sparse mode, mobile in Sparse mode: layout.gutter-expanded (8) is under 12, the least side margin: with less, a back arrow's touch area leaves the screen (spec.md 7.5, D-184)"]);
+});
+
+test("readValueFiles reads the two folders, an unknown file as null, and names a pack's own platform or density files, which checkAll refuses (decision 5)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "token-check-values-"));
+  try {
+    writeValueFiles(dir);
+    writeFileSync(join(dir, "platforms", "web.tokens.json"), JSON.stringify(dims("chip", { height: px(36) })));
+    writeFileSync(join(dir, "density", "notes.txt"), "x");
+    mkdirSync(join(dir, "retail", "density"), { recursive: true });
+    for (const file of ["color.light.tokens.json", "color.dark.tokens.json", "base.tokens.json", "base.web.tokens.json"]) writeFileSync(join(dir, "retail", file), "{}");
+    const read = readValueFiles(dir);
+    assert.deepEqual([...read.platforms["web.tokens.json"].keys()], ["chip.height"]);
+    assert.equal(read.density["notes.txt"], null);
+    assert.deepEqual(read.inPacks, [["retail", "base.web.tokens.json"], ["retail", "density"]]);
+    const core = readTokens(tokensDir), packs = readPacks(tokensDir);
+    const found = checkAll(core, packs, readPackFiles(tokensDir), { ...valueFiles, inPacks: read.inPacks });
+    assert.deepEqual(found, ["base.web.tokens.json", "density"].map((name) => `retail pack: ${name}: a pack's own platform and density values come with the first pack that needs them, by a change request (spec.md 4.1; plan/iterations/16-spacing-density-grid.md, decision 5)`));
+    assert.equal(checkAll(core, packs, readPackFiles(tokensDir)).length, 5, "left out, the five files count as missing, never as a pass");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // Iteration 10: each pack states its brand model in pack.json (spec.md 4.1; decisions.md D-106).
 test("check 8 passes a pack.json naming each of the three models", () => {
   assert.deepEqual(MODELS, ["branded-house", "endorsed", "house-of-brands"]);
@@ -608,7 +753,7 @@ test("the real files: the grid's, the chips', the current row's and the tiles' n
     "tile.min-width": ["dimension", { value: 138, unit: "px" }],
   });
   const broken = { ...core, base: new Map([...core.base, ["chip.row-gap", { type: "dimension", value: "{space.200}" }]]) };
-  assert.deepEqual(checkAll(broken, readPacks(tokensDir), readPackFiles(tokensDir)), ["base chip.height (32) and chip.row-gap (8) are 40 together, under space.touch (48): the touch areas of two lines of chips would overlap (spec.md 7.3, D-177)"]);
+  assert.deepEqual(checkAll(broken, readPacks(tokensDir), readPackFiles(tokensDir), valueFiles), ["base chip.height (32) and chip.row-gap (8) are 40 together, under space.touch (48): the touch areas of two lines of chips would overlap (spec.md 7.3, D-177)"]);
 });
 
 test("the real files: every name on the list of sizes that are not spacing is a current core size, each once; bar.line-gap is the one exception; checkAll runs check 12", () => {
@@ -622,7 +767,7 @@ test("the real files: every name on the list of sizes that are not spacing is a 
   }
   assert.equal(core.base.get("space.inset").value, "{space.300}", "cards and rows, 12 (D-167)");
   const broken = { ...core, base: new Map([...core.base, ["space.gap", { type: "dimension", value: { value: 8, unit: "px" } }]]) };
-  assert.deepEqual(checkAll(broken, readPacks(tokensDir), readPackFiles(tokensDir)), [
+  assert.deepEqual(checkAll(broken, readPacks(tokensDir), readPackFiles(tokensDir), valueFiles), [
     "base space.gap has a value of its own; a spacing token refers to a step of the scale, and a size that is not spacing is on the list NOT_SPACING (spec.md 4.4, D-164)",
   ]);
 });
@@ -671,11 +816,20 @@ const leftOut = () => {
   return bodies;
 };
 
+// The five platform and density files, holding no value, which every tokens folder has.
+const writeValueFiles = (dir) => {
+  for (const file of ["platforms/web", "platforms/mobile", "density/compact", "density/comfortable", "density/sparse"]) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, `${file}.tokens.json`), "{}");
+  }
+};
+
 test("the command exits 1 on a folder whose pack has no pack.json", () => {
   const script = join(here, "token-check.mjs");
   const dir = mkdtempSync(join(tmpdir(), "token-check-nomodel-"));
   try {
     const { color: colors, base } = leftOut();
+    writeValueFiles(dir);
     const coreLight = { ...colors, shadow: { card: shadow(twoLayers) } };
     for (const [file, body] of [["color.light.tokens.json", coreLight], ["color.dark.tokens.json", coreLight], ["base.tokens.json", base]]) {
       writeFileSync(join(dir, file), JSON.stringify(body));
