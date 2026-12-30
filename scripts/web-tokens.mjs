@@ -134,11 +134,11 @@ export function typeOutputs(script, scriptTokens) {
   ]);
 }
 
-// Map of file name -> text, every token output of the tokens folder.
+// Map of file name -> text, every token output of the tokens folder, with the web's values (iteration 16; D-169).
 export function generateWebTokens(dir) {
   const files = new Map();
-  for (const layer of readLayers(dir)) for (const [name, text] of layerOutputs(layer)) files.set(name, text);
-  for (const copy of readCopies(dir)) for (const [name, text] of layerOutputs(copy)) files.set(name, text);
+  for (const layer of readLayers(dir, { platform: "web" })) for (const [name, text] of layerOutputs(layer)) files.set(name, text);
+  for (const copy of readCopies(dir, { platform: "web" })) for (const [name, text] of layerOutputs(copy)) files.set(name, text);
   for (const script of Object.keys(TYPE_SCRIPTS)) {
     const path = join(dir, "scripts", `${script}.tokens.json`);
     if (!existsSync(path)) continue;

@@ -121,10 +121,11 @@ function scriptFolders(dir) {
   return out;
 }
 
-// Map of layer name -> Map of res path -> text, for every layer of the tokens folder.
+// Map of layer name -> Map of res path -> text, for every layer of the tokens folder, with mobile's values (iteration
+// 16; D-169).
 export function generateAndroidTokens(dir) {
   const out = new Map();
-  for (const layer of readLayers(dir)) out.set(layer.name, layerResources(layer));
+  for (const layer of readLayers(dir, { platform: "mobile" })) out.set(layer.name, layerResources(layer));
   const core = out.get("core");
   for (const [name, text] of scriptFolders(dir)) core.set(name, text);
   return out;
@@ -136,7 +137,7 @@ export function generateAndroidTokens(dir) {
 // checked against the layers' (checkResourceNames()).
 export function generateAndroidCopies(dir) {
   const scripts = scriptFolders(dir);
-  return new Map(readCopies(dir).map((copy) => [copy.pack, new Map([...layerResources(copy), ...scripts])]));
+  return new Map(readCopies(dir, { platform: "mobile" }).map((copy) => [copy.pack, new Map([...layerResources(copy), ...scripts])]));
 }
 
 // The R class each resource element goes to: a float item is a dimen (D-128).

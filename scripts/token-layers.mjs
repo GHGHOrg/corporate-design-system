@@ -4,6 +4,8 @@
 // - readLayers(): the core and each pack, each with the maps its references resolve in; since iteration 14 each
 //   layer's own maps hold its roles only, without its hues and slots (D-138).
 //   Since iteration 16 the core's base lists the spacing scale's steps by size, before its other spacing tokens (D-163).
+//   Both readers give the core's sizes on one platform, "web" or "mobile", the core in Default and what a pack sees in
+//   its density mode (iteration 16; D-169; spec.md 4.1, 4.7); without a platform, the shared values.
 // - readCopies(), coreThrough(): each pack's core copy, the core's roles resolved through the pack's palette file
 //   (iteration 14, step 7; D-138).
 // - resolveValue(): the literal value a token ends at, following its references (D-111).
@@ -15,7 +17,7 @@
 //   16; D-200).
 // Built-in modules only.
 
-import { readTokens, readPacks, resolveToken, STEP, LEFT_OUT, DEPRECATED, NO_EQUAL } from "./token-check.mjs";
+import { readTokens, readPacks, readValueFiles, valuesFor, resolveToken, STEP, LEFT_OUT, DEPRECATED, NO_EQUAL } from "./token-check.mjs";
 
 // A layer's hue and slot groups (iteration 14; spec.md 4.1, 4.2): `color.hue.*` and `color.palette.*` in the core,
 // `<pack>.color.hue.*` and `<pack>.color.palette.*` in a pack.
@@ -37,17 +39,27 @@ function stepsBySize(tokens) {
   return new Map(first < 0 ? [...rest, ...steps] : [...rest.slice(0, first), ...steps, ...rest.slice(first)]);
 }
 
+// The core's base tokens on one platform in one density mode (scripts/token-check.mjs's valuesFor(), which holds the
+// order), the steps by size.
+const baseReader = (dir, core, platform) => {
+  const files = readValueFiles(dir);
+  return (mode = "default") => stepsBySize(valuesFor(core.base, files, platform, mode));
+};
+
 // [{ name, light, dark, base, scope }]: the core first, then each pack by name. light, dark and base hold the
 // layer's tokens without its hues and slots, so every generator writes roles only (D-138; spec.md 4.7, Roles only);
 // scope holds the maps a layer's references resolve in, whole (a pack's own tokens and the core's, hues and slots
-// included), so every role still resolves to its value.
-export function readLayers(dir) {
+// included), so every role still resolves to its value. `modes` names a pack's density mode, { finance: "compact" }; a
+// pack it leaves out is in Default.
+export function readLayers(dir, { platform, modes = {} } = {}) {
   const core = readTokens(dir);
-  core.base = stepsBySize(core.base);
+  const baseIn = baseReader(dir, core, platform);
+  core.base = baseIn();
   const own = (layer, tokens) => Object.fromEntries(["light", "dark", "base"].map((t) => [t, rolesOnly(layer, tokens[t])]));
   const layers = [{ name: "core", ...own("core", core), scope: core }];
   for (const [name, pack] of Object.entries(readPacks(dir))) {
-    const scope = Object.fromEntries(["light", "dark", "base"].map((t) => [t, new Map([...core[t], ...pack[t]])]));
+    const seen = { ...core, base: baseIn(modes[name]) };
+    const scope = Object.fromEntries(["light", "dark", "base"].map((t) => [t, new Map([...seen[t], ...pack[t]])]));
     layers.push({ name, ...own(name, pack), scope });
   }
   return layers;
@@ -55,7 +67,8 @@ export function readLayers(dir) {
 
 // The core's tokens of one part as a pack sees them (D-134, D-138; spec.md 4.1, the cascade): the pack's palette file
 // re-points core slots, each by the core's slot name, so its tokens replace the core's of the same name, in place
-// (a Map keeps a key's first position). Base holds no slots and is the core's own.
+// (a Map keeps a key's first position). Base holds no slots: it is the core's as given, in the pack's density mode where
+// readCopies() asks.
 export function coreThrough(core, pack, part) {
   if (part === "base" || !pack.palette) return new Map(core[part]);
   return new Map([...core[part], ...pack.palette]);
@@ -64,11 +77,13 @@ export function coreThrough(core, pack, part) {
 // Each pack's core copy (iteration 14; D-138; spec.md 4.7): [{ name: "core", pack, light, dark, base, scope }], one
 // per pack by name: the core's roles, as readLayers() gives them, resolved through the pack's palette file. Its scope
 // holds the core seen through the pack and the pack's own tokens, so a re-pointing to a pack's hue resolves. While no
-// pack re-points anything, a copy resolves every role as the core does.
-export function readCopies(dir) {
-  const core = readTokens(dir);
-  core.base = stepsBySize(core.base);
+// pack re-points anything, a copy resolves every role as the core does. Its sizes are those of the pack's density mode
+// (iteration 16; D-169, D-170), named in `modes` as for readLayers().
+export function readCopies(dir, { platform, modes = {} } = {}) {
+  const themes = readTokens(dir);
+  const baseIn = baseReader(dir, themes, platform);
   return Object.entries(readPacks(dir)).map(([pack, tokens]) => {
+    const core = { ...themes, base: baseIn(modes[pack]) };
     const seen = Object.fromEntries(["light", "dark", "base"].map((t) => [t, coreThrough(core, tokens, t)]));
     const scope = Object.fromEntries(["light", "dark", "base"].map((t) => [t, new Map([...seen[t], ...tokens[t]])]));
     return { name: "core", pack, ...Object.fromEntries(["light", "dark", "base"].map((t) => [t, rolesOnly("core", seen[t])])), scope };

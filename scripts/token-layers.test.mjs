@@ -10,9 +10,10 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { readLayers, readCopies, resolveValue, numberText, alphaByte } from "./token-layers.mjs";
 import { readTokens } from "./token-check.mjs";
-import { generateWebTokens } from "./web-tokens.mjs";
-import { generateAndroidTokens } from "./android-tokens.mjs";
+import { generateWebTokens, layerOutputs } from "./web-tokens.mjs";
+import { generateAndroidTokens, layerResources } from "./android-tokens.mjs";
 import { generateAndroidOutputs } from "./android-outputs.mjs";
+import { readZip } from "./zip.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokensDir = join(here, "..", "tokens");
@@ -210,6 +211,100 @@ test("readLayers and readCopies list the spacing steps by size, before the group
     assert.equal(resolveValue(core.scope.base, "space.2400").value, 96);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Iteration 16, step 9 (D-168, D-169, D-182; spec.md 4.1, 4.7): the web outputs carry the web's values and the Android
+// zips mobile's, the core in Default and a pack's core copy in the pack's mode. The real platform files hold no value,
+// so each case is the real tokens folder, copied, with made-up platform or density values in it.
+const iconsDir = join(here, "..", "icons");
+const withFiles = (files, use) => {
+  const dir = mkdtempSync(join(tmpdir(), "token-layers-values-"));
+  try {
+    cpSync(tokensDir, dir, { recursive: true });
+    for (const [path, tokens] of Object.entries(files)) writeFileSync(join(dir, `${path}.tokens.json`), JSON.stringify(tokens));
+    return use(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+const dims = (group, tokens) => ({ [group]: { $type: "dimension", ...tokens } });
+const px = (value) => ({ $value: { value, unit: "px" } });
+const step = (n) => ({ $value: `{space.${n}}` });
+// Every text of the web and Android outputs by name, a zip's entries each under the zip's; then the lines that differ.
+const texts = (dir) => {
+  const out = new Map(generateWebTokens(dir));
+  for (const [zip, bytes] of generateAndroidOutputs({ tokensDir: dir, iconsDir })) {
+    const read = readZip(bytes);
+    for (const name of read.names) out.set(`${zip} ${name}`, read.data(name).toString("utf8"));
+  }
+  return out;
+};
+const lineDiffs = (before, after) => {
+  assert.deepEqual([...after.keys()], [...before.keys()], "the same files");
+  return Object.fromEntries([...after].filter(([name, text]) => text !== before.get(name)).map(([name, text]) => {
+    const [a, b] = [before.get(name).split("\n"), text.split("\n")];
+    assert.equal(b.length, a.length, `${name}: the same lines`);
+    return [name, b.flatMap((line, i) => (line === a[i] ? [] : [`${a[i].trim()} > ${line.trim()}`]))];
+  }));
+};
+
+test("a made-up web value changes the web outputs in that value only, and no Android file (D-169)", () => {
+  const before = texts(tokensDir);
+  const after = withFiles({ "platforms/web": dims("button", { "large-height": px(44) }) }, texts);
+  const css = ["--corp-button-large-height: 48px; > --corp-button-large-height: 44px;"], json = ['"value": 48, > "value": 44,'];
+  assert.deepEqual(lineDiffs(before, after), { "corp-core.css": css, "corp-core-base.json": json, "corp-core-finance.css": css, "corp-core-finance-base.json": json });
+});
+
+test("a made-up mobile value changes the Android zips in that value only, in values/, and no web file (D-169)", () => {
+  const before = texts(tokensDir);
+  const after = withFiles({ "platforms/mobile": dims("chip", { padding: step(400) }) }, texts);
+  const xml = ['<dimen name="corp_chip_padding">12dp</dimen> > <dimen name="corp_chip_padding">16dp</dimen>'];
+  assert.deepEqual(lineDiffs(before, after), { "corp-core-android.zip res/values/corp_core.xml": xml, "corp-core-finance-android.zip res/values/corp_core.xml": xml });
+});
+
+// The core copy's sizes as the outputs write them, with the pack in `mode`.
+const copyIn = (dir, mode) => {
+  const [web] = readCopies(dir, { platform: "web", modes: { finance: mode } });
+  const [mobile] = readCopies(dir, { platform: "mobile", modes: { finance: mode } });
+  return { web: new Map(layerOutputs(web)), mobile: layerResources(mobile) };
+};
+
+test("a value on each of the four levels: the last one that holds a value wins, in the outputs (D-169 (2))", () => {
+  const read = ({ web, mobile }, name) => [JSON.parse(web.get("corp-core-finance-base.json")).tokens[name].value, Number(mobile.get("values/corp_core.xml").split(`<dimen name="corp_${name.replace(/[.-]/g, "_")}">`)[1].split("dp<")[0])];
+  const files = {
+    "platforms/web": dims("button", { "large-height": px(44), "medium-height": px(36) }),
+    "density/compact": { ...dims("space", { inset: step(200), gap: step(150) }), ...dims("layout", { "gutter-medium": step(200), "gutter-expanded": step(400) }) },
+    "density/compact.web": { ...dims("button", { "medium-height": px(34) }), ...dims("space", { inset: step(150) }) },
+  };
+  withFiles(files, (dir) => {
+    const compact = copyIn(dir, "compact"), usual = copyIn(dir, "default");
+    assert.deepEqual(read(compact, "space.margin"), [12, 12], "shared");
+    assert.deepEqual(read(compact, "space.gap"), [6, 6], "the density mode over the shared value");
+    assert.deepEqual(read(compact, "button.large-height"), [44, 48], "the platform over the shared value, whatever the mode");
+    assert.deepEqual(read(compact, "button.medium-height"), [34, 40], "the platform's value for the mode over the platform's");
+    assert.deepEqual(read(compact, "space.inset"), [6, 8], "the platform's value for the mode over the mode's");
+    assert.deepEqual([read(usual, "space.gap"), read(usual, "button.medium-height"), read(usual, "space.inset")], [[8, 8], [36, 40], [12, 12]], "the same pack in Default");
+    const core = JSON.parse(generateWebTokens(dir).get("corp-core-base.json")).tokens;
+    assert.deepEqual([core["space.gap"].value, core["button.medium-height"].value, core["space.inset"].value], [8, 36, 12], "the core's own outputs are in Default");
+  });
+});
+
+test("a pack in each mode: its core copy differs from Default's in the modes' values and in nothing else, on both platforms (D-168, D-182)", () => {
+  const names = ["space-margin", "space-gap", "space-inset", "layout-gutter-medium", "layout-gutter-expanded"];
+  const table = { default: [12, 8, 12, 16, 24], compact: [12, 8, 8, 8, 16], comfortable: [16, 12, 16, 24, 32], sparse: [24, 20, 20, 32, 48] };
+  const usual = copyIn(tokensDir, "default");
+  for (const [mode, sizes] of Object.entries(table)) {
+    const copy = copyIn(tokensDir, mode);
+    const changed = names.flatMap((name, i) => (sizes[i] === table.default[i] ? [] : [[name, table.default[i], sizes[i]]]));
+    const web = lineDiffs(usual.web, copy.web), mobile = lineDiffs(usual.mobile, copy.mobile);
+    assert.deepEqual(web, changed.length === 0 ? {} : {
+      "corp-core-finance.css": changed.map(([n, a, b]) => `--corp-${n}: ${a}px; > --corp-${n}: ${b}px;`),
+      "corp-core-finance-base.json": changed.map(([, a, b]) => `"value": ${a}, > "value": ${b},`),
+    }, `web, ${mode}`);
+    assert.deepEqual(mobile, changed.length === 0 ? {} : {
+      "values/corp_core.xml": changed.map(([n, a, b]) => [a, b].map((v) => `<dimen name="corp_${n.replaceAll("-", "_")}">${v}dp</dimen>`).join(" > ")),
+    }, `mobile, ${mode}`);
   }
 });
 
