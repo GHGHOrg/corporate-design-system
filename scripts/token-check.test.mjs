@@ -40,6 +40,7 @@ import {
   NO_STEP,
   stepName,
   checkSpacing,
+  checkChipLines,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -538,6 +539,31 @@ test("check 12 fails on a step whose name is not its size times 25, a step that 
     "base space.500: a step holds its own size in px (spec.md 4.4, D-162)",
     "base space.touch is on the list NOT_SPACING, yet refers to space.200, a step of the scale (spec.md 4.4, D-164)",
   ]);
+});
+
+// Iteration 16, step 5 (D-177 (2); spec.md 7.3): lines of chips keep their touch areas apart.
+test("check 13 passes chip.height and chip.row-gap that together are at least space.touch, and a file without them", () => {
+  const chips = (height, gap) => collect({ space: { $type: "dimension", 200: px(8), 400: px(16), touch: px(48) }, chip: { $type: "dimension", height: px(height), "row-gap": ref(gap) } });
+  assert.deepEqual(checkChipLines(chips(32, "space.400")), [], "48, exactly");
+  assert.deepEqual(checkChipLines(chips(40, "space.400")), []);
+  assert.deepEqual(checkChipLines(collect({})), []);
+  assert.deepEqual(checkChipLines(chips(32, "space.200")), ["base chip.height (32) and chip.row-gap (8) are 40 together, under space.touch (48): the touch areas of two lines of chips would overlap (spec.md 7.3, D-177)"]);
+  assert.deepEqual(checkChipLines(chips(28, "space.400"), "a made-up file"), ["a made-up file chip.height (28) and chip.row-gap (16) are 44 together, under space.touch (48): the touch areas of two lines of chips would overlap (spec.md 7.3, D-177)"]);
+});
+
+test("the real files: the grid's, the chips', the current row's and the tiles' new tokens (D-177, D-182, D-197, D-202, D-206); checkAll runs check 13", () => {
+  const core = readTokens(tokensDir);
+  const held = Object.fromEntries(["layout.gutter-medium", "layout.gutter-expanded", "layout.content-share", "chip.row-gap", "row.indicator-width", "tile.min-width"].map((n) => [n, [core.base.get(n)?.type, core.base.get(n)?.value]]));
+  assert.deepEqual(held, {
+    "layout.gutter-medium": ["dimension", "{space.400}"],
+    "layout.gutter-expanded": ["dimension", "{space.600}"],
+    "layout.content-share": ["number", 0.9],
+    "chip.row-gap": ["dimension", "{space.400}"],
+    "row.indicator-width": ["dimension", { value: 3, unit: "px" }],
+    "tile.min-width": ["dimension", { value: 138, unit: "px" }],
+  });
+  const broken = { ...core, base: new Map([...core.base, ["chip.row-gap", { type: "dimension", value: "{space.200}" }]]) };
+  assert.deepEqual(checkAll(broken, readPacks(tokensDir), readPackFiles(tokensDir)), ["base chip.height (32) and chip.row-gap (8) are 40 together, under space.touch (48): the touch areas of two lines of chips would overlap (spec.md 7.3, D-177)"]);
 });
 
 test("the real files: every name on the list of sizes that are not spacing is a current core size, each once; bar.line-gap is the one exception; checkAll runs check 12", () => {

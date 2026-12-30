@@ -525,7 +525,8 @@ export const NOT_SPACING = [
   "chip.height", "chip.check-size",
   "checkbox.size", "checkbox.outline", "checkbox.dense-size", "checkbox.dense-outline", "checkbox.mark-size",
   "radio.size", "radio.outline", "radio.dot",
-  "row.dense-read-height",
+  "row.dense-read-height", "row.indicator-width",
+  "tile.min-width",
   "layer.menu-width", "layer.choice-max-width", "layer.blocked-outline",
   "band.height", "band.side",
   "picker.cell", "picker.dense-cell",
@@ -552,6 +553,15 @@ export function checkSpacing(base) {
   return problems;
 }
 
+// 13. Two lines of chips keep their touch areas apart: chip.height and chip.row-gap together are at least space.touch
+// (iteration 16; D-177 (2); spec.md 7.3). `label` names the values checked.
+export function checkChipLines(base, label = "base") {
+  if (!base.has("chip.height") || !base.has("chip.row-gap")) return [];
+  const [height, gap, touch] = ["chip.height", "chip.row-gap", "space.touch"].map((name) => resolveToken(base, name).token?.value?.value);
+  if (height + gap >= touch) return [];
+  return [`${label} chip.height (${height}) and chip.row-gap (${gap}) are ${height + gap} together, under space.touch (${touch}): the touch areas of two lines of chips would overlap (spec.md 7.3, D-177)`];
+}
+
 // packFiles: readPackFiles()'s result. A pack it does not name is read as having neither file, so a branded-house or
 // endorsed pack is refused for each (checks 10 and 11, iteration 13 step 7); leaving it out never passes one.
 export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
@@ -567,6 +577,7 @@ export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
     ...checkCardShadow(light, "light"),
     ...checkCardShadow(dark, "dark"),
     ...checkSpacing(base),
+    ...checkChipLines(base),
     ...Object.entries(packs).flatMap(([name, pack]) => checkPack(core, pack, name)),
     ...checkCoreRefersToNoPack(core, Object.keys(packs)),
     ...checkDeprecations(core, packs),

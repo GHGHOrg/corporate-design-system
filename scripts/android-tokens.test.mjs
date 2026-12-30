@@ -119,7 +119,7 @@ test("numbers are float items written exactly; weights are integers (D-128)", ()
   assert.equal(value(finance.get("values/corp_finance.xml"), "corp_finance_donut_gap_degrees").kind, "item");
   assert.deepEqual(value(values, "corp_type_body_weight"), { kind: "integer", name: "corp_type_body_weight", attrs: "", text: "400" });
   const items = elements(values).filter((e) => e.kind === "item").map((e) => e.name).sort();
-  assert.deepEqual(items, ["corp_chart_donut_label_threshold", "corp_icon_stroke", "corp_opacity_disabled", "corp_opacity_unavailable"], "the core's four current number tokens, no deprecated one");
+  assert.deepEqual(items, ["corp_chart_donut_label_threshold", "corp_icon_stroke", "corp_layout_content_share", "corp_opacity_disabled", "corp_opacity_unavailable"], "the core's five current number tokens, no deprecated one");
   assert.equal(elements(values).filter((e) => e.kind === "integer").length, 14, "the 14 weights");
 });
 
