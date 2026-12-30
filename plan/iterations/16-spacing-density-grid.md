@@ -272,6 +272,7 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 - 2026-12-31: steps 2 to 9 are done, one commit each: step 2 edc36d2, step 3 9f32de7, step 4 7b0f887, step 5 2a2b553, step 6 4302895, step 7 2d475a6, step 8 ab1e6ab, step 9 eef10df. The owner approved their wording of spec.md and the commits the same day.
 - 2026-12-31: the council approved D-214 as written, passed on by the owner the same day. Step 11 records it, and the approved sentence goes into spec.md 7.4.
 - 2026-12-31: step 10 is done, 3567c33.
+- 2026-12-31: step 11 is done, be328f4.
 - 2026-12-31: finance's council member named Default, passed on by the owner the same day. Step 10 builds with it, so the finance pack's core copy gets nothing beyond the core's own changes (section 1).
 
 ## 12. Findings
