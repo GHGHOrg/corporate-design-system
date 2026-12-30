@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { generateWebTokens, rgba, remOf, TYPE_SCRIPTS } from "./web-tokens.mjs";
-import { readTokens } from "./token-check.mjs";
+import { readTokens, LEFT_OUT } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokensDir = join(here, "..", "tokens");
@@ -137,8 +137,8 @@ const out = generateWebTokens(tokensDir);
 const json = (name) => JSON.parse(out.get(name));
 const cssVar = (css, name) => {
   const start = `  --corp-${name.replaceAll(".", "-")}: `;
-  const line = css.split("\n").find((l) => l.startsWith(start) && l.endsWith(";"));
-  return line?.slice(start.length, -1);
+  const line = css.split("\n").find((l) => l.startsWith(start));
+  return line?.slice(start.length, line.indexOf(";"));
 };
 // The body of the CSS block whose selector line(s) end in exactly `selector {`.
 const block = (css, selector) => {
@@ -148,6 +148,10 @@ const block = (css, selector) => {
   const body = css.slice(start + selector.length + 3);
   return body.slice(0, body.indexOf(`\n${indent}}`));
 };
+
+// An output without its deprecation marks, the one place where a release's number and, in the JSON, a token's {name} may
+// stand (D-200; iteration 16): the rest of the file is still checked for both.
+const unmarked = (text) => text.replace(/ \/\* Deprecated\. [^*\n]* \*\/$/gm, "").replace(/,\n {6}"deprecated": "[^"\n]*"(?=\n {4}\})/g, "");
 
 const EXPECTED_FILES = [
   "corp-core.css", "corp-core-light.json", "corp-core-dark.json", "corp-core-base.json",
@@ -165,7 +169,8 @@ test("the real token files give exactly the planned outputs, each ending in one 
   for (const [name, text] of out) {
     assert.ok(text.endsWith("\n") && !text.endsWith("\n\n"), `${name}: one final line end`);
     assert.ok(!text.includes("\r"), `${name}: LF only`);
-    assert.doesNotMatch(text, /v\d+\.\d+\.\d+|\b20\d\d-\d\d-\d\d\b/, `${name}: no tag and no date`);
+    assert.doesNotMatch(unmarked(text), /v\d+\.\d+\.\d+|\b20\d\d-\d\d-\d\d\b/, `${name}: no tag and no date but in a mark`);
+    assert.doesNotMatch(unmarked(text), /deprecated/i, `${name}: a mark in no other form`);
   }
 });
 
@@ -218,7 +223,7 @@ test("references are resolved, within a layer and into the core (D-111)", () => 
     const f = json(`corp-finance-${theme}.json`).tokens;
     assert.equal(f["finance.color.cash"].value, t["color.data-7"].value, `${theme}: finance.color.cash`);
   }
-  for (const text of out.values()) assert.doesNotMatch(text, /\{[a-z][\w.-]*\}/, "no reference left");
+  for (const text of out.values()) assert.doesNotMatch(unmarked(text), /\{[a-z][\w.-]*\}/, "no reference left but in a mark's text");
 });
 
 test("units by role: type sizes and line heights in rem, every other dimension in px (D-59, D-112)", () => {
@@ -251,13 +256,31 @@ test("numbers and weights are bare numbers; the shadow is a list of layers, in C
   assert.equal(cssVar(out.get("corp-core.css"), "shadow.card"), "0px 1px 3px 0px rgba(10, 26, 54, 0.26), 0px 4px 12px 0px rgba(10, 26, 54, 0.16)");
 });
 
-test("deprecated tokens and family tokens are left out of every output (D-115, D-120)", () => {
+test("the 22 names on the fixed list and the family tokens are left out of every output (D-115, D-120, D-200)", () => {
   for (const [name, text] of out) {
-    for (const gone of ["color.gold", "color.accent", "color.gain", "opacity.pressed", "donut.size", "chip.gap", "color.slice-1"]) {
+    for (const gone of LEFT_OUT) {
       assert.ok(!text.includes(`"${gone}"`) && !text.includes(`--corp-${gone.replaceAll(".", "-")}:`), `${name}: ${gone} left out`);
     }
     assert.doesNotMatch(text, /family|--corp-font-|"font\./, `${name}: no family token`);
   }
+});
+
+// Iteration 16, step 7 (D-200; spec.md 4.7.1): a name deprecated after an output carried it stays, marked.
+test("a deprecated name off the list stays with its value, marked: a comment after it in the CSS, a field in the JSON, nowhere else (D-200)", () => {
+  const texts = { "band.side": "Use {space.100}. Removed in v2.0.0.", "layout.max-width": "No equal value; see {layout.content-share}. Removed in v2.0.0.", "layout.max-width-wide": "No equal value; see {layout.content-share}. Removed in v2.0.0." };
+  for (const file of ["corp-core", "corp-core-finance"]) {
+    const lines = out.get(`${file}.css`).split("\n");
+    assert.deepEqual(lines.filter((l) => l.includes("Deprecated")), [
+      "  --corp-layout-max-width: 1040px; /* Deprecated. No equal value; see --corp-layout-content-share. Removed in v2.0.0. */",
+      "  --corp-layout-max-width-wide: 1600px; /* Deprecated. No equal value; see --corp-layout-content-share. Removed in v2.0.0. */",
+      "  --corp-band-side: 4px; /* Deprecated. Use --corp-space-100. Removed in v2.0.0. */",
+    ], `${file}.css`);
+    const tokens = json(`${file}-base.json`).tokens;
+    assert.deepEqual(tokens["band.side"], { value: 4, unit: "px", deprecated: texts["band.side"] });
+    const marked = Object.entries(tokens).filter(([, e]) => "deprecated" in e).map(([n, e]) => [n, e.deprecated]);
+    assert.deepEqual(Object.fromEntries(marked), texts, `${file}-base.json`);
+  }
+  for (const [name, text] of out) if (!/^corp-core(-finance)?(-base\.json|\.css)$/.test(name)) assert.doesNotMatch(text, /deprecated/i, `${name}: no mark`);
 });
 
 test("the JSON's shape: {\"tokens\": {…}}, each entry an object with \"value\", keys in token-file order (D-112)", () => {
@@ -322,7 +345,7 @@ function makeTokens({ light = {}, dark = light, base = {} } = {}) {
 }
 const color = (hex, alpha) => ({ $type: "color", $value: { colorSpace: "srgb", components: [0, 0, 0], ...(alpha === undefined ? {} : { alpha }), hex } });
 
-test("made-up files: a reference chain resolved, a deprecated token left out, an unknown type refused", () => {
+test("made-up files: a reference chain resolved, a deprecated token marked in each block, a deprecation in other words refused, an unknown type refused", () => {
   const dir = makeTokens({
     light: { color: { a: color("#102030"), b: { $type: "color", $value: "{color.a}" }, c: { $type: "color", $value: "{color.b}" }, old: { ...color("#FFFFFF"), $deprecated: "Use {color.a}. Removed in v9.0.0." } } },
     base: { space: { $type: "dimension", one: { $value: { value: 4, unit: "px" } } } },
@@ -331,10 +354,19 @@ test("made-up files: a reference chain resolved, a deprecated token left out, an
     const made = generateWebTokens(dir);
     assert.deepEqual([...made.keys()].sort(), ["corp-core-base.json", "corp-core-dark.json", "corp-core-light.json", "corp-core.css"]);
     const light = JSON.parse(made.get("corp-core-light.json")).tokens;
-    assert.deepEqual(Object.keys(light), ["color.a", "color.b", "color.c"]);
+    assert.deepEqual(Object.keys(light), ["color.a", "color.b", "color.c", "color.old"]);
     assert.equal(light["color.c"].value, "rgba(16, 32, 48, 1)");
+    assert.deepEqual(light["color.old"], { value: "rgba(255, 255, 255, 1)", deprecated: "Use {color.a}. Removed in v9.0.0." });
+    const marks = made.get("corp-core.css").split("\n").filter((l) => l.includes("color-old")).map((l) => l.trim());
+    assert.deepEqual(marks, Array(3).fill("--corp-color-old: rgba(255, 255, 255, 1); /* Deprecated. Use --corp-color-a. Removed in v9.0.0. */"), "light, dark and dark by the system");
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+  const loose = makeTokens({ base: { space: { $type: "dimension", old: { $value: { value: 4, unit: "px" }, $deprecated: "gone */ soon" } } } });
+  try {
+    assert.throws(() => generateWebTokens(loose), { message: 'space.old: $deprecated is in neither of its two forms (spec.md 4.1): "gone */ soon"' });
+  } finally {
+    rmSync(loose, { recursive: true, force: true });
   }
   const odd = makeTokens({ base: { x: { $type: "duration", $value: { value: 1, unit: "s" } } } });
   try {

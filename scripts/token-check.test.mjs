@@ -41,6 +41,9 @@ import {
   stepName,
   checkSpacing,
   checkChipLines,
+  LEFT_OUT,
+  NO_EQUAL_NAMES,
+  checkLeftOut,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -479,6 +482,48 @@ test("check 7 compares a deprecated number with its replacement color's alpha in
   ]);
 });
 
+// Iteration 16, step 7 (D-199, D-200; spec.md 4.1, 4.7): the second form of $deprecated, for the names on its short list,
+// and the fixed list of the names the outputs leave out.
+const widths = (text, share = { $type: "number", $value: 0.9 }) => core({}, { layout: { $type: "dimension", "max-width": { ...px(1040), $deprecated: text }, "content-share": share } });
+
+test("check 7 passes the second form, \"No equal value; see {name}.\", for the two names on its short list (D-199)", () => {
+  assert.deepEqual(NO_EQUAL_NAMES, ["layout.max-width", "layout.max-width-wide"]);
+  assert.deepEqual(checkDeprecations(widths("No equal value; see {layout.content-share}. Removed in v2.0.0.")), []);
+});
+
+test("check 7 refuses the second form off the short list, with an equal value, with a missing token, with a reference value and in other words; the first form keeps its rule for a listed name (D-199)", () => {
+  const one = (...args) => checkDeprecations(widths(...args));
+  assert.deepEqual(checkDeprecations(core({}, { space: { $type: "dimension", 100: px(4), old: { ...px(6), $deprecated: "No equal value; see {space.100}. Removed in v2.0.0." } } })), [
+    "core base space.old: \"No equal value\" is only for the names on its short list (layout.max-width, layout.max-width-wide); a new one needs a decision (spec.md 4.1, D-199)",
+  ]);
+  assert.deepEqual(one("No equal value; see {layout.content-share}. Removed in v2.0.0.", px(1040)), [
+    "core base layout.max-width: its text says no equal value, but layout.content-share has the same, so it reads \"Use {layout.content-share}. Removed in vX.Y.Z.\" (spec.md 4.1, D-199)",
+  ]);
+  assert.deepEqual(one("No equal value; see {layout.nowhere}. Removed in v2.0.0."), ["core base layout.max-width: the token it names, layout.nowhere, does not exist (D-199)"]);
+  assert.deepEqual(one("No equal value. Removed in v2.0.0."), ['core base layout.max-width: $deprecated is not "Use {name}. Removed in vX.Y.Z." nor "No equal value; see {name}. Removed in vX.Y.Z." (D-54, D-199)']);
+  assert.deepEqual(one("Use {layout.content-share}. Removed in v2.0.0."), ["core base layout.max-width: is dimension but its replacement layout.content-share is number (D-54)"]);
+  const referring = core({}, { space: { $type: "dimension", 100: px(4) }, layout: { "max-width": { $type: "dimension", ...ref("space.100"), $deprecated: "No equal value; see {layout.content-share}. Removed in v2.0.0." }, "content-share": { $type: "number", $value: 0.9 } } });
+  assert.deepEqual(checkDeprecations(referring), ["core base layout.max-width: a deprecated token keeps its own literal value, not a reference (D-54)"]);
+});
+
+test("check 14: the fixed list holds the 22 names deprecated before any output carried them; a name on it that is no token, or no deprecated one, is refused (D-200)", () => {
+  assert.equal(LEFT_OUT.length, 22);
+  assert.equal(new Set(LEFT_OUT).size, 22, "each once");
+  const real = readTokens(tokensDir), packs = readPacks(tokensDir);
+  assert.deepEqual(checkLeftOut(real, packs), []);
+  const deprecated = new Set([real, ...Object.values(packs)].flatMap((l) => ["light", "dark", "base"].flatMap((t) => [...l[t]].filter(([, token]) => token.deprecated !== undefined).map(([name]) => name))));
+  assert.deepEqual([...deprecated].filter((name) => !LEFT_OUT.includes(name)).sort(), ["band.side", "layout.max-width", "layout.max-width-wide"], "deprecated since an output carried them, so marked there");
+  const { deprecated: gone, ...current } = real.base.get("chip.gap");
+  const base = new Map([...real.base, ["chip.gap", current]]);
+  base.delete("donut.size");
+  const problems = [
+    "chip.gap is on the list LEFT_OUT, the names the outputs leave out, but is no deprecated token; take it off the list (spec.md 4.7, D-200)",
+    "donut.size is on the list LEFT_OUT, the names the outputs leave out, but is no deprecated token; take it off the list (spec.md 4.7, D-200)",
+  ];
+  assert.deepEqual(checkLeftOut({ ...real, base }, packs), problems);
+  for (const problem of problems) assert.ok(checkAll({ ...real, base }, packs, readPackFiles(tokensDir)).includes(problem), "checkAll runs it");
+});
+
 // Iteration 10: each pack states its brand model in pack.json (spec.md 4.1; decisions.md D-106).
 test("check 8 passes a pack.json naming each of the three models", () => {
   assert.deepEqual(MODELS, ["branded-house", "endorsed", "house-of-brands"]);
@@ -614,12 +659,25 @@ test("check 8 fails on no pack.json, text that is not JSON, a byte-order mark, a
   }
 });
 
+// The 22 names of the fixed list as a made-up core's own deprecated tokens, so that check 14 passes on it.
+const leftOut = () => {
+  const bodies = { color: { color: { $type: "color", page: navy } }, base: { space: { $type: "dimension", 200: px(8) } } };
+  for (const name of LEFT_OUT) {
+    const [group, key] = name.split(".");
+    const body = group === "color" ? bodies.color : bodies.base;
+    body[group] ??= {};
+    body[group][key] = group === "color" ? { ...navy, $deprecated: "Use {color.page}. Removed in v2.0.0." } : { $type: "dimension", ...px(8), $deprecated: "Use {space.200}. Removed in v2.0.0." };
+  }
+  return bodies;
+};
+
 test("the command exits 1 on a folder whose pack has no pack.json", () => {
   const script = join(here, "token-check.mjs");
   const dir = mkdtempSync(join(tmpdir(), "token-check-nomodel-"));
   try {
-    const coreLight = { color: { $type: "color", page: navy }, shadow: { card: shadow(twoLayers) } };
-    for (const [file, body] of [["color.light.tokens.json", coreLight], ["color.dark.tokens.json", coreLight], ["base.tokens.json", {}]]) {
+    const { color: colors, base } = leftOut();
+    const coreLight = { ...colors, shadow: { card: shadow(twoLayers) } };
+    for (const [file, body] of [["color.light.tokens.json", coreLight], ["color.dark.tokens.json", coreLight], ["base.tokens.json", base]]) {
       writeFileSync(join(dir, file), JSON.stringify(body));
     }
     mkdirSync(join(dir, "finance"));

@@ -5,8 +5,9 @@
 // The font sheets are scripts/web-fonts.mjs's.
 // Rules: every reference resolved (D-111); colors rgba(R, G, B, A) with commas, R, G and B from the hex, A the
 // exact alpha or 1; type.*.size and type.*.line-height in rem (px ÷ 16, whole px only, so exact), every other
-// dimension in px (D-59, D-112); numbers and weights bare; shadow.card a list of layers; deprecated tokens and family
-// tokens left out (D-115, D-120); keys in token-file order; nothing from the tag, the date or the machine, so two
+// dimension in px (D-59, D-112); numbers and weights bare; shadow.card a list of layers; family tokens left out
+// (D-120), and the 22 names deprecated before any output carried them; every other deprecated name kept with its value
+// and marked, a comment after it in the CSS and a field, `deprecated`, in the JSON (D-115, D-200; iteration 16); keys in token-file order; nothing from the tag, the date or the machine, so two
 // runs give the same bytes (D-97). Built-in modules only.
 // The platform-neutral parts, readLayers(), resolveValue() and numberText(), live in scripts/token-layers.mjs since
 // iteration 12 (plan/iterations/12-android-and-icons.md, decision 1).
@@ -18,7 +19,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { collect } from "./token-check.mjs";
-import { readLayers, readCopies, resolveValue, numberText } from "./token-layers.mjs";
+import { readLayers, readCopies, resolveValue, numberText, isLeftOut, deprecationMark } from "./token-layers.mjs";
 
 export const TYPE_SCRIPTS = { japanese: ["ja"], "simplified-chinese": ["zh-Hans", "zh-SG", "zh-CN"], tamil: ["ta"] };
 const REM = /^type\.[^.]+\.(size|line-height)$/;
@@ -78,18 +79,22 @@ function webValue(name, type, value) {
   }
 }
 
-// [[name, { css, json }]] for a map's tokens, in file order, without deprecated or family tokens.
+const cssName = (name) => `--corp-${name.replaceAll(".", "-")}`;
+
+// [[name, { css, json, mark }]] for a map's tokens, in file order, without family tokens and the names left out; mark
+// is a deprecated token's text for the CSS, and its JSON entry holds the token's own (D-200; spec.md 4.7.1).
 function entries(tokens, scope) {
   const list = [];
   for (const [name, token] of tokens) {
-    if (token.deprecated !== undefined || token.type === "fontFamily") continue;
-    list.push([name, webValue(name, token.type, resolveValue(scope, name))]);
+    if (isLeftOut(name, token) || token.type === "fontFamily") continue;
+    const { css, json } = webValue(name, token.type, resolveValue(scope, name));
+    const mark = deprecationMark(name, token, cssName);
+    list.push([name, { css, json: mark ? { ...json, deprecated: token.deprecated } : json, mark }]);
   }
   return list;
 }
 
-const cssName = (name) => `--corp-${name.replaceAll(".", "-")}`;
-const declarations = (list, indent) => list.map(([name, v]) => `${indent}${cssName(name)}: ${v.css};`);
+const declarations = (list, indent) => list.map(([name, v]) => `${indent}${cssName(name)}: ${v.css};${v.mark ? ` /* ${v.mark} */` : ""}`);
 const cssBlock = (selectors, lines, indent = "") => `${selectors.map((s) => indent + s).join(",\n")} {\n${lines.join("\n")}\n${indent}}`;
 const jsonFile = (list) => `${JSON.stringify({ tokens: Object.fromEntries(list.map(([name, v]) => [name, v.json])) }, null, 2)}\n`;
 

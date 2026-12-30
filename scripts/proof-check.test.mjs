@@ -51,7 +51,8 @@ test("every var(--corp-…) the page uses is declared by the outputs", () => {
   assert.ok(used.size > 0);
   for (const name of used) assert.ok(DECLARED.has(name), `${name} is declared by an output`);
   assert.equal(DECLARED.has("--corp-font-text"), true);
-  assert.equal(DECLARED.has("--corp-color-gold"), false, "deprecated tokens are in no output");
+  assert.equal(DECLARED.has("--corp-color-gold"), false, "a name on the list LEFT_OUT is in no output");
+  assert.equal(DECLARED.has("--corp-band-side"), true, "a name deprecated later stays, its mark read past (D-200)");
 });
 
 test("the page's scripts never parse text as HTML", () => {

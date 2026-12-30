@@ -11,7 +11,8 @@
 // pack.json, exactly {"model": "<value>"} with one of three values; a pack without one, or with another value or
 // another key, is refused.
 // Iteration 16 (decisions.md D-162, D-164; spec.md 4.4): the spacing scale's steps are sound, and every spacing token
-// of the core refers to one.
+// of the core refers to one. Lines of chips keep their touch areas apart (D-177). A deprecated token with no equal
+// value says so in a second form, for two names (D-199); the list of the 22 names the outputs leave out is sound (D-200).
 //
 // As a command: node scripts/token-check.mjs [tokens folder]   (default: tokens/ next to scripts/)
 // prints each problem and exits 1 if there is any, else prints "token-check: ok" and exits 0.
@@ -305,6 +306,10 @@ export function checkCoreRefersToNoPack(core, packNames) {
 }
 
 export const DEPRECATED = /^Use \{([^}]+)\}\. Removed in v\d+\.\d+\.\d+\.$/;
+// The second form (iteration 16; D-199; spec.md 4.1): no token has an equal value, so the text names the token whose
+// rule takes its place. Only for the names on this short list; a new one needs a decision.
+export const NO_EQUAL = /^No equal value; see \{([^}]+)\}\. Removed in v\d+\.\d+\.\d+\.$/;
+export const NO_EQUAL_NAMES = ["layout.max-width", "layout.max-width-wide"];
 
 // The value a token stands for once its references are followed, written so two equal values compare equal.
 function settled(tokens, name) {
@@ -317,7 +322,9 @@ function settled(tokens, name) {
 
 // 7. Every deprecated token (D-54): its text names its replacement and the release that removes it; it keeps its
 // own literal value; the replacement exists, in the core or a pack, with an equal value in every theme. A number
-// that gives way to a color (opacity.pressed to press, D-58) must equal that color's alpha.
+// that gives way to a color (opacity.pressed to press, D-58) must equal that color's alpha. A text in the second form
+// (NO_EQUAL, above) is refused off its short list, when the token it names does not exist, and when that has an equal
+// value after all (D-199).
 export function checkDeprecations(core, packs = {}) {
   const problems = [];
   const layers = [["core", core], ...Object.entries(packs)];
@@ -330,9 +337,16 @@ export function checkDeprecations(core, packs = {}) {
       for (const [name, token] of tokens[part]) {
         if (!("deprecated" in token)) continue;
         const where = `${layer} ${part} ${name}`;
-        const match = typeof token.deprecated === "string" ? DEPRECATED.exec(token.deprecated) : null;
+        const text = typeof token.deprecated === "string" ? token.deprecated : "";
+        const listed = NO_EQUAL_NAMES.includes(name);
+        const noEqual = NO_EQUAL.exec(text);
+        const match = noEqual ?? DEPRECATED.exec(text);
         if (!match) {
-          problems.push(`${where}: $deprecated is not "Use {name}. Removed in vX.Y.Z." (D-54)`);
+          problems.push(`${where}: $deprecated is not "Use {name}. Removed in vX.Y.Z."${listed ? ' nor "No equal value; see {name}. Removed in vX.Y.Z." (D-54, D-199)' : " (D-54)"}`);
+          continue;
+        }
+        if (noEqual && !listed) {
+          problems.push(`${where}: "No equal value" is only for the names on its short list (${NO_EQUAL_NAMES.join(", ")}); a new one needs a decision (spec.md 4.1, D-199)`);
           continue;
         }
         if (isReference(token.value)) problems.push(`${where}: a deprecated token keeps its own literal value, not a reference (D-54)`);
@@ -341,7 +355,7 @@ export function checkDeprecations(core, packs = {}) {
         // theme token (opacity.pressed to press), in both themes.
         const contexts = part !== "base" ? [part] : scope("base").has(replacement) ? ["base"] : ["light", "dark"];
         if (!contexts.every((c) => scope(c).has(replacement))) {
-          problems.push(`${where}: its replacement ${replacement} does not exist (D-54)`);
+          problems.push(noEqual ? `${where}: the token it names, ${replacement}, does not exist (D-199)` : `${where}: its replacement ${replacement} does not exist (D-54)`);
           continue;
         }
         const own = settled(tokens[part], name);
@@ -349,6 +363,8 @@ export function checkDeprecations(core, packs = {}) {
           const other = settled(scope(theme), replacement);
           if (own.error || other.error) {
             problems.push(`${where}: ${own.error ?? other.error}`);
+          } else if (noEqual) {
+            if (own.type === other.type && own.key === other.key) problems.push(`${where}: its text says no equal value, but ${replacement} has the same, so it reads "Use {${replacement}}. Removed in vX.Y.Z." (spec.md 4.1, D-199)`);
           } else if (own.type === "number" && other.type === "color") {
             if (own.number !== other.alpha) problems.push(`${where}: ${own.number} differs from ${replacement}'s alpha ${other.alpha} in ${theme} (D-54, D-58)`);
           } else if (own.type !== other.type) {
@@ -517,7 +533,7 @@ export const NOT_SPACING = [
   "icon.size", "icon.size-small", "icon.size-dense",
   "bar.height", "bar.pill-min-width", "bar.line-width", "bar.line-height", "bar.text-only-height", "bar.icon-only-height",
   "breakpoint.medium", "breakpoint.expanded", "breakpoint.large", "breakpoint.extra-large",
-  "layout.max-width", "layout.max-width-wide", "layout.column-min-width", "layout.column-max-width",
+  "layout.column-min-width", "layout.column-max-width",
   "rail.width", "focus.ring-width",
   "button.large-height", "button.medium-height", "button.small-height", "button.outline",
   "tab.indicator-height", "tab.indicator-width",
@@ -528,7 +544,7 @@ export const NOT_SPACING = [
   "row.dense-read-height", "row.indicator-width",
   "tile.min-width",
   "layer.menu-width", "layer.choice-max-width", "layer.blocked-outline",
-  "band.height", "band.side",
+  "band.height",
   "picker.cell", "picker.dense-cell",
 ];
 
@@ -562,6 +578,26 @@ export function checkChipLines(base, label = "base") {
   return [`${label} chip.height (${height}) and chip.row-gap (${gap}) are ${height + gap} together, under space.touch (${touch}): the touch areas of two lines of chips would overlap (spec.md 7.3, D-177)`];
 }
 
+// 14. The names the outputs leave out (iteration 16; D-125, D-200; spec.md 4.7): those deprecated before any output
+// carried them. Every other deprecated name stays in the outputs, marked (scripts/token-layers.mjs). The list only
+// shrinks, as a MAJOR release removes the tokens (plan/open-items.md OI-9): a name on it that is no deprecated token
+// is refused, so no current token can go missing from the outputs by it.
+export const LEFT_OUT = [
+  "color.gold", "color.on-gold", "color.accent",
+  "color.gain", "color.loss", "color.gain-on-summary", "color.loss-on-summary",
+  "color.slice-cash", "color.slice-1", "color.slice-2", "color.slice-3", "color.slice-4", "color.slice-5", "color.slice-6",
+  "field.ratio-width", "chip.gap", "donut.size", "donut.ring", "donut.swatch", "donut.gap-degrees",
+  "opacity.pressed", "opacity.unavailable-lot",
+];
+
+export function checkLeftOut(core, packs = {}) {
+  const maps = [core, ...Object.values(packs)].flatMap((layer) => PARTS.map((part) => layer[part]));
+  return LEFT_OUT.filter((name) => {
+    const held = maps.filter((m) => m.has(name)).map((m) => m.get(name));
+    return held.length === 0 || held.some((token) => token.deprecated === undefined);
+  }).map((name) => `${name} is on the list LEFT_OUT, the names the outputs leave out, but is no deprecated token; take it off the list (spec.md 4.7, D-200)`);
+}
+
 // packFiles: readPackFiles()'s result. A pack it does not name is read as having neither file, so a branded-house or
 // endorsed pack is refused for each (checks 10 and 11, iteration 13 step 7); leaving it out never passes one.
 export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
@@ -581,6 +617,7 @@ export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
     ...Object.entries(packs).flatMap(([name, pack]) => checkPack(core, pack, name)),
     ...checkCoreRefersToNoPack(core, Object.keys(packs)),
     ...checkDeprecations(core, packs),
+    ...checkLeftOut(core, packs),
     ...Object.entries(packs).flatMap(([name, pack]) => checkPackModel(name, pack.packJson)),
     ...Object.keys(packs).flatMap(checkPackName),
     ...Object.entries(packs).flatMap(([name, pack]) => checkLocks(name, pack.packJson, filesOf(name).locks, light)),

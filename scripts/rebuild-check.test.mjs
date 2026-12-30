@@ -93,6 +93,28 @@ test("the name guard: each corp- file, JSON key, declared --corp- variable and @
   }
 });
 
+// Iteration 16, step 7 (D-200): a deprecation adds a mark to a released name; the guard still reads the name.
+test("the name guard reads marked files as before: a name marked deprecated is kept, a marked name dropped is refused, in the CSS, the JSON and a zip", () => {
+  const files = ({ css = "", entry = {}, comment = "", drop = false }) => ({
+    "corp-core.css": `:root {\n  --corp-space-gap: 8px;\n${drop ? "" : `  --corp-band-side: 4px;${css}\n`}}\n`,
+    "corp-core-base.json": JSON.stringify({ tokens: { "space.gap": { value: 8, unit: "px" }, ...(drop ? {} : { "band.side": { value: 4, unit: "px", ...entry } }) } }),
+    "corp-core-android.zip": zipOf({ ...ZIP, "res/values/corp_core.xml": res(`    <dimen name="corp_space_gap">8dp</dimen>\n${comment}${drop ? "" : '    <dimen name="corp_band_side">4dp</dimen>'}`) }),
+  });
+  const mark = { css: " /* Deprecated. Use --corp-space-100. Removed in v2.0.0. */", entry: { deprecated: "Use {space.100}. Removed in v2.0.0." }, comment: "    <!-- Deprecated. Use corp_space_100. Removed in v2.0.0. -->\n" };
+  const [plain, marked, dropped] = [folder(files({})), folder(files(mark)), folder(files({ ...mark, drop: true }))];
+  try {
+    assert.deepEqual(nameGuard(plain, marked), [], "the release that adds the mark");
+    assert.deepEqual(nameGuard(marked, marked), [], "the release after it");
+    for (const before of [plain, marked]) assert.deepEqual(nameGuard(before, dropped), [
+      "corp-core-android.zip: the released R.dimen.corp_band_side is gone (MAJOR, or keep it: plan/open-items.md OI-22)",
+      "corp-core-base.json: the released name band.side is gone (MAJOR, or keep it: plan/open-items.md OI-22)",
+      "corp-core.css: the released variable --corp-band-side is gone (MAJOR, or keep it: plan/open-items.md OI-22)",
+    ]);
+  } finally {
+    for (const d of [plain, marked, dropped]) rmSync(d, { recursive: true, force: true });
+  }
+});
+
 // The zips: what an app sees is guarded, the set of R.<class>.<name> across the zip, its res/ folders and
 // LICENSE-lucide.txt; not which file of a folder holds a name (decision 2, section 4).
 const res = (inner) => `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${inner}\n</resources>\n`;

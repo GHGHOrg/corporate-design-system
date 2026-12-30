@@ -11,9 +11,11 @@
 // - alphaByte(): an alpha as the 8 bits Android's #AARRGGBB holds, round(alpha × 255) with halves up (D-131); here, not
 //   in the Android generator, so scripts/contrast-check.mjs and scripts/android-tokens.mjs share it without the check
 //   loading a generator (iteration 12, step 4).
+// - isLeftOut(), deprecationMark(): which deprecated names no output holds, and the mark the others carry (iteration
+//   16; D-200).
 // Built-in modules only.
 
-import { readTokens, readPacks, resolveToken, STEP } from "./token-check.mjs";
+import { readTokens, readPacks, resolveToken, STEP, LEFT_OUT, DEPRECATED, NO_EQUAL } from "./token-check.mjs";
 
 // A layer's hue and slot groups (iteration 14; spec.md 4.1, 4.2): `color.hue.*` and `color.palette.*` in the core,
 // `<pack>.color.hue.*` and `<pack>.color.palette.*` in a pack.
@@ -78,6 +80,20 @@ export function resolveValue(tokens, name) {
   const { token, error } = resolveToken(tokens, name);
   if (error) throw new Error(error);
   return token.value;
+}
+
+// Whether the outputs leave a token out for its deprecation: only the 22 names on the fixed list, deprecated before any
+// output carried them. Every other deprecated name stays, with its value and its mark (D-115, D-200; spec.md 4.7).
+export const isLeftOut = (name, token) => token.deprecated !== undefined && LEFT_OUT.includes(name);
+
+// A deprecated token's mark as text for a comment, "Deprecated. Use <name>. Removed in v2.0.0.", the token it names
+// written by `form` in the file's own way; undefined for a current token. A text in neither of the two forms of spec.md
+// 4.1 is refused, so nothing else can reach a comment.
+export function deprecationMark(name, token, form) {
+  if (token.deprecated === undefined) return undefined;
+  const match = DEPRECATED.exec(token.deprecated) ?? NO_EQUAL.exec(token.deprecated);
+  if (!match) throw new Error(`${name}: $deprecated is in neither of its two forms (spec.md 4.1): ${JSON.stringify(token.deprecated)}`);
+  return `Deprecated. ${token.deprecated.replace(`{${match[1]}}`, () => form(match[1]))}`;
 }
 
 export function numberText(n) {
