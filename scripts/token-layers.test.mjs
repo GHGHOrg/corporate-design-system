@@ -187,6 +187,32 @@ test("readCopies gives each pack's core copy: the core's roles, resolved through
   }
 });
 
+// Iteration 16, step 2 (D-162, D-163; spec.md 4.4): the spacing scale, listed by size before the purpose tokens.
+test("the core's 16 spacing steps: each name is its size times 25, 0 alone written short (D-162)", () => {
+  const steps = [...readTokens(tokensDir).base].filter(([name]) => /^space\.\d+$/.test(name));
+  const named = Object.fromEntries(steps.map(([name, token]) => [name, token.value.value]));
+  assert.deepEqual(named, Object.fromEntries([0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96].map((n) => [`space.${n === 0 ? "0" : String(n * 25).padStart(3, "0")}`, n])));
+  for (const [name, token] of steps) assert.deepEqual([token.type, token.value.unit], ["dimension", "px"], name);
+});
+
+test("readLayers and readCopies list the spacing steps by size, before the group's other tokens, and move no other token (D-163)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "token-layers-steps-"));
+  try {
+    writeRepointed(dir);
+    const px = (value) => ({ $value: { value, unit: "px" } });
+    // Written out of order, and with a token before the steps: only the steps move.
+    writeFileSync(join(dir, "base.tokens.json"), JSON.stringify({ radius: { $type: "dimension", 9: px(9), 1: px(1) }, space: { $type: "dimension", margin: px(12), 2400: px(96), "050": px(2), 100: px(4), 0: px(0), "025": px(1), gap: px(8) }, bar: { $type: "dimension", height: px(72) } }));
+    const expected = ["radius.1", "radius.9", "space.0", "space.025", "space.050", "space.100", "space.2400", "space.margin", "space.gap", "bar.height"];
+    const [core] = readLayers(dir);
+    const [copy] = readCopies(dir);
+    assert.deepEqual([...core.base.keys()], expected, "the core");
+    assert.deepEqual([...copy.base.keys()], expected, "the pack's core copy");
+    assert.equal(resolveValue(core.scope.base, "space.2400").value, 96);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("numberText writes plain decimals exactly, and refuses what has none", () => {
   assert.equal(numberText(0.38), "0.38");
   assert.equal(numberText(0.05), "0.05");

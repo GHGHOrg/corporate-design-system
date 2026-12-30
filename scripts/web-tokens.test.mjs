@@ -136,8 +136,9 @@ test("a re-pointing in the pack's palette file reaches its core copy, and not th
 const out = generateWebTokens(tokensDir);
 const json = (name) => JSON.parse(out.get(name));
 const cssVar = (css, name) => {
-  const m = css.match(new RegExp(`^  --corp-${name.replaceAll(".", "-")}: (.+);$`, "m"));
-  return m ? m[1] : undefined;
+  const start = `  --corp-${name.replaceAll(".", "-")}: `;
+  const line = css.split("\n").find((l) => l.startsWith(start) && l.endsWith(";"));
+  return line?.slice(start.length, -1);
 };
 // The body of the CSS block whose selector line(s) end in exactly `selector {`.
 const block = (css, selector) => {
@@ -290,6 +291,24 @@ test("type outputs: line heights only, under the core's names, scoped by :lang()
   }
   assert.deepEqual(json("corp-core-type-japanese.json").tokens["type.screen-title.line-height"], { value: 2, unit: "rem" });
   assert.deepEqual(json("corp-core-type-tamil.json").tokens["type.big-figure.line-height"], { value: 3.25, unit: "rem" });
+});
+
+// Iteration 16, step 2 (D-162, D-163; spec.md 4.4): the 16 steps by size, before the purpose tokens, in the core's
+// outputs and in the pack's core copy. JavaScript puts whole-number keys such as "100" before "025" and "050", so the
+// readers sort them (scripts/token-layers.mjs).
+test("the spacing scale: 16 steps by size, before the purpose tokens, in the CSS and the JSON; space.0 is 0px and 0 with px (D-163)", () => {
+  const steps = [["0", 0], ["025", 1], ["050", 2], ["100", 4], ["150", 6], ["200", 8], ["300", 12], ["400", 16], ["500", 20], ["600", 24], ["800", 32], ["1000", 40], ["1200", 48], ["1600", 64], ["2000", 80], ["2400", 96]];
+  const names = [...steps.map(([name]) => name), "margin", "gap", "inset", "touch"];
+  for (const file of ["corp-core", "corp-core-finance"]) {
+    const css = out.get(`${file}.css`);
+    assert.deepEqual([...css.matchAll(/^ {2}--corp-space-([a-z0-9]+): /gm)].map((m) => m[1]), names, `${file}.css`);
+    const tokens = json(`${file}-base.json`).tokens;
+    assert.deepEqual(Object.keys(tokens).filter((k) => k.startsWith("space.")), names.map((n) => `space.${n}`), `${file}-base.json`);
+    for (const [name, size] of steps) {
+      assert.equal(cssVar(css, `space.${name}`), `${size}px`, `${file}.css space.${name}`);
+      assert.deepEqual(tokens[`space.${name}`], { value: size, unit: "px" }, `${file}-base.json space.${name}`);
+    }
+  }
 });
 
 // --- Made-up token files.

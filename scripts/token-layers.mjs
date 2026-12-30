@@ -3,6 +3,7 @@
 // as iteration 11 planned (plan/iterations/11-generators.md, decision 1); this file is their one home.
 // - readLayers(): the core and each pack, each with the maps its references resolve in; since iteration 14 each
 //   layer's own maps hold its roles only, without its hues and slots (D-138).
+//   Since iteration 16 the core's base lists the spacing scale's steps by size, before its other spacing tokens (D-163).
 // - readCopies(), coreThrough(): each pack's core copy, the core's roles resolved through the pack's palette file
 //   (iteration 14, step 7; D-138).
 // - resolveValue(): the literal value a token ends at, following its references (D-111).
@@ -22,12 +23,26 @@ export const isHueOrSlot = (layer, name) => {
 };
 const rolesOnly = (layer, tokens) => new Map([...tokens].filter(([name]) => !isHueOrSlot(layer, name)));
 
+// The core's base tokens with the spacing scale's steps (`space.<number>`) by size, from the place of the first
+// `space.` token on, so before the tokens named by purpose (iteration 16; D-163; spec.md 4.4). JavaScript lists an
+// object's whole-number keys first ("100" before "025"), so the token file's own order is lost when it is read. A
+// step's name is its size times 25, so its number orders it. No other token moves.
+const STEP = /^space\.\d+$/;
+function stepsBySize(tokens) {
+  const steps = [...tokens].filter(([name]) => STEP.test(name)).sort(([a], [b]) => Number(a.slice(6)) - Number(b.slice(6)));
+  if (steps.length === 0) return tokens;
+  const rest = [...tokens].filter(([name]) => !STEP.test(name));
+  const first = rest.findIndex(([name]) => name.startsWith("space."));
+  return new Map(first < 0 ? [...rest, ...steps] : [...rest.slice(0, first), ...steps, ...rest.slice(first)]);
+}
+
 // [{ name, light, dark, base, scope }]: the core first, then each pack by name. light, dark and base hold the
 // layer's tokens without its hues and slots, so every generator writes roles only (D-138; spec.md 4.7, Roles only);
 // scope holds the maps a layer's references resolve in, whole (a pack's own tokens and the core's, hues and slots
 // included), so every role still resolves to its value.
 export function readLayers(dir) {
   const core = readTokens(dir);
+  core.base = stepsBySize(core.base);
   const own = (layer, tokens) => Object.fromEntries(["light", "dark", "base"].map((t) => [t, rolesOnly(layer, tokens[t])]));
   const layers = [{ name: "core", ...own("core", core), scope: core }];
   for (const [name, pack] of Object.entries(readPacks(dir))) {
@@ -51,6 +66,7 @@ export function coreThrough(core, pack, part) {
 // pack re-points anything, a copy resolves every role as the core does.
 export function readCopies(dir) {
   const core = readTokens(dir);
+  core.base = stepsBySize(core.base);
   return Object.entries(readPacks(dir)).map(([pack, tokens]) => {
     const seen = Object.fromEntries(["light", "dark", "base"].map((t) => [t, coreThrough(core, tokens, t)]));
     const scope = Object.fromEntries(["light", "dark", "base"].map((t) => [t, new Map([...seen[t], ...tokens[t]])]));

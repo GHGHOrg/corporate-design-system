@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { generateAndroidTokens, resourceName, androidColor, QUALIFIERS, qualifiersFor, checkResourceNames } from "./android-tokens.mjs";
+import { generateAndroidTokens, generateAndroidCopies, resourceName, androidColor, QUALIFIERS, qualifiersFor, checkResourceNames } from "./android-tokens.mjs";
 import { TYPE_SCRIPTS } from "./web-tokens.mjs";
 import { readTokens, readPacks } from "./token-check.mjs";
 
@@ -97,6 +97,17 @@ test("units by role: dimensions in dp, type sizes and line heights in sp, the nu
   for (const e of elements(values).filter((e) => e.kind === "dimen")) {
     const sp = /^corp_type_[a-z0-9_]+_(size|line_height)$/.test(e.name);
     assert.match(e.text, sp ? /^\d+(\.\d+)?sp$/ : /^\d+(\.\d+)?dp$/, e.name);
+  }
+});
+
+// Iteration 16, step 2 (D-162, D-163; spec.md 4.4): the 16 steps by size, before the purpose tokens, in the core's zip
+// and in the pack's core copy.
+test("the spacing scale: 16 steps by size, before the purpose tokens; space.0 is 0dp (D-163)", () => {
+  const steps = [["0", "0dp"], ["025", "1dp"], ["050", "2dp"], ["100", "4dp"], ["150", "6dp"], ["200", "8dp"], ["300", "12dp"], ["400", "16dp"], ["500", "20dp"], ["600", "24dp"], ["800", "32dp"], ["1000", "40dp"], ["1200", "48dp"], ["1600", "64dp"], ["2000", "80dp"], ["2400", "96dp"]];
+  for (const [what, files] of [["core", core], ["finance copy", generateAndroidCopies(tokensDir).get("finance")]]) {
+    const space = elements(files.get("values/corp_core.xml")).filter((e) => e.name.startsWith("corp_space_"));
+    assert.deepEqual(space.slice(0, 16).map((e) => [e.name.slice("corp_space_".length), e.text]), steps, what);
+    assert.deepEqual(space.slice(16).map((e) => e.name), ["corp_space_margin", "corp_space_gap", "corp_space_inset", "corp_space_touch"], what);
   }
 });
 
@@ -200,7 +211,7 @@ test("made-up files refused: a weight outside 1 to 1000 or not whole, an unknown
   for (const bad of [0, 1001, 450.5]) {
     const dir = makeTokens({ base: weight(bad) });
     try {
-      assert.throws(() => generateAndroidTokens(dir), new RegExp(`type\\.body\\.weight: a fontWeight of ${String(bad).replace(".", "\\.")} is not a whole number from 1 to 1000`));
+      assert.throws(() => generateAndroidTokens(dir), { message: `type.body.weight: a fontWeight of ${bad} is not a whole number from 1 to 1000` });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
