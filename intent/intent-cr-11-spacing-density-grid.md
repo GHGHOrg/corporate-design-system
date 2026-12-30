@@ -44,6 +44,8 @@ In the owner's order: the scale, then density, then the grid.
    | Touch targets | Mobile-specific requirements |
    | Responsive behaviour | Platform-specific |
 
+   Corrected 2026-12-30 (D-210): the grid and the responsive behaviour follow the same rules on both platforms; the breakpoints, the content widths and, within a density mode, the side margin and gutters may differ. Touch targets are 48 on both; only a web page may use less, for a precise pointer. The table above is kept as accepted; spec.md 4.4 holds what was decided.
+
 5. **Token files, outputs and checks that carry it.** Each platform's app gets its own platform's values, and the checks cover the new parts, each with a made-up broken file that fails (CLAUDE.md section 8).
 6. **No look changes by accident.** No existing token is renamed or removed; one may be deprecated (section 5). Every changed value is listed, with today's and the new one, and decided on its own. Every other release output value stays the same, shown by comparing with v1.8.0.
 7. **The documents and the catalog brought level:** spec.md; decisions.md, with new decisions and the amendments in section 5, D-147 among them; README.md, whose "The breakpoints are the same on Android and the web" may stop being true; the catalog, with the scale, the modes and the grid drawn; CLAUDE.md sections 3 and 8; intent.md sections 2, 4 and 6, as section 5 says; and plan/open-items.md: OI-14's row widened to match this intent, OI-22 if a token is deprecated, its rule of thumb (section 5), and the dated change paragraph.
