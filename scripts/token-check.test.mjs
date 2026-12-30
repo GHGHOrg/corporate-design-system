@@ -36,6 +36,10 @@ import {
   checkLocks,
   checkLockedRepointings,
   checkEndorsement,
+  NOT_SPACING,
+  NO_STEP,
+  stepName,
+  checkSpacing,
 } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -490,7 +494,7 @@ test("check 9 fails on a hyphen, a reserved word, a capital or a leading digit, 
   for (const name of ["core", "health-care", "type", "Finance", "light", "fonts", "2finance", "finance_pack", "android", "icon"]) {
     const problems = checkPackName(name);
     assert.equal(problems.length, 1, name);
-    assert.match(problems[0], new RegExp(`^${name} pack: .*\\(D-113\\)$`), name);
+    assert.ok(problems[0].startsWith(`${name} pack: `) && problems[0].endsWith("(D-113)"), `${name}: ${problems[0]}`);
   }
   assert.match(checkPackName("type")[0], /a reserved word/);
   assert.match(checkPackName("core")[0], /a reserved word/, "a pack named core would take the core's own release names");
@@ -498,6 +502,58 @@ test("check 9 fails on a hyphen, a reserved word, a capital or a leading digit, 
   assert.match(checkPackName("icon")[0], /a reserved word/, "icon follows the layer in corp-<layer>-icon-<name>.svg (D-124)");
   assert.match(checkPackName("health-care")[0], /one word of lower-case letters and digits/);
   assert.match(checkAll(readTokens(tokensDir), { "health-care": readPacks(tokensDir).finance }).join("\n"), /health-care pack: .*\(D-113\)/, "checkAll runs check 9");
+});
+
+// Iteration 16, step 4 (D-162, D-164, D-167; spec.md 4.4): the scale's steps, and the core's spacing tokens, each of
+// which refers to a step.
+const px = (value) => ({ $value: { value, unit: "px" } });
+const spacing = (tokens) => checkSpacing(collect(tokens));
+
+test("check 12 passes the scale, a spacing token that refers to a step, a listed size, bar.line-gap, a deprecated token and type sizes", () => {
+  assert.deepEqual([0, 1, 2, 4, 12, 96].map(stepName), ["space.0", "space.025", "space.050", "space.100", "space.300", "space.2400"]);
+  assert.deepEqual(spacing({
+    space: { $type: "dimension", 0: px(0), "025": px(1), 300: px(12), inset: ref("space.300"), touch: px(48) },
+    bar: { $type: "dimension", "line-gap": px(3) },
+    chip: { $type: "dimension", gap: { ...px(6), $deprecated: "Use {chip.check-gap}. Removed in v2.0.0." } },
+    type: { body: { size: { $type: "dimension", ...px(16) } } },
+    opacity: { $type: "number", disabled: { $value: 0.38 } },
+  }), []);
+});
+
+test("check 12 fails on a spacing token with a value of its own, one that refers to no step, and a new token on no list (D-164)", () => {
+  assert.deepEqual(spacing({ space: { $type: "dimension", 200: px(8), gap: px(8), touch: px(48), inset: ref("space.gap"), margin: ref("space.touch") }, sheet: { $type: "dimension", padding: px(12) } }), [
+    "base space.gap has a value of its own; a spacing token refers to a step of the scale, and a size that is not spacing is on the list NOT_SPACING (spec.md 4.4, D-164)",
+    "base space.inset refers to space.gap, not to a step of the scale (spec.md 4.4, D-164)",
+    "base space.margin refers to space.touch, not to a step of the scale (spec.md 4.4, D-164)",
+    "base sheet.padding has a value of its own; a spacing token refers to a step of the scale, and a size that is not spacing is on the list NOT_SPACING (spec.md 4.4, D-164)",
+  ]);
+});
+
+test("check 12 fails on a step whose name is not its size times 25, a step that is no px size of its own, and a listed size that refers to a step (D-162)", () => {
+  assert.deepEqual(spacing({ space: { $type: "dimension", 100: px(5), 25: px(1), 200: px(8), 300: ref("space.200"), 400: { $value: { value: 1, unit: "rem" } }, 500: { $type: "number", $value: 20 }, touch: ref("space.200") } }), [
+    "base space.25 is 1, so its name is space.025: a step's name is its size times 25 (spec.md 4.4, D-162)",
+    "base space.100 is 5, so its name is space.125: a step's name is its size times 25 (spec.md 4.4, D-162)",
+    "base space.300: a step holds its own size in px (spec.md 4.4, D-162)",
+    "base space.400: a step holds its own size in px (spec.md 4.4, D-162)",
+    "base space.500: a step holds its own size in px (spec.md 4.4, D-162)",
+    "base space.touch is on the list NOT_SPACING, yet refers to space.200, a step of the scale (spec.md 4.4, D-164)",
+  ]);
+});
+
+test("the real files: every name on the list of sizes that are not spacing is a current core size, each once; bar.line-gap is the one exception; checkAll runs check 12", () => {
+  const core = readTokens(tokensDir);
+  assert.deepEqual(NO_STEP, ["bar.line-gap"]);
+  assert.equal(new Set(NOT_SPACING).size, NOT_SPACING.length, "each once");
+  for (const name of [...NOT_SPACING, ...NO_STEP]) {
+    const token = core.base.get(name);
+    assert.equal(token?.type, "dimension", `${name}: a size of the core`);
+    assert.equal(token.deprecated, undefined, `${name}: not deprecated`);
+  }
+  assert.equal(core.base.get("space.inset").value, "{space.300}", "cards and rows, 12 (D-167)");
+  const broken = { ...core, base: new Map([...core.base, ["space.gap", { type: "dimension", value: { value: 8, unit: "px" } }]]) };
+  assert.deepEqual(checkAll(broken, readPacks(tokensDir), readPackFiles(tokensDir)), [
+    "base space.gap has a value of its own; a spacing token refers to a step of the scale, and a size that is not spacing is on the list NOT_SPACING (spec.md 4.4, D-164)",
+  ]);
 });
 
 test("readPacks reads each pack's pack.json as its text, or null when there is none", () => {

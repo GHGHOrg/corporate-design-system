@@ -10,6 +10,8 @@
 // Iteration 10 (decisions.md D-106; spec.md 4.1): each pack states its brand model in a file of its own,
 // pack.json, exactly {"model": "<value>"} with one of three values; a pack without one, or with another value or
 // another key, is refused.
+// Iteration 16 (decisions.md D-162, D-164; spec.md 4.4): the spacing scale's steps are sound, and every spacing token
+// of the core refers to one.
 //
 // As a command: node scripts/token-check.mjs [tokens folder]   (default: tokens/ next to scripts/)
 // prints each problem and exits 1 if there is any, else prints "token-check: ok" and exits 0.
@@ -501,6 +503,55 @@ export function checkEndorsement(name, packJson, text) {
   return problems;
 }
 
+// 12. The spacing scale, and the core's spacing tokens (iteration 16; D-162, D-164; spec.md 4.4). A step,
+// `space.<number>`, holds its own size in px, and its name is that size times 25. Every other dimension of the core
+// refers to a step, but for the sizes listed here, which are no spacing, bar.line-gap (3, a size the scale does not
+// have), the type sizes and line heights, and a deprecated token, which keeps its own value. The list is closed: a
+// new token fails until it refers to a step or is put on it (plan/iterations/16-spacing-density-grid.md, decision 2).
+export const STEP = /^space\.\d+$/;
+export const stepName = (size) => `space.${size === 0 ? "0" : String(size * 25).padStart(3, "0")}`;
+export const NO_STEP = ["bar.line-gap"];
+export const NOT_SPACING = [
+  "radius.default", "radius.checkbox",
+  "space.touch",
+  "icon.size", "icon.size-small", "icon.size-dense",
+  "bar.height", "bar.pill-min-width", "bar.line-width", "bar.line-height", "bar.text-only-height", "bar.icon-only-height",
+  "breakpoint.medium", "breakpoint.expanded", "breakpoint.large", "breakpoint.extra-large",
+  "layout.max-width", "layout.max-width-wide", "layout.column-min-width", "layout.column-max-width",
+  "rail.width", "focus.ring-width",
+  "button.large-height", "button.medium-height", "button.small-height", "button.outline",
+  "tab.indicator-height", "tab.indicator-width",
+  "field.height", "field.dense-height", "field.dense-width", "field.outline", "field.focus-outline", "field.mark-size", "field.dense-mark-size",
+  "chip.height", "chip.check-size",
+  "checkbox.size", "checkbox.outline", "checkbox.dense-size", "checkbox.dense-outline", "checkbox.mark-size",
+  "radio.size", "radio.outline", "radio.dot",
+  "row.dense-read-height",
+  "layer.menu-width", "layer.choice-max-width", "layer.blocked-outline",
+  "band.height", "band.side",
+  "picker.cell", "picker.dense-cell",
+];
+
+export function checkSpacing(base) {
+  const problems = [];
+  for (const [name, token] of base) {
+    if (STEP.test(name)) {
+      const size = token.type === "dimension" && !isReference(token.value) && token.value?.unit === "px" ? token.value.value : undefined;
+      if (typeof size !== "number") problems.push(`base ${name}: a step holds its own size in px (spec.md 4.4, D-162)`);
+      else if (name !== stepName(size)) problems.push(`base ${name} is ${size}, so its name is ${stepName(size)}: a step's name is its size times 25 (spec.md 4.4, D-162)`);
+      continue;
+    }
+    if (token.type !== "dimension" || name.startsWith("type.") || token.deprecated !== undefined || NO_STEP.includes(name)) continue;
+    const target = isReference(token.value) ? token.value.slice(1, -1) : null;
+    const toStep = target !== null && STEP.test(target);
+    if (NOT_SPACING.includes(name)) {
+      if (toStep) problems.push(`base ${name} is on the list NOT_SPACING, yet refers to ${target}, a step of the scale (spec.md 4.4, D-164)`);
+    } else if (target === null) {
+      problems.push(`base ${name} has a value of its own; a spacing token refers to a step of the scale, and a size that is not spacing is on the list NOT_SPACING (spec.md 4.4, D-164)`);
+    } else if (!toStep) problems.push(`base ${name} refers to ${target}, not to a step of the scale (spec.md 4.4, D-164)`);
+  }
+  return problems;
+}
+
 // packFiles: readPackFiles()'s result. A pack it does not name is read as having neither file, so a branded-house or
 // endorsed pack is refused for each (checks 10 and 11, iteration 13 step 7); leaving it out never passes one.
 export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
@@ -515,6 +566,7 @@ export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
     ...checkReferences(base, "base"),
     ...checkCardShadow(light, "light"),
     ...checkCardShadow(dark, "dark"),
+    ...checkSpacing(base),
     ...Object.entries(packs).flatMap(([name, pack]) => checkPack(core, pack, name)),
     ...checkCoreRefersToNoPack(core, Object.keys(packs)),
     ...checkDeprecations(core, packs),

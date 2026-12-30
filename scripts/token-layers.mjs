@@ -13,7 +13,7 @@
 //   loading a generator (iteration 12, step 4).
 // Built-in modules only.
 
-import { readTokens, readPacks, resolveToken } from "./token-check.mjs";
+import { readTokens, readPacks, resolveToken, STEP } from "./token-check.mjs";
 
 // A layer's hue and slot groups (iteration 14; spec.md 4.1, 4.2): `color.hue.*` and `color.palette.*` in the core,
 // `<pack>.color.hue.*` and `<pack>.color.palette.*` in a pack.
@@ -27,7 +27,6 @@ const rolesOnly = (layer, tokens) => new Map([...tokens].filter(([name]) => !isH
 // `space.` token on, so before the tokens named by purpose (iteration 16; D-163; spec.md 4.4). JavaScript lists an
 // object's whole-number keys first ("100" before "025"), so the token file's own order is lost when it is read. A
 // step's name is its size times 25, so its number orders it. No other token moves.
-const STEP = /^space\.\d+$/;
 function stepsBySize(tokens) {
   const steps = [...tokens].filter(([name]) => STEP.test(name)).sort(([a], [b]) => Number(a.slice(6)) - Number(b.slice(6)));
   if (steps.length === 0) return tokens;
