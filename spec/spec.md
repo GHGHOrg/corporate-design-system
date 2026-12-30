@@ -535,7 +535,7 @@ Where a component names Asap or Asap Condensed with a size and no type token, it
 - **Leading and opening**: a row that leads elsewhere ends in chevron-right in `icon-chevron`; a row that opens in place shows chevron-down closed and chevron-up open (D-42). A link to another item is a tappable row with a chevron (D-31).
 - **Current row** (D-202; planned, iteration 16): in a list beside its details (4.4), the row whose details are shown is marked, its name in weight 700. The app chooses one of three ways, uses it throughout and records it:
   - **Indicator:** an indicator at the leading edge, `row.indicator-width` (3) wide, as tall as the row, in `button-text`.
-  - **Filled row:** the row filled in `chip-on`, its text and icons in `on-chip-on`.
+  - **Filled row:** the row filled in `chip-on`, its text and icons in `on-chip-on`. On it the press and hover layers take `on-chip-on` too, each at its own alpha (D-214).
   - **Pale fill and indicator:** the same fill as a pressed row, with the indicator.
 
   In all three, the mark does not rest on colour alone, does not move the text and follows the card's corners. A press and the keyboard focus still show on the current row. A longer bold name may wrap, never cut. Assistive technology is told which row is current, by the platform's own state. With one screen at a time, no row is marked.

@@ -21,7 +21,7 @@ const hex = (h, alpha) => {
   return { $value: { colorSpace: "srgb", components: c, hex: h, ...(alpha !== undefined ? { alpha } : {}) } };
 };
 const theme = (colors) => collect({ color: { $type: "color", ...colors } });
-const find = (results, theme, fg, bg, opacity) => results.find((r) => r.theme === theme && r.fg === fg && r.bg === bg && r.opacity === opacity);
+const find = (results, theme, fg, bg, opacity) => results.find((r) => r.theme === theme && r.fg === fg && r.bg === bg && r.opacity === opacity && r.layer === undefined);
 
 test("luminance, ratio and blend follow WCAG 2 and sRGB blending", () => {
   assert.equal(ratio([0, 0, 0], [1, 1, 1]), 21);
@@ -165,6 +165,7 @@ test("each pack's core copy is measured too: every pair as the core's but those 
   const { results, copies } = checkAll(tokensDir, pairsPath);
   assert.deepEqual(copies.map((c) => c.pack), ["finance"]);
   assert.equal(copies[0].results.length, results.length);
+  assert.equal(results.length, 165, "150 before iteration 16, 15 with it");
   const repointed = { light: ["error", "status-success", "status-info", "page", "card", "float", "text-secondary"], dark: ["error", "status-success", "page", "card", "float", "band", "text-secondary"] };
   copies[0].results.forEach((r, i) => {
     const label = `${r.theme} ${r.fg} on ${r.bg}`;
@@ -194,6 +195,72 @@ test("a re-pointing that breaks a pair fails in the pack's core copy only, named
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// Iteration 16, step 11 (D-193, D-202, D-214; spec.md 7.4, 7.7): a pair may lie on a translucent layer over a surface.
+const layered = (layer, extra = {}) => [{ fg: "text", bg: "card", layer, themes: ["light"], min: 4.5, source: "test", ...extra }];
+
+test("a pair on a layer over a surface is measured on the two blended, and fails below its minimum, naming both", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#767676"), press: hex("#000000", 0.1) }) };
+  assert.deepEqual(checkPairs(themes, [{ fg: "text", bg: "card", themes: ["light"], min: 4.5, source: "test" }]).problems, [], "on the surface alone it passes");
+  const { problems, results } = checkPairs(themes, layered("press"));
+  assert.deepEqual(problems, ["light text on press over card: 3.62:1, needs 4.5:1 (test)"]);
+  const fill = blend([0, 0, 0], [1, 1, 1], 0.1);
+  assert.equal(results[0].ratio, ratio([0x76 / 255, 0x76 / 255, 0x76 / 255], fill));
+  assert.equal(results[0].change, ratio(fill, [1, 1, 1]), "how far the layer changes the fill");
+});
+
+test("a layer may take another token's colour at its own alpha, as the filled current row's press does (D-214)", () => {
+  const themes = { light: theme({ card: hex("#767676"), text: hex("#FFFFFF"), press: hex("#000000", 0.1) }) };
+  const { problems, results } = checkPairs(themes, layered({ colour: "text", alpha: "press" }));
+  assert.deepEqual(problems, ["light text on text at press's alpha over card: 3.76:1, needs 4.5:1 (test)"]);
+  assert.equal(results[0].ratio, ratio([1, 1, 1], blend([1, 1, 1], [0x76 / 255, 0x76 / 255, 0x76 / 255], 0.1)));
+});
+
+test("a layer that does not exist or is not translucent, and a surface that is, are refused", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#000000"), press: hex("#000000", 0.1) }) };
+  const one = (layer, extra) => checkPairs(themes, layered(layer, extra)).problems;
+  assert.deepEqual(one("ghost"), ["light text on ghost over card: token color.ghost does not exist"]);
+  assert.deepEqual(one({ colour: "ghost", alpha: "press" }), ["light text on ghost at press's alpha over card: token color.ghost does not exist"]);
+  assert.deepEqual(one("card"), ["light text on card over card: card is not translucent, so it is a surface and no layer"]);
+  assert.deepEqual(one("press", { bg: "press" }), ["light text on press over press: press is translucent, so it is a layer and no surface"]);
+  assert.deepEqual(one(undefined, { bg: "press" }), ["light text on press: press is translucent, so it is a layer and no surface"]);
+});
+
+test("D-131: a pair that passes on a layer, but not once the layer's alpha is rounded to 8 bits, fails, naming both", () => {
+  // 0.1 × 255 = 25.5, which rounds up to 26, so the layer Android draws is a little darker.
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#666666"), press: hex("#000000", 0.1) }) };
+  const text = [0x66 / 255, 0x66 / 255, 0x66 / 255];
+  const exact = ratio(text, blend([0, 0, 0], [1, 1, 1], 0.1)), rounded = ratio(text, blend([0, 0, 0], [1, 1, 1], 26 / 255));
+  assert.ok(rounded < exact);
+  assert.deepEqual(checkPairs(themes, layered("press", { min: exact })).problems, [`light text on press over card: ${rounded.toFixed(2)}:1 with press's alpha 0.1 rounded to Android's 26/255 (#1A), needs ${exact}:1 (D-131)`]);
+  assert.deepEqual(checkPairs(themes, layered("press", { min: rounded })).problems, []);
+});
+
+test("iteration 16's pairs are measured in the core and the finance copy: the icon-only bar's line, the three current rows, and a press and a hover on the filled one", () => {
+  const { problems, results, copies } = checkAll(tokensDir, pairsPath);
+  assert.deepEqual(problems, []);
+  const own = { colour: "on-chip-on", alpha: "press" }, over = { colour: "on-chip-on", alpha: "hover" };
+  const both = ["light", "dark"];
+  const expected = [
+    ["bar-selected", "bar", undefined, 3, ["light"]],
+    ["button-text", "card", "press", 3, both], ["text", "card", "press", 4.5, both], ["text-secondary", "card", "press", 4.5, both], ["icon-chevron", "card", "press", 3, both],
+    ["chip-on", "card", undefined, 3, both], ["on-chip-on", "chip-on", own, 4.5, both], ["on-chip-on", "chip-on", over, 4.5, both],
+  ];
+  const at = (set, t, fg, bg, layer) => set.find((r) => r.theme === t && r.fg === fg && r.bg === bg && JSON.stringify(r.layer) === JSON.stringify(layer));
+  const shown = (set, t, fg, bg, layer, field = "ratio") => at(set, t, fg, bg, layer)[field].toFixed(2);
+  for (const [label, set] of [["core", results], ["finance copy", copies[0].results]]) {
+    for (const [fg, bg, layer, min, themes] of expected) for (const t of themes) assert.equal(at(set, t, fg, bg, layer)?.min, min, `${label}: ${t} ${fg} on ${bg}`);
+    // How far the press and the hover change the filled row, and its text on them (D-214), the same in both.
+    assert.deepEqual(both.map((t) => [own, over].map((l) => shown(set, t, "on-chip-on", "chip-on", l, "change"))), [["1.35", "1.15"], ["1.21", "1.12"]], label);
+    const lowest = Math.min(...both.flatMap((t) => [own, over].map((l) => at(set, t, "on-chip-on", "chip-on", l).ratio)));
+    assert.equal(lowest.toFixed(2), "7.83", `${label}: the text on the filled row, at its lowest`);
+  }
+  assert.equal(shown(results, "light", "bar-selected", "bar"), "9.44", "D-193");
+  assert.deepEqual(both.map((t) => shown(results, t, "chip-on", "card")), ["11.64", "7.86"], "D-202: the filled row on the card");
+  // D-202 records 9.59 and 5.77, and 4.72 and 5.99: it measured the fill as a screen shows it, each component in 8 bits.
+  assert.deepEqual(both.map((t) => shown(results, t, "button-text", "card", "press")), ["9.56", "5.74"], "D-202: the indicator on the pale fill");
+  assert.deepEqual(both.map((t) => shown(results, t, "text-secondary", "card", "press")), ["4.71", "5.96"], "D-202: the second line on the pale fill");
 });
 
 test("every pair in the file names a source and a minimum of 3 or 4.5", () => {

@@ -187,7 +187,7 @@ If step 10 waits for finance, its marks wait with it.
 - Read the mobile file, the density-mode files and the pack's density.json, in the change request that raises the pin. Until then the app shows Default, whatever mode finance chose (D-169, D-170).
 - Narrow controls are at least 48 wide, chip lines 16 apart, medium buttons keep a 48 touch area, the dense date picker's rows are 48 apart, and its marked day grows with the text (D-177).
 - An icon-only bar in light has a line and no pill (D-193). Keep tab names short (D-192).
-- An app that fills its current row draws the press and the hover there in `on-chip-on`, each at its own alpha; no token says so (D-214, once the council has approved it).
+- An app that fills its current row draws the press and the hover there in `on-chip-on`, each at its own alpha; no token says so (D-214).
 - Fields grow with the reader's text (D-212 and D-213, in their words).
 - The summary card's figure takes a smaller size where it does not fit on one line, and is never cut (D-208).
 - A comparison table that does not fit changes form as a whole; its amounts are never cut or broken (D-209).
@@ -270,6 +270,8 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 - 2026-12-30: both look-ups run, five pages in all, each with the owner's yes; the results are in section 6.
 - 2026-12-30: drafted after Design ended (66822f2), from section 4's trial; section 10's eight decisions asked one at a time and answered. The same day, after the advisor's reading of the draft (e1803bbe…868b): hover joins the press in decision 3, which now goes to the council as D-214; four more points in the release notes; OI-29 added to step 14. The owner is asking finance's council member for the pack's density mode.
 - 2026-12-31: steps 2 to 9 are done, one commit each: step 2 edc36d2, step 3 9f32de7, step 4 7b0f887, step 5 2a2b553, step 6 4302895, step 7 2d475a6, step 8 ab1e6ab, step 9 eef10df. The owner approved their wording of spec.md and the commits the same day.
+- 2026-12-31: the council approved D-214 as written, passed on by the owner the same day. Step 11 records it, and the approved sentence goes into spec.md 7.4.
+- 2026-12-31: step 10 is done, 3567c33.
 - 2026-12-31: finance's council member named Default, passed on by the owner the same day. Step 10 builds with it, so the finance pack's core copy gets nothing beyond the core's own changes (section 1).
 
 ## 12. Findings
