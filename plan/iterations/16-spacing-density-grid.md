@@ -276,6 +276,7 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 - 2026-12-31: step 10 is done, 3567c33.
 - 2026-12-31: step 11 is done, be328f4.
 - 2026-12-31: step 12 is done, fb8dc96. The advisor's check of it found that text on the pale current row falls below 4.5 to 1 (D-202). The owner's answer is recorded as D-215, and step 12a is added. The council approved D-215 as written, passed on by the owner the same day.
+- 2026-12-31: step 12a is done, 01cfb5d.
 - 2026-12-31: finance's council member named Default, passed on by the owner the same day. Step 10 builds with it, so the finance pack's core copy gets nothing beyond the core's own changes (section 1).
 
 ## 12. Findings

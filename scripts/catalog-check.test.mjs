@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { cssName, readLayers, tokenBlock, checkTokens, checkIcons, checkFonts, checkLayers, checkScripts, checkVars, checkOwnNames, checkAll } from "./catalog-check.mjs";
+import { cssName, readLayers, tokenBlock, checkTokens, checkIcons, checkFonts, checkLayers, checkScripts, checkVars, checkOwnNames, readModeValues, checkModes, checkAll } from "./catalog-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -114,6 +114,54 @@ test("outside the token block, the catalog's own variables are named --catalog-�
   assert.match(bad, /--page-bg: the catalog's own variables are named --catalog-…/);
   assert.match(bad, /--corp-color-page: the catalog's own variables are named --catalog-…/);
   assert.match(bad, /--sans: the catalog's own variables are named --catalog-…/);
+});
+
+// Iteration 16, step 13 (plan/iterations/16-spacing-density-grid.md, decision 4; D-168, D-169; spec.md 4.4): one marked
+// block per density mode, <style id="catalog-mode-compact"> and so on, each compared with the density files.
+const MODE_VALUES = {
+  compact: { "--corp-space-margin": "12px", "--corp-space-gap": "8px", "--corp-space-inset": "8px", "--corp-layout-gutter-medium": "8px", "--corp-layout-gutter-expanded": "16px" },
+  default: { "--corp-space-margin": "12px", "--corp-space-gap": "8px", "--corp-space-inset": "12px", "--corp-layout-gutter-medium": "16px", "--corp-layout-gutter-expanded": "24px" },
+  comfortable: { "--corp-space-margin": "16px", "--corp-space-gap": "12px", "--corp-space-inset": "16px", "--corp-layout-gutter-medium": "24px", "--corp-layout-gutter-expanded": "32px" },
+  sparse: { "--corp-space-margin": "24px", "--corp-space-gap": "20px", "--corp-space-inset": "20px", "--corp-layout-gutter-medium": "32px", "--corp-layout-gutter-expanded": "48px" },
+};
+const modeBlock = (mode, values, selector = `[data-mode="${mode}"]`) => `<style id="catalog-mode-${mode}">/* ${mode} */ ${selector} { ${Object.entries(values).map(([k, v]) => `${k}: ${v};`).join(" ")} }</style>`;
+const modes = (change = {}) => Object.entries({ ...MODE_VALUES, ...change }).filter(([, values]) => values).map(([mode, values]) => modeBlock(mode, values)).join("\n");
+const without = (values, name) => Object.fromEntries(Object.entries(values).filter(([k]) => k !== name));
+
+test("the density files give each mode its five values, Default's from base.tokens.json, as spec.md 4.4's table has them", () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(readModeValues(root)).map(([mode, values]) => [mode, Object.fromEntries(values)])), MODE_VALUES);
+});
+
+test("the real catalog holds one block per density mode, and right blocks pass", () => {
+  assert.deepEqual(checkModes(readFileSync(catalog, "utf8"), readModeValues(root)), []);
+  assert.deepEqual(checkModes(modes(), readModeValues(root)), []);
+});
+
+test("a missing mode block, a wrong value, a missing name and a name that does not belong there are each refused", () => {
+  const values = readModeValues(root);
+  assert.deepEqual(checkModes(modes({ sparse: null }), values), ['no <style id="catalog-mode-sparse"> block: the drawings take Sparse mode\'s values from it']);
+  assert.deepEqual(checkModes(modes({ compact: { ...MODE_VALUES.compact, "--corp-space-inset": "12px" } }), values), ["compact mode block: --corp-space-inset is 12px, Compact mode's space.inset is 8px"]);
+  assert.deepEqual(checkModes(modes({ default: { ...MODE_VALUES.default, "--corp-layout-gutter-expanded": "16px" } }), values), ["default mode block: --corp-layout-gutter-expanded is 16px, Default mode's layout.gutter-expanded is 24px"]);
+  assert.deepEqual(checkModes(modes({ comfortable: without(MODE_VALUES.comfortable, "--corp-layout-gutter-medium") }), values), ["comfortable mode block: no --corp-layout-gutter-medium; it holds all five of a mode's values"]);
+  assert.deepEqual(checkModes(modes({ sparse: { ...MODE_VALUES.sparse, "--corp-row-control-gap": "12px" } }), values), ["sparse mode block: --corp-row-control-gap does not belong there; a density mode sets only space.margin, space.gap, space.inset, layout.gutter-medium, layout.gutter-expanded"]);
+  assert.deepEqual(checkModes(modes({ sparse: { ...MODE_VALUES.sparse, "--catalog-x": "1px" } }), values), ["sparse mode block: --catalog-x does not belong there; a density mode sets only space.margin, space.gap, space.inset, layout.gutter-medium, layout.gutter-expanded"]);
+});
+
+test("a mode block that is there twice, is no mode's, sets a name twice or holds another rule is refused", () => {
+  const values = readModeValues(root);
+  assert.deepEqual(checkModes(modes() + modeBlock("compact", MODE_VALUES.compact), values), ['2 <style id="catalog-mode-compact"> blocks; one per density mode']);
+  assert.deepEqual(checkModes(modes() + modeBlock("dense", MODE_VALUES.compact), values), ['<style id="catalog-mode-dense">: dense is no density mode; they are compact, default, comfortable, sparse']);
+  const twice = modes({ compact: null }) + '<style id="catalog-mode-compact">[data-mode="compact"] { --corp-space-margin: 12px; --corp-space-margin: 12px; --corp-space-gap: 8px; --corp-space-inset: 8px; --corp-layout-gutter-medium: 8px; --corp-layout-gutter-expanded: 16px; }</style>';
+  assert.deepEqual(checkModes(twice, values), ["compact mode block: --corp-space-margin is set twice"]);
+  const other = modes({ compact: null }) + modeBlock("compact", MODE_VALUES.compact, '[data-mode="sparse"]');
+  assert.deepEqual(checkModes(other, values), ['compact mode block: it is one rule, [data-mode="compact"] { … }, and nothing else']);
+  const more = modes({ compact: null }) + modeBlock("compact", MODE_VALUES.compact).replace("</style>", " .card { padding: 0; }</style>");
+  assert.deepEqual(checkModes(more, values), ['compact mode block: it is one rule, [data-mode="compact"] { … }, and nothing else']);
+});
+
+test("a mode's block may hold --corp- names, as the token block does; another style block may not", () => {
+  assert.deepEqual(checkOwnNames(page() + modes()), []);
+  assert.deepEqual(checkOwnNames(page() + modeBlock("dense", { "--corp-space-gap": "8px" })), ["--corp-space-gap: the catalog's own variables are named --catalog-… (D-109)"]);
 });
 
 test("the command exits 1 on a broken catalog, 0 on the real one", () => {

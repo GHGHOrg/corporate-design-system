@@ -627,7 +627,7 @@ const VALUE_FILES = {
   density: { required: MODES.filter((m) => m !== "default").map((m) => m + TOKENS), optional: MODES.flatMap((m) => PLATFORMS.map((p) => `${m}.${p}${TOKENS}`)) },
 };
 const isValueFile = (folder, file) => VALUE_FILES[folder].required.includes(file) || VALUE_FILES[folder].optional.includes(file);
-const modeName = (mode) => `${mode[0].toUpperCase()}${mode.slice(1)} mode`;
+export const modeName = (mode) => `${mode[0].toUpperCase()}${mode.slice(1)} mode`;
 
 // { platforms, density, inPacks }: each folder's files by name, collected, or null for a file that is not one of its
 // own; and [pack, name] for each platforms or density folder, or file named like theirs, in a pack's folder.

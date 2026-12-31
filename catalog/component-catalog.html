@@ -24,10 +24,25 @@
 :root {
   --corp-radius-default: 8px;
   --corp-radius-checkbox: 4px;
+  --corp-space-0: 0px;
+  --corp-space-025: 1px;
+  --corp-space-050: 2px;
+  --corp-space-100: 4px;
+  --corp-space-150: 6px;
+  --corp-space-200: 8px;
+  --corp-space-300: 12px;
+  --corp-space-400: 16px;
+  --corp-space-500: 20px;
+  --corp-space-600: 24px;
+  --corp-space-800: 32px;
+  --corp-space-1000: 40px;
+  --corp-space-1200: 48px;
+  --corp-space-1600: 64px;
+  --corp-space-2000: 80px;
+  --corp-space-2400: 96px;
   --corp-space-margin: 12px;
   --corp-space-gap: 8px;
   --corp-space-inset: 12px;
-  --corp-space-100: 4px;
   --corp-space-touch: 48px;
   --corp-icon-size: 24px;
   --corp-icon-size-small: 20px;
@@ -50,6 +65,8 @@
   --corp-breakpoint-extra-large: 1600px;
   --corp-layout-column-min-width: 270px;
   --corp-layout-column-max-width: 528px;
+  --corp-layout-content-share: 0.9;
+  --corp-tile-min-width: 138px;
   --corp-rail-width: 96px;
   --corp-rail-item-gap: 4px;
   --corp-focus-ring-width: 2px;
@@ -229,6 +246,20 @@
   --corp-finance-color-cash: #4DD0E1;
 }
 </style>
+<style id="catalog-mode-compact">
+/* One block per density mode, its five values as the density files give them (D-168, D-169; Default's are base.tokens.json's);
+   scripts/catalog-check.mjs fails if one differs, is missing or does not belong there. The drawings of the modes and the grid read these. */
+[data-mode="compact"] { --corp-space-margin: 12px; --corp-space-gap: 8px; --corp-space-inset: 8px; --corp-layout-gutter-medium: 8px; --corp-layout-gutter-expanded: 16px; }
+</style>
+<style id="catalog-mode-default">
+[data-mode="default"] { --corp-space-margin: 12px; --corp-space-gap: 8px; --corp-space-inset: 12px; --corp-layout-gutter-medium: 16px; --corp-layout-gutter-expanded: 24px; }
+</style>
+<style id="catalog-mode-comfortable">
+[data-mode="comfortable"] { --corp-space-margin: 16px; --corp-space-gap: 12px; --corp-space-inset: 16px; --corp-layout-gutter-medium: 24px; --corp-layout-gutter-expanded: 32px; }
+</style>
+<style id="catalog-mode-sparse">
+[data-mode="sparse"] { --corp-space-margin: 24px; --corp-space-gap: 20px; --corp-space-inset: 20px; --corp-layout-gutter-medium: 32px; --corp-layout-gutter-expanded: 48px; }
+</style>
 <style>
 /* Page chrome follows the viewer's theme; the panels carry the system's two themes side by side, 1 CSS px = 1 dp. */
 :root { color-scheme: light dark; --catalog-page-bg: light-dark(#F4F6FA, #070F1F); --catalog-page-ink: light-dark(#0A1A36, #E6ECF5); --catalog-page-muted: light-dark(#4B5D75, #9DB0C9); --catalog-page-line: light-dark(#CED8E6, #1E2F4A); --catalog-sans: "Asap", system-ui, sans-serif; --catalog-cond: "Asap Condensed", "Asap", system-ui, sans-serif; --catalog-width: 360px; --catalog-text: 1; }
@@ -250,7 +281,7 @@ header, section { display: flex; flex-direction: column; gap: 10px; }
    The larger window keeps its width and scrolls sideways in a narrower page. */
 .panel { width: calc(var(--catalog-width) + 2px); max-width: 100%; background: var(--corp-color-page); color: var(--corp-color-text); border: 1px solid var(--catalog-page-line); border-radius: var(--corp-radius-default); padding: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-space-gap); font-family: var(--catalog-sans); }
 .panel.wide { width: 760px; max-width: none; } .larger { max-width: 100%; overflow-x: auto; }
-@media (max-width: 420px) { .wrap { padding-inline: 0; } header, section > h2, section > p, .layer-head, .wrap > p, .mode { padding-inline: 16px; } .panel:not(.wide) { width: var(--catalog-width); border-inline: 0; border-radius: 0; } }
+@media (max-width: 420px) { .wrap { padding-inline: 0; } header, section > h2, section > p, .layer-head, .wrap > p, .mode, .shot figcaption { padding-inline: 16px; } .panel:not(.wide) { width: var(--catalog-width); border-inline: 0; border-radius: 0; } }
 .lbl { font: 400 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-cond); color: var(--corp-color-text-secondary); }
 /* Text with no size of its own grows with the reader's text too. */
 .panel, [data-text] { font-size: calc(16px * var(--catalog-text)); }
@@ -428,7 +459,7 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 .screen { display: flex; gap: 0; min-height: 300px; border-radius: var(--corp-radius-default); overflow: hidden; border: 1px dashed var(--corp-color-divider); }
 .rail { min-width: var(--corp-rail-width); background: var(--corp-color-bar); padding-top: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-rail-item-gap); flex: none; }
 .rail .tab { flex: none; min-height: var(--corp-bar-height); } .rail.io .tab { min-height: var(--corp-bar-icon-only-height); }
-.content { flex: 1; padding: var(--corp-space-margin); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--corp-space-gap); align-content: start; }
+.content { flex: 1; padding: var(--corp-space-margin); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--corp-layout-column-min-width) * var(--catalog-text)), 1fr)); gap: var(--corp-space-gap) var(--corp-layout-gutter-medium); align-content: start; }
 .tabs { display: flex; border-bottom: 1px solid var(--corp-color-divider); }
 .tabs span { flex: 1; min-width: var(--corp-space-touch); min-height: var(--corp-space-touch); display: flex; align-items: center; justify-content: center; position: relative; color: var(--corp-color-text-secondary); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); }
 .tabs span.on { color: var(--corp-color-button-text); font-weight: 700; }
@@ -449,6 +480,30 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
 .ratio .field.dense { min-width: var(--corp-finance-field-ratio-width); justify-content: center; }
 .donut { width: var(--corp-finance-donut-size); height: var(--corp-finance-donut-size); margin: 0 auto; display: block; }
 .sw { width: var(--corp-finance-donut-swatch); height: var(--corp-finance-donut-swatch); border-radius: 50%; flex: none; }
+
+/* The spacing scale (4.4): each step's bar is the step itself. */
+.steps { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: var(--corp-space-200) var(--corp-space-300); } .steps .at { text-align: end; } .steps i { display: block; height: var(--corp-space-400); background: var(--corp-color-button-text); border-inline-start: 1px solid var(--corp-color-button-text); box-sizing: content-box; }
+
+/* Windows drawn to scale (4.4, iteration 16). A window is laid out at its real width, then drawn smaller where the page
+   has less room; the caption under it says so. The script takes every size from the tokens and the window's mode block. */
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 32px 24px; margin-top: 4px; } .shots { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 16px; }
+.shot { margin: 0; } .frame { overflow: hidden; box-sizing: content-box; border: 1px solid var(--catalog-page-line); }
+.shot figcaption { font: 400 13px/18px var(--catalog-sans); color: var(--catalog-page-muted); padding-top: 6px; } .shot figcaption b { display: block; font-weight: 500; color: var(--catalog-page-ink); }
+.panel.win { --catalog-side: 0px; --catalog-total: 100%; --catalog-split: none; --catalog-gutter: 0px; --catalog-tiles: 1; --catalog-tracks: 1; --catalog-span: 1; position: relative; max-width: none; padding: 0; border: 0; border-radius: 0; gap: 0; transform-origin: 0 0; flex-direction: row; } .panel.win.held { flex-direction: column; }
+/* The bar's colour lies under the window and the title band's, so no light line shows at their edges when it is drawn smaller. */
+.panel.win { background: var(--corp-color-bar); } .win .beside { background: linear-gradient(var(--corp-color-band) var(--corp-space-touch), var(--corp-color-page) 0); } .panel.win.dark .beside { background: var(--corp-color-page); }
+.win .bar { border-radius: 0; } .win [hidden] { display: none; }
+.win .beside { flex: 1; } .win .band { margin: 0; padding-inline: var(--catalog-side); }
+.win .in { width: var(--catalog-total); margin-inline: auto; padding-block: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-space-gap); }
+.win .cols { display: grid; grid-template-columns: var(--catalog-split); column-gap: var(--catalog-gutter); align-items: start; } .win .col { display: flex; flex-direction: column; gap: var(--corp-space-gap); }
+.win .tiles { display: grid; grid-template-columns: repeat(var(--catalog-tiles), minmax(0, 1fr)); gap: var(--catalog-gutter); } .tile { padding: var(--corp-space-inset); display: flex; flex-direction: column; gap: var(--corp-card-gap); }
+.win .tracks { display: grid; grid-template-columns: repeat(var(--catalog-tracks), minmax(0, 1fr)); column-gap: var(--catalog-gutter); row-gap: var(--corp-space-gap); padding-block: var(--corp-space-margin); position: relative; } .win .tracks .card { grid-column: span var(--catalog-span); min-height: var(--corp-space-touch); opacity: .8; }
+.win .under { position: absolute; inset: 0; display: grid; grid-template-columns: inherit; column-gap: inherit; } .win .under i { background: color-mix(in srgb, var(--corp-color-button-text) 22%, transparent); }
+/* A phone's bar stands at the bottom of the window; .rest, below the window's end, holds what scrolling brings into view. */
+.win .rest { overflow: hidden; background: var(--corp-color-page); }
+.win .fold { position: absolute; inset-inline: 0; border-top: 2px dashed var(--corp-color-button-text); }
+.gutters { display: grid; gap: var(--corp-space-300); } .gutters p { margin: 0; max-width: none; color: var(--corp-color-text); display: flex; flex-wrap: wrap; gap: var(--corp-space-100) var(--corp-space-400); } .gutters b { flex: 0 0 100%; color: inherit; } .gutters i { display: inline-block; vertical-align: middle; height: var(--corp-space-400); margin-inline-end: var(--corp-space-150); background: var(--corp-color-button-text); }
+.jump { display: flex; flex-wrap: wrap; gap: 0 20px; font: 500 14px/20px var(--catalog-sans); } .jump a { color: inherit; display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; }
 </style>
 </head>
 <body>
@@ -458,6 +513,7 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
   <p>The Corporate Design System's components (spec.md section 7), each drawn in the light theme and the dark theme from the token files. Every value comes from the token block at the top of this file, named after its token; every icon is its file in <b>icons/</b>; Asap comes from <b>fonts/</b>. <b>Sample text only</b>: each app writes its own words (spec.md rule 13). The core comes first; the <b>finance pack</b> follows in its own marked part. Charts and their states arrive with OI-7.</p>
   <div class="try"><label>Panel width <select id="width"><option>360</option><option>320</option></select></label><label>Text size <select id="text"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label></div>
   <p>The two selects are for trying out: a narrower phone, and a reader's larger text. They are not part of the system.</p>
+  <nav class="jump" aria-label="Spacing, density and layouts"><a href="#scale">Spacing scale</a><a href="#modes">Density modes</a><a href="#gutters">Gutters</a><a href="#tracks">Tracks</a><a href="#columns">Content columns</a><a href="#list">List and details</a><a href="#overview">Overview with tiles</a></nav>
 </header>
 
 <!-- ======================= The core: every app ======================= -->
@@ -684,13 +740,13 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
       <div class="field focus" style="width:max-content;min-width:180px;max-width:100%"><span class="fl">Start date</span><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar"></span></div></div>
     <div class="layer dp beside"><div class="dp-head"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-head">March 2027</span><span class="ib" data-icon="lucide/chevron-right"></span></div>
       <div class="dp-grid"><span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span><span class="wd">S</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d today">8</span><span class="d">9</span><span class="d sel">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div></div></div>
-  <div class="screen"><nav class="rail">
+  <div class="screen" data-mode="default"><nav class="rail">
       <span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span>
       <span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span>
       <span class="tab"><span class="pill ring-inv"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav>
     <div class="content"><div class="card ghost"></div><div class="card ghost"></div><div class="card ghost"></div><div class="card ghost"></div></div></div>
   <span class="lbl">The side rail, everywhere but a phone held upright: the bar's own tab, stacked; one tab with keyboard focus (focus-inverse). Content beside it in columns.</span>
-  <div class="screen"><nav class="rail io"><span class="tab on" role="img" aria-label="Today"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab" role="img" aria-label="Locked"><span data-icon="lucide/lock"></span><span class="line"></span></span><span class="tab" role="img" aria-label="More"><span data-icon="lucide/ellipsis"></span><span class="line"></span></span></nav>
+  <div class="screen" data-mode="default"><nav class="rail io"><span class="tab on" role="img" aria-label="Today"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab" role="img" aria-label="Locked"><span data-icon="lucide/lock"></span><span class="line"></span></span><span class="tab" role="img" aria-label="More"><span data-icon="lucide/ellipsis"></span><span class="line"></span></span></nav>
     <div class="content"><div class="card ghost"></div><div class="card ghost"></div></div></div>
   <span class="lbl">The rail with icons only, one of the three ways where the tabs do not all fit: the line in both themes, no pill</span>
 </template>
@@ -726,6 +782,100 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
   <span class="lbl">On a card, as on an About screen. The full logo is not drawn: it waits for a one-colour version</span>
 </template>
 
+<template id="t-scale">
+  <div class="steps">
+    <span class="t-small">space.0</span><span class="t-small num at" data-size-of="--corp-space-0"></span><i style="width:var(--corp-space-0)"></i>
+    <span class="t-small">space.025</span><span class="t-small num at" data-size-of="--corp-space-025"></span><i style="width:var(--corp-space-025)"></i>
+    <span class="t-small">space.050</span><span class="t-small num at" data-size-of="--corp-space-050"></span><i style="width:var(--corp-space-050)"></i>
+    <span class="t-small">space.100</span><span class="t-small num at" data-size-of="--corp-space-100"></span><i style="width:var(--corp-space-100)"></i>
+    <span class="t-small">space.150</span><span class="t-small num at" data-size-of="--corp-space-150"></span><i style="width:var(--corp-space-150)"></i>
+    <span class="t-small">space.200</span><span class="t-small num at" data-size-of="--corp-space-200"></span><i style="width:var(--corp-space-200)"></i>
+    <span class="t-small">space.300</span><span class="t-small num at" data-size-of="--corp-space-300"></span><i style="width:var(--corp-space-300)"></i>
+    <span class="t-small">space.400</span><span class="t-small num at" data-size-of="--corp-space-400"></span><i style="width:var(--corp-space-400)"></i>
+    <span class="t-small">space.500</span><span class="t-small num at" data-size-of="--corp-space-500"></span><i style="width:var(--corp-space-500)"></i>
+    <span class="t-small">space.600</span><span class="t-small num at" data-size-of="--corp-space-600"></span><i style="width:var(--corp-space-600)"></i>
+    <span class="t-small">space.800</span><span class="t-small num at" data-size-of="--corp-space-800"></span><i style="width:var(--corp-space-800)"></i>
+    <span class="t-small">space.1000</span><span class="t-small num at" data-size-of="--corp-space-1000"></span><i style="width:var(--corp-space-1000)"></i>
+    <span class="t-small">space.1200</span><span class="t-small num at" data-size-of="--corp-space-1200"></span><i style="width:var(--corp-space-1200)"></i>
+    <span class="t-small">space.1600</span><span class="t-small num at" data-size-of="--corp-space-1600"></span><i style="width:var(--corp-space-1600)"></i>
+    <span class="t-small">space.2000</span><span class="t-small num at" data-size-of="--corp-space-2000"></span><i style="width:var(--corp-space-2000)"></i>
+    <span class="t-small">space.2400</span><span class="t-small num at" data-size-of="--corp-space-2400"></span><i style="width:var(--corp-space-2400)"></i>
+  </div>
+  <span class="lbl">Fine steps, only inside a component: 025, 050 and 150. From 800 on, for larger spaces between parts of a screen. All others inside a component, and between components, cards and sections</span>
+</template>
+
+<template id="t-modes">
+  <div data-window="overview" data-w="360" data-h="640" data-mode="compact" data-parts="2" data-tiles="4" data-half>Compact mode</div>
+  <div data-window="overview" data-w="360" data-h="640" data-mode="default" data-parts="2" data-tiles="4" data-half>Default mode</div>
+  <div data-window="overview" data-w="360" data-h="640" data-mode="comfortable" data-parts="2" data-tiles="4" data-half>Comfortable mode</div>
+  <div data-window="overview" data-w="360" data-h="640" data-mode="sparse" data-parts="2" data-tiles="4" data-half>Sparse mode</div>
+  <div data-window="overview" data-w="1000" data-h="700" data-mode="compact" data-parts="4" data-tiles="4">Compact mode</div>
+  <div data-window="overview" data-w="1000" data-h="700" data-mode="default" data-parts="4" data-tiles="4">Default mode</div>
+  <div data-window="overview" data-w="1000" data-h="700" data-mode="comfortable" data-parts="4" data-tiles="4">Comfortable mode</div>
+  <div data-window="overview" data-w="1000" data-h="700" data-mode="sparse" data-parts="4" data-tiles="4">Sparse mode</div>
+</template>
+
+<template id="t-gutters">
+  <div class="gutters">
+    <p class="t-small"><b>Compact mode</b><span class="num" data-mode="compact"><i style="width:var(--corp-space-gap)"></i><span data-size-of="--corp-space-gap"></span> compact window</span><span class="num" data-mode="compact"><i style="width:var(--corp-layout-gutter-medium)"></i><span data-size-of="--corp-layout-gutter-medium"></span> medium</span><span class="num" data-mode="compact"><i style="width:var(--corp-layout-gutter-expanded)"></i><span data-size-of="--corp-layout-gutter-expanded"></span> expanded up</span></p>
+    <p class="t-small"><b>Default mode</b><span class="num" data-mode="default"><i style="width:var(--corp-space-gap)"></i><span data-size-of="--corp-space-gap"></span> compact window</span><span class="num" data-mode="default"><i style="width:var(--corp-layout-gutter-medium)"></i><span data-size-of="--corp-layout-gutter-medium"></span> medium</span><span class="num" data-mode="default"><i style="width:var(--corp-layout-gutter-expanded)"></i><span data-size-of="--corp-layout-gutter-expanded"></span> expanded up</span></p>
+    <p class="t-small"><b>Comfortable mode</b><span class="num" data-mode="comfortable"><i style="width:var(--corp-space-gap)"></i><span data-size-of="--corp-space-gap"></span> compact window</span><span class="num" data-mode="comfortable"><i style="width:var(--corp-layout-gutter-medium)"></i><span data-size-of="--corp-layout-gutter-medium"></span> medium</span><span class="num" data-mode="comfortable"><i style="width:var(--corp-layout-gutter-expanded)"></i><span data-size-of="--corp-layout-gutter-expanded"></span> expanded up</span></p>
+    <p class="t-small"><b>Sparse mode</b><span class="num" data-mode="sparse"><i style="width:var(--corp-space-gap)"></i><span data-size-of="--corp-space-gap"></span> compact window</span><span class="num" data-mode="sparse"><i style="width:var(--corp-layout-gutter-medium)"></i><span data-size-of="--corp-layout-gutter-medium"></span> medium</span><span class="num" data-mode="sparse"><i style="width:var(--corp-layout-gutter-expanded)"></i><span data-size-of="--corp-layout-gutter-expanded"></span> expanded up</span></p></div>
+  <span class="lbl">The gutter by window and mode: space.gap, layout.gutter-medium, layout.gutter-expanded</span>
+</template>
+
+<template id="t-tracks">
+  <div data-window="tracks" data-w="360" data-h="0" data-mode="default">A compact window</div>
+  <div data-window="tracks" data-w="700" data-h="0" data-mode="default">Medium</div>
+  <div data-window="tracks" data-w="1000" data-h="0" data-mode="default">Expanded</div>
+  <div data-window="tracks" data-w="1400" data-h="0" data-mode="default">Large</div>
+  <div data-window="tracks" data-w="1920" data-h="0" data-mode="default">Extra-large</div>
+  <div data-window="tracks" data-w="1000" data-h="0" data-mode="compact">Expanded, in Compact mode</div>
+  <div data-window="tracks" data-w="1000" data-h="0" data-mode="comfortable">Expanded, in Comfortable mode</div>
+  <div data-window="tracks" data-w="1000" data-h="0" data-mode="sparse">Expanded, in Sparse mode</div>
+</template>
+
+<template id="t-columns">
+  <div data-window="parts" data-w="360" data-h="800" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="800" data-h="1280" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="1280" data-h="800" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="1500" data-h="900" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="1500" data-h="900" data-mode="default" data-setting="narrow" data-parts="6">Six parts, narrow</div>
+  <div data-window="parts" data-w="1600" data-h="900" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="1920" data-h="1080" data-mode="default" data-parts="8">Eight parts, wide</div>
+  <div data-window="parts" data-w="1280" data-h="800" data-mode="default" data-parts="1">One part, wide</div>
+  <div data-window="parts" data-w="1280" data-h="800" data-mode="default" data-setting="narrow" data-parts="1">One part, narrow</div>
+</template>
+
+<template id="t-list">
+  <div data-window="list" data-w="360" data-h="800" data-mode="default" data-half>Phone, portrait: the list</div>
+  <div data-window="details" data-w="360" data-h="800" data-mode="default" data-half>Phone, portrait: the details, their own screen</div>
+  <div data-window="list" data-w="800" data-h="360" data-mode="default">Phone, landscape</div>
+  <div data-window="list" data-w="800" data-h="1280" data-mode="default">Tablet, portrait</div>
+  <div data-window="list" data-w="1280" data-h="800" data-mode="default">Tablet, landscape</div>
+</template>
+
+<template id="t-overview">
+  <div data-window="overview" data-w="360" data-h="800" data-mode="default" data-parts="4" data-tiles="4" data-half>Phone, portrait</div>
+  <div data-window="overview" data-w="360" data-h="800" data-mode="default" data-parts="4" data-tiles="3" data-half>Phone, portrait, three tiles</div>
+  <div data-window="overview" data-w="800" data-h="360" data-mode="default" data-parts="4" data-tiles="4">Phone, landscape</div>
+  <div data-window="overview" data-w="800" data-h="1280" data-mode="default" data-parts="4" data-tiles="4">Tablet, portrait</div>
+  <div data-window="overview" data-w="1280" data-h="800" data-mode="default" data-parts="4" data-tiles="4">Tablet, landscape</div>
+  <div data-window="overview" data-w="1280" data-h="800" data-mode="default" data-parts="4" data-tiles="5">Tablet, landscape, five tiles</div>
+</template>
+
+<!-- The windows' contents: one shell each, with the rail and the bar; the script shows the one the window has. -->
+
+<template id="w-tracks"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="t-title grow">Screen title</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="tracks"></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
+<template id="w-parts"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="t-title grow">Screen title</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="cols"><div class="card"><div class="pad"><span class="t-head">Part one</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part two</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div><div class="card"><div class="pad"><span class="t-head">Part three</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part four</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div><div class="card"><div class="pad"><span class="t-head">Part five</span><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part six</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div><div class="card"><div class="pad"><span class="t-head">Part seven</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part eight</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
+<template id="w-overview"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="t-title grow">Overview</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="summary"><span class="k">Headline figure</span><span class="t-big num figure">12,480</span><span class="t-one">A short line under the figure</span></div><div class="tiles"><div class="card tile"><span class="t-small sec">First group</span><span class="t-head num">$8,500.00</span></div><div class="card tile"><span class="t-small sec">Second group</span><span class="t-head num">$4,512.50</span></div><div class="card tile"><span class="t-small sec">Third group</span><span class="t-head num">$12,345.90</span></div><div class="card tile"><span class="t-small sec">Fourth group</span><span class="t-head num">$850.00</span></div><div class="card tile"><span class="t-small sec">Fifth group</span><span class="t-head num">$2,040.00</span></div></div><div class="cols"><div class="card"><div class="r"><span class="grow"><span class="t-name">First item</span><span class="t-small sec">12 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Second item</span><span class="t-small sec">9 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Third item</span><span class="t-small sec">2 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Fourth item</span><span class="t-small sec">27 February</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div></div><div class="card"><div class="pad"><span class="t-head">Part one</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part two</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div><div class="card"><div class="pad"><span class="t-head">Part three</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
+<template id="w-list"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="t-title grow">Items</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="cols"><div class="card"><div class="r"><span class="grow"><span class="t-name">First item</span><span class="t-small sec">12 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r cur line pale"><span class="grow"><b class="t-name">Second item</b><span class="t-small sec">9 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Third item</span><span class="t-small sec">2 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Fourth item</span><span class="t-small sec">27 February</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div></div><div class="card"><div class="pad"><span class="t-head">Second item</span><div class="kv"><span>Date</span><span>9 March</span></div><div class="kv"><span>Kind</span><span>Sample</span></div><div class="kv"><span>Amount</span><span>1,250.00</span></div><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
+<template id="w-details"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-title grow">Second item</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="card"><div class="pad"><span class="t-head">Details</span><div class="kv"><span>Date</span><span>9 March</span></div><div class="kv"><span>Kind</span><span>Sample</span></div><div class="kv"><span>Amount</span><span>1,250.00</span></div><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
 <section data-t="t-buttons" data-layer="core"><h2>Buttons, icon buttons and links</h2><p>One main action per screen is filled; every other action is an outline or text button (spec.md 7.1, rule 10). Hover is a lighter layer than pressed; the focus ring shows on keyboard focus only (4.5).</p></section>
 <section data-t="t-fields" data-layer="core"><h2>Fields</h2><p>Standard and dense, pick and date fields, an original value and a derived value (7.2).</p></section>
 <section data-t="t-long" data-layer="core"><h2>Fields with large text and long values</h2><p>A field grows with the reader's text, and no value is cut or shrunk (7.2; D-212, D-213). How a field shows that part of its value is out of view is the app's choice; here its edge fades. Assistive technology is told the value once, from the field.</p></section>
@@ -734,9 +884,17 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
 <section data-t="t-current" data-layer="core"><h2>The current row</h2><p>In a list beside its details, the row whose details are shown (7.4; D-202, D-214, D-215). The app picks one of the three ways and keeps to it. In use a list has one current row; here each way is drawn at rest, under a pointer, pressed and with keyboard focus. Assistive technology is told which row is current, on the web with <b>aria-current="true"</b>.</p></section>
 <section data-t="t-surfaces" data-layer="core"><h2>Surfaces and messages</h2><p>The title band, cards, the summary card, a notice, a warning line, a blocked card, nothing to enter, the done heading, a wizard step and a combined review (7.5).</p></section>
 <section data-t="t-layers" data-layer="core"><h2>Layers</h2><p>Every layer is drawn inside the window (rule 11): dialog, menu, choice layer and both date pickers (7.6).</p></section>
-<section data-t="t-wide" data-layer="core" data-wide><h2>Larger windows</h2><p>From medium up (breakpoint.medium), the date picker opens next to its field and the side rail replaces the bar; content is capped at layout.max-width in columns (4.4, 7.6, 7.7).</p></section>
+<section data-t="t-wide" data-layer="core" data-wide><h2>Larger windows</h2><p>From medium up (breakpoint.medium), the date picker opens next to its field and the side rail replaces the bar (7.6, 7.7). How content uses the width is drawn from <a href="#tracks">Tracks</a> on.</p></section>
 <section data-t="t-nav" data-layer="core"><h2>Navigation and data display</h2><p>The bottom bar's three variants, tabs inside a screen, and the comparison table (7.7, 7.8).</p></section>
 <section data-t="t-endorse" data-layer="core"><h2>Endorsement slot</h2><p>The group's endorsement mark, shown by branded-house and endorsed products in the places their pack names, today the About screen (spec.md 4.1, 7.10). Every form in text; the words at least type.body, the symbol at least icon.size. The mark drawn here is a stand-in: the artwork and its words come from the group brand team (D-155).</p></section>
+
+<section data-t="t-scale" id="scale" data-layer="core"><h2>The spacing scale</h2><p>One scale for web and mobile: a base unit of 4 and 16 steps, each named by its size times 25 (4.4; D-162 to D-164). A step is the same in every density mode. Each bar is as wide as its step.</p></section>
+<section data-t="t-modes" id="modes" data-layer="core" data-windows><h2>The four density modes</h2><p>The same screen in Compact, Default, Comfortable and Sparse mode, on a phone and in an expanded window (4.4; D-168, D-182). A mode changes the side margin, the gap between cards, the space inside cards and rows, and the gutters, so cards and rows grow with it; it never changes a component's own tokens. A pack names one mode for all its apps.</p></section>
+<section data-t="t-gutters" id="gutters" data-layer="core"><h2>Gutters</h2><p>The space between tracks, and so between content columns, set by the density mode (4.4; D-179, D-182, D-183).</p></section>
+<section data-t="t-tracks" id="tracks" data-layer="core" data-windows><h2>Tracks</h2><p>The grid's thin, equal divisions, tinted here: 4 in a compact window, 8 in medium, 12 from expanded up (4.4; D-181, D-197). The cards over them take the full width, a half, a third and a quarter, where the window allows it.</p></section>
+<section data-t="t-columns" id="columns" data-layer="core" data-windows><h2>Content columns</h2><p>The columns that hold cards and lists (4.4; D-180, D-195 to D-198). Wide is where every reader starts: from expanded up, the columns together take layout.content-share of the space beside the rail. A reader can switch to narrow, where no column is wider than layout.column-max-width; where the columns are not wider than that anyway, nothing changes. Larger text gives fewer columns.</p></section>
+<section data-t="t-list" id="list" data-layer="core" data-windows><h2>A list beside its details</h2><p>The first standard layout (4.4; D-201 to D-205). The two stand side by side once each is at least layout.column-min-width wide; the list takes a third. The row whose details are shown is the current row (7.4), here with the pale fill and the indicator. In a smaller window the details are a screen of their own with a back arrow, and no row is marked.</p></section>
+<section data-t="t-overview" id="overview" data-layer="core" data-windows><h2>An overview with tiles</h2><p>The second standard layout (4.4; D-206, D-207): the summary card across the full width, small tiles under it, then the other parts in columns. By default four tiles stand in a line, else two, else one; three where that leaves fewer places empty and takes no more lines.</p></section>
 
 <!-- ======================= The finance pack: apps that take it ======================= -->
 <h2 class="layer-head" data-layer="finance">The finance pack</h2>
@@ -817,7 +975,35 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     }
     return root;
   };
-  for (const s of document.querySelectorAll("section[data-t]")) {
+  // A window drawn to scale: its contents from its shell, its sizes from drawWindow() below.
+  const windows = [];
+  const windowOf = (spec, theme) => {
+    const shot = document.createElement("figure"), frame = document.createElement("div"), win = document.createElement("div"), cap = document.createElement("figcaption");
+    shot.className = "shot";
+    frame.className = "frame";
+    win.className = `panel win${theme === "dark" ? " dark" : ""}`;
+    Object.assign(win.dataset, spec.dataset);
+    win.append(document.getElementById(`w-${spec.dataset.window}`).content.cloneNode(true));
+    frame.append(win);
+    shot.append(frame, cap);
+    windows.push({ win, frame, cap, about: spec.textContent, parts: [...win.querySelectorAll(".cols > .card")], tiles: [...win.querySelectorAll(".tile")] });
+    return shot;
+  };
+  for (const s of document.querySelectorAll("section[data-windows]")) {
+    const themes = document.createElement("div");
+    themes.className = "themes";
+    for (const theme of ["light", "dark"]) {
+      const col = document.createElement("div"), m = document.createElement("div"), shots = document.createElement("div");
+      m.className = "mode";
+      m.textContent = theme === "light" ? "Light" : "Dark";
+      shots.className = "shots";
+      shots.append(...[...document.getElementById(s.dataset.t).content.children].map((spec) => windowOf(spec, theme)));
+      col.append(m, shots);
+      themes.append(col);
+    }
+    s.append(themes);
+  }
+  for (const s of document.querySelectorAll("section[data-t]:not([data-windows])")) {
     const t = document.getElementById(s.dataset.t);
     const pair = document.createElement("div");
     pair.className = "pair";
@@ -936,10 +1122,146 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     card.nextElementSibling.textContent = `${about}: ${form}`;
   };
 
+  // spec.md 4.4's grid: a window's tracks, gutter, side margin and content columns, from the tokens and its mode block.
+  // `room` is the space beside the rail, `text` the reader's text size (1 at 100%), `parts` how many parts there are.
+  const gridOf = (size, { width, room, text, parts, narrow }) => {
+    const expandedUp = width >= size("breakpoint-expanded"), medium = !expandedUp && width >= size("breakpoint-medium"), extraLarge = width >= size("breakpoint-extra-large");
+    const gutter = size(expandedUp ? "layout-gutter-expanded" : medium ? "layout-gutter-medium" : "space-gap");
+    const inside = room - 2 * size(expandedUp ? "layout-gutter-expanded" : "space-margin");
+    const least = size("layout-column-min-width") * text, widest = size("layout-column-max-width") * text;
+    const share = Math.min(inside, room * size("layout-content-share"));
+    const across = (n) => n * least + (n - 1) * gutter;
+    const several = expandedUp ? share : inside;
+    const most = extraLarge ? (3 * widest + 2 * gutter <= inside ? 4 : 3) : expandedUp || medium ? 2 : 1;
+    let columns = Math.min(most, parts);
+    while (columns > 1 && across(columns) > several) columns -= 1;
+    let total = columns > 1 ? several : expandedUp || medium ? Math.max(share, Math.min(widest, inside)) : inside;
+    // The reader's narrow setting; a compact window's one column fills it either way (D-195).
+    if (narrow && (medium || expandedUp)) total = Math.min(total, columns * widest + (columns - 1) * gutter);
+    return { tracks: expandedUp ? 12 : medium ? 8 : 4, gutter, columns, total, least, several, sideBySide: across(2) <= several, medium: medium || expandedUp };
+  };
+  // D-206, D-207: four tiles in a line, else two, else one; three where that leaves fewer places empty and takes no more lines.
+  const tilesInLine = (count, total, gutter, least) => {
+    const fits = (n) => n * least + (n - 1) * gutter <= total;
+    const lines = (n) => Math.ceil(count / n);
+    if (count === 2 && fits(2)) return 2;
+    if (fits(3) && lines(3) * 3 < lines(4) * 4 && lines(3) <= lines(4)) return 3;
+    return fits(4) ? 4 : fits(2) ? 2 : 1;
+  };
+  const inWords = (n) => String(Math.round(n));
+  const drawWindow = ({ win, cap, about, parts, tiles }) => {
+    const { window: kind, w, h, setting, parts: wanted, tiles: shown } = win.dataset;
+    const width = Number(w), height = Number(h), style = getComputedStyle(win), text = parseFloat(style.getPropertyValue("--catalog-text"));
+    const size = (name) => parseFloat(style.getPropertyValue(`--corp-${name}`));
+    win.style.transform = "none";
+    win.style.width = `${width}px`;
+    win.style.minHeight = `${height}px`;
+    win.querySelector(".fold")?.remove();
+    win.querySelector(".rest")?.remove();
+    win.querySelector(".beside").removeAttribute("style");
+    // The bar only on a phone held upright: a compact window of at least 480 in height (D-60).
+    const held = width < size("breakpoint-medium") && (height === 0 || height >= 480);
+    win.classList.toggle("held", held);
+    const rail = win.querySelector(".rail"), bar = win.querySelector(".bar");
+    rail.hidden = held;
+    bar.hidden = !held;
+    const room = width - (held ? 0 : rail.offsetWidth);
+    const count = kind === "tracks" || kind === "list" ? 2 : Number(wanted ?? 1);
+    const grid = gridOf(size, { width, room, text, parts: count, narrow: setting === "narrow" });
+    const { gutter, total } = grid;
+    let { columns } = grid;
+    const says = [];
+    const cols = win.querySelector(".cols");
+    if (kind === "list") {
+      columns = grid.sideBySide ? 2 : 1;
+      const third = (total - 2 * gutter) / 3, list = Math.max(grid.least, third);
+      win.style.setProperty("--catalog-split", columns === 2 ? `${list}px minmax(0, 1fr)` : "minmax(0, 1fr)");
+      parts[1].hidden = columns === 1;
+      // With one screen at a time, no row is marked (7.4).
+      for (const row of parts[0].querySelectorAll(".r")) if (row.querySelector("b")) for (const c of ["cur", "line", "pale"]) row.classList.toggle(c, columns === 2);
+      says.push(columns === 2 ? `list ${inWords(list)}, details ${inWords(total - gutter - list)}, gutter ${inWords(gutter)}` : "one screen at a time: the list");
+    } else if (cols) {
+      win.style.setProperty("--catalog-split", `repeat(${columns}, minmax(0, 1fr))`);
+      const used = parts.slice(0, count), each = Math.ceil(used.length / columns);
+      cols.replaceChildren(...Array.from({ length: columns }, (_, i) => make("div", "col", ...used.slice(i * each, (i + 1) * each))));
+      const column = (total - (columns - 1) * gutter) / columns;
+      says.push(columns > 1 ? `${columns} columns of ${inWords(column)}, gutter ${inWords(gutter)}` : `one column of ${inWords(column)}`);
+    }
+    if (kind === "tracks") {
+      const { tracks } = grid, area = win.querySelector(".tracks");
+      win.style.setProperty("--catalog-tracks", tracks);
+      const under = make("div", "under", ...Array.from({ length: tracks }, () => make("i", "")));
+      const cards = [1, 2, 3, 4].filter((n) => tracks % n === 0 && (n < 4 || tracks > 4)).flatMap((n) => Array.from({ length: n }, () => {
+        const card = make("div", "card");
+        card.style.setProperty("--catalog-span", tracks / n);
+        return card;
+      }));
+      area.replaceChildren(under, ...cards);
+      says.push(`${tracks} tracks of ${((total - (tracks - 1) * gutter) / tracks).toFixed(1)}, gutter ${inWords(gutter)}`);
+    }
+    win.style.setProperty("--catalog-total", `${total}px`);
+    win.style.setProperty("--catalog-side", `${(room - total) / 2}px`);
+    win.style.setProperty("--catalog-gutter", `${gutter}px`);
+    if (tiles.length > 0) {
+      const used = tiles.slice(0, Number(shown));
+      win.querySelector(".tiles").replaceChildren(...used);
+      const need = Math.max(...used.map((t) => textWidth(t.querySelector(".num")))) + 2 * size("space-inset");
+      const line = tilesInLine(used.length, total, gutter, Math.max(size("tile-min-width") * text, need));
+      win.style.setProperty("--catalog-tiles", line);
+      says.unshift(`${used.length} tiles, ${line} in a line`);
+    }
+    if (kind !== "details") says.push(`${inWords((room - total) / 2)} at each side`);
+    cap.replaceChildren(make("b", "", `${about}, ${height > 0 ? `${width} by ${height}` : `${width} wide`}`), says.length ? `${says.join("; ").replace(/^./, (c) => c.toUpperCase())}. ` : "");
+  };
+  // Then each window is drawn as large as the page has room for, never larger than it is, and its caption says how large.
+  // The top of the first line of text or icon that a cut at `at` would slice, else the cut itself, in the window's own pixels.
+  const wholeLineAt = (win, at) => {
+    const top = win.getBoundingClientRect().top, range = document.createRange(), walk = document.createTreeWalker(win.querySelector(".in"), NodeFilter.SHOW_TEXT);
+    const boxes = [...win.querySelectorAll(".in svg")].map((v) => v.getBoundingClientRect());
+    while (walk.nextNode()) {
+      range.selectNodeContents(walk.currentNode);
+      boxes.push(...range.getClientRects());
+    }
+    return Math.min(at, ...boxes.filter((b) => b.top - top < at && b.bottom - top > at).map((b) => b.top - top));
+  };
+  // A phone whose content is longer than its window: the bar at the window's bottom, the content cut above it, and below the
+  // window's end the rest, starting with a whole line.
+  const holdBar = (win, height, gap) => {
+    const beside = win.querySelector(".beside"), bar = win.querySelector(".bar"), inner = beside.querySelector(".in");
+    const seen = height - bar.offsetHeight, full = beside.offsetHeight, from = wholeLineAt(win, seen), start = from < seen ? from - gap : seen;
+    const rest = make("div", "rest", inner.cloneNode(true));
+    rest.firstChild.style.marginTop = `${inner.offsetTop - start}px`;
+    rest.style.height = `${full - start}px`;
+    beside.style.cssText = `flex: none; height: ${seen}px; overflow: hidden`;
+    bar.after(rest);
+  };
+  const scaleWindow = ({ win, frame, cap }) => {
+    const room = frame.closest(".shots").clientWidth - 2, height = Number(win.dataset.h);
+    const drawn = Math.floor("half" in win.dataset && room > 480 ? (room - 18) / 2 : room);
+    const width = Number(win.dataset.w), scale = Math.min(1, drawn / width);
+    const held = win.classList.contains("held");
+    if (height > 0 && win.offsetHeight > height + 1) {
+      if (held) holdBar(win, height, parseFloat(getComputedStyle(win).getPropertyValue("--corp-space-100")));
+      const fold = make("div", "fold");
+      fold.style.top = `${height}px`;
+      win.append(fold);
+    }
+    frame.style.width = `${width * scale}px`;
+    frame.style.height = `${win.offsetHeight * scale}px`;
+    frame.parentElement.style.width = `${width * scale + 2}px`;
+    win.style.transform = scale < 1 ? `scale(${scale})` : "none";
+    cap.append(scale < 1 ? `Drawn at ${Math.round(scale * 100)}%; the real window is ${width} wide.` : "Drawn at its real size.", win.querySelector(".fold") ? (held ? " The dashed line is where the window ends, under its bar; below it is the rest, which scrolling brings into view above the bar." : " The dashed line is where the window ends; the rest is reached by scrolling.") : "");
+    frame.setAttribute("role", "img");
+    frame.setAttribute("aria-label", cap.textContent);
+  };
+
   const fit = () => {
+    windows.forEach(drawWindow);
     document.querySelectorAll(".field").forEach(fitField);
     document.querySelectorAll(".figure").forEach(fitFigure);
     document.querySelectorAll(".card:has(> .cmp, > .one)").forEach(fitTable);
+    windows.forEach(scaleWindow);
+    for (const el of document.querySelectorAll("[data-size-of]")) el.textContent = String(parseFloat(getComputedStyle(el).getPropertyValue(el.dataset.sizeOf)));
   };
   // D-214: the filled row's press and hover are on-chip-on at the alpha of the press and the hover token.
   for (const panel of document.querySelectorAll(".panel")) {

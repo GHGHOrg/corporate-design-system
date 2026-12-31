@@ -4,8 +4,11 @@
 //   colours), each custom property named after a token of the core or a pack as the web outputs name it (--corp- and
 //   dots as hyphens: --corp-color-main-action, --corp-finance-color-gain; D-109), with that token's value in that
 //   theme, and never a deprecated token.
+// - Density modes (iteration 16, step 13; its plan's decision 4; D-168, D-169): one <style id="catalog-mode-<mode>"> per
+//   mode, exactly [data-mode="<mode>"] { … } with that mode's five values as the density files give them, so the drawings
+//   of the modes and the grid take them from there and cannot drift.
 // - Variables (iteration 11, D-109): every var(--…) names a variable the catalog declares; outside the token block
-//   the catalog's own variables are named --catalog-….
+//   and the mode blocks the catalog's own variables are named --catalog-….
 // - Icons: its <script id="catalog-icons" type="application/json"> maps "lucide/<name>" (icons/lucide/) and
 //   "<pack>/lucide/<name>" (icons/<pack>/lucide/) to markup equal to the file's own, byte for byte once whitespace
 //   is set aside.
@@ -21,7 +24,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readTokens, readPacks, resolveToken } from "./token-check.mjs";
+import { readTokens, readPacks, readValueFiles, valuesFor, resolveToken, MODES, DENSITY_TOKENS, modeName } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -102,6 +105,56 @@ export function checkTokens(block, layers) {
   return problems;
 }
 
+// Each density mode's five values, { compact: Map(CSS name -> written value), … }: the core's sizes in that mode, Default's
+// being base.tokens.json's, as the outputs read them (scripts/token-check.mjs's valuesFor()).
+export function readModeValues(root) {
+  const dir = join(root, "tokens");
+  const { base } = readTokens(dir);
+  const files = readValueFiles(dir);
+  const valueIn = (tokens, name) => {
+    const { token, error } = resolveToken(tokens, name);
+    if (error) throw new Error(error);
+    return written(token);
+  };
+  return Object.fromEntries(MODES.map((mode) => {
+    const tokens = valuesFor(base, files, undefined, mode);
+    return [mode, new Map(DENSITY_TOKENS.map((name) => [cssName(name), valueIn(tokens, name)]))];
+  }));
+}
+
+export function checkModes(html, values) {
+  const problems = [];
+  const blocks = [...html.matchAll(/<style id="catalog-mode-([^"]*)">([\s\S]*?)<\/style>/g)].map((m) => ({ mode: m[1], css: m[2].replace(/\/\*[\s\S]*?\*\//g, "").trim() }));
+  for (const { mode } of blocks) if (!MODES.includes(mode)) problems.push(`<style id="catalog-mode-${mode}">: ${mode} is no density mode; they are ${MODES.join(", ")}`);
+  const tokenOf = new Map(DENSITY_TOKENS.map((name) => [cssName(name), name]));
+  for (const mode of MODES) {
+    const own = blocks.filter((b) => b.mode === mode);
+    if (own.length !== 1) {
+      problems.push(own.length === 0 ? `no <style id="catalog-mode-${mode}"> block: the drawings take ${modeName(mode)}'s values from it` : `${own.length} <style id="catalog-mode-${mode}"> blocks; one per density mode`);
+      continue;
+    }
+    const at = `${mode} mode block`;
+    const open = `[data-mode="${mode}"] {`;
+    const { css } = own[0];
+    if (!css.startsWith(open) || css.indexOf("}") !== css.length - 1) {
+      problems.push(`${at}: it is one rule, ${open} … }, and nothing else`);
+      continue;
+    }
+    const seen = new Set();
+    for (const decl of css.slice(open.length, -1).split(";").map((d) => d.trim()).filter(Boolean)) {
+      const colon = decl.indexOf(":");
+      const prop = decl.slice(0, colon < 0 ? undefined : colon).trim();
+      const value = colon < 0 ? "" : decl.slice(colon + 1).trim();
+      if (!tokenOf.has(prop)) problems.push(`${at}: ${prop} does not belong there; a density mode sets only ${DENSITY_TOKENS.join(", ")}`);
+      else if (seen.has(prop)) problems.push(`${at}: ${prop} is set twice`);
+      else if (!same(value, values[mode].get(prop))) problems.push(`${at}: ${prop} is ${value}, ${modeName(mode)}'s ${tokenOf.get(prop)} is ${values[mode].get(prop)}`);
+      seen.add(prop);
+    }
+    for (const prop of tokenOf.keys()) if (!seen.has(prop)) problems.push(`${at}: no ${prop}; it holds all five of a mode's values`);
+  }
+  return problems;
+}
+
 // An SVG's inner markup with whitespace set aside, so a file and its copy in the catalog compare equal.
 const inner = (svg) => {
   const start = svg.indexOf(">", svg.indexOf("<svg"));
@@ -159,9 +212,9 @@ export function checkVars(html) {
   return [...used].filter((name) => !defined.has(name)).map((name) => `var(${name}) names no variable the catalog defines`);
 }
 
-// Outside the token block, every custom property the catalog declares is its own and named --catalog-… (D-109).
+// Outside the token block and the mode blocks, every custom property the catalog declares is its own and named --catalog-… (D-109).
 export function checkOwnNames(html) {
-  const rest = html.replace(/<style id="catalog-tokens">[\s\S]*?<\/style>/, "");
+  const rest = html.replace(/<style id="catalog-tokens">[\s\S]*?<\/style>/, "").replace(/<style id="catalog-mode-([^"]*)">[\s\S]*?<\/style>/g, (block, mode) => (MODES.includes(mode) ? "" : block));
   const declared = new Set([...rest.matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)].map((m) => m[1]));
   return [...declared].filter((name) => !name.startsWith("--catalog-")).map((name) => `${name}: the catalog's own variables are named --catalog-… (D-109)`);
 }
@@ -172,7 +225,7 @@ export function checkLayers(html) {
 
 export function checkAll(catalogPath, root) {
   const html = readFileSync(catalogPath, "utf8");
-  return [...checkTokens(tokenBlock(html), readLayers(root)), ...checkIcons(html, root), ...checkFonts(html, root), ...checkLayers(html), ...checkScripts(html), ...checkVars(html), ...checkOwnNames(html)];
+  return [...checkTokens(tokenBlock(html), readLayers(root)), ...checkModes(html, readModeValues(root)), ...checkIcons(html, root), ...checkFonts(html, root), ...checkLayers(html), ...checkScripts(html), ...checkVars(html), ...checkOwnNames(html)];
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
