@@ -1061,7 +1061,9 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     }
     if (!value || textWidth(value) <= value.getBoundingClientRect().width + 0.05) return;
     field.classList.add("more");
-    const whole = make("div", "whole", ...(field.nextElementSibling?.classList.contains("note") ? ["New: "] : []), make("span", "", ...breakable(value.textContent)));
+    const number = make("span", "");
+    number.append(...breakable(value.textContent));
+    const whole = make("div", "whole", ...(field.nextElementSibling?.classList.contains("note") ? ["New: "] : []), number);
     whole.setAttribute("aria-hidden", "true");
     field.after(whole);
   };
