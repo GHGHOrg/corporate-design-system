@@ -102,82 +102,82 @@ Each step: git status first, the checks and the report after, then a stop; one s
 12a. **Text on the pale current row** (D-215, which corrects D-202; added 2026-12-31). First, D-215 recorded with the council's approval, with this step and step 17's rule. Then, in the same commit: the sentences in spec.md 7.4 and 7.8, their wording shown first; the row drawn in the catalog, all its text in `text`, a gain and a loss too; contrast-check measures a pair on two layers, with a failing test first; and the pairs for this row's text, its chevron and its indicator under a hover and a press. *No value changes.*
 13. **The catalog's scale, modes, grid and layouts.** Drawn: the 16 steps; the same screen in the four density modes; the tracks and gutters by window width; the content columns, wide and narrow; a list beside its details and an overview with tiles, each in portrait and landscape (intent-cr-11 outcome 3). Its text on `layout.max-width` goes. The owner looks before the commit.
 14. **Documents**, each wording shown first. README.md: "The breakpoints are the same on Android and the web" becomes what D-166 says; the row on shape and spacing; the platform files and density.json among the files an app may read; the deprecation marks. CLAUDE.md: section 3 (the new files), section 8 (the checks, the generators, the contrast check), and section 4 read against step 10's line. plan/open-items.md: OI-8, OI-14, OI-15 (the layouts a pack may narrow now exist), OI-22, the rule of thumb, and a new item, OI-29: a press and a hover hardly show on a selected filter chip, nor on a date picker's picked day, whose fill is the filled current row's `chip-on`; to be settled by its own change request. Another new item, OI-30 (D-215): on an ordinary pressed row in light, the finance pack's gains and losses fall to 4.38 and 4.32 to 1, where text needs 4.5; to be settled by its own change request. A third, OI-31: in Compact and Default mode, in windows under 840 wide, the focus ring of the title band's outermost icons falls 4 outside the screen; new in this release, since D-184 moved these icons outwards; to be settled by its own change request. The release notes for the first app, drafted (below).
-15. **The last search.** `iteration 16`, `planned`, `Until then` and `until then` in spec.md, README.md, the catalog and the token files; each hit removed or shown to be another item's. Section 2's row C8 and section 9's point 17 brought level. spec.md read whole against the built files. The two tables below ticked off.
+15. **The last search.** `iteration 16`, `planned`, `Until then` and `until then` in spec.md, README.md, the catalog and the token files; each hit removed or shown to be another item's. Section 2's row C8 and section 9's point 17 brought level. spec.md read whole against the built files; its older differences and a missing contrast pair become a new item, OI-32, to be settled by its own change request. Another new item, OI-33: in dark, the outline button's text on the summary card falls to 4.09 to 1 under a hover and 3.67 when pressed, where text needs 4.5; older than this iteration; to be settled by its own change request. The two tables below ticked off.
 16. **Test.** The pull request opened as a draft, with the owner's yes, so the rehearsal builds the release files. They are compared with v1.8.0's published ones: the same names, six files different, and in those only section 1's names, values and marks. The name guard passes. The browser proof rerun; proof/release-files/ holds an earlier run's 92 files, so say so and ask before overwriting them. The Android proof by decision 7.
 17. **Deploy.** Review against intent-cr-11, spec.md and this file, findings by severity in section 12; the pull request marked ready; the notes finished. **Nothing is merged or released before the council has approved D-214 and D-215 and finance has named its mode.** The owner merges, tags and publishes after `rebuild` passes; the immutable check run and recorded; then the merge record.
 
 **Every "planned, iteration 16" mark** (28 in spec.md at 66822f2, with their lines there), the step that builds the part and the step that removes the mark:
 
-| spec.md | Line | Built at | Mark removed at |
-|---|---|---|---|
-| 4.1 Platform and density values | 130 | 8, 9, 10 | 10 |
-| 4.1 Deprecation, no equal value | 134 | 7 | 7 |
-| 4.4 The spacing scale | 282 | 2 to 4 | 4 |
-| 4.4 Spacing, roomier cards | 304 | 4 | 4 |
-| 4.4 Content width | 306 | 5, 7, 13 | 13 |
-| 4.4 Content columns | 307 | 6, 13 | 13 |
-| 4.4 Single column | 308 | 5, 13 | 13 |
-| 4.4 Density modes and dense sizes | 310 | 8 to 10 | 10 |
-| 4.4 Tracks | 320 | 5, 13 | 13 |
-| 4.4 Gutter | 321 | 5, 13 | 13 |
-| 4.4 A list beside its details | 322 | 13 | 13 |
-| 4.4 An overview with tiles | 327 | 5, 13 | 13 |
-| 4.4 Component sizes, `tile.*` | 330 | 5 | 5 |
-| 4.4 Shared or per platform | 331 | 8, 9 | 9 |
-| 4.7 Platform and density in the outputs | 381 | 9, 10 | 10 |
-| 4.7 Deprecated tokens | 385 | 7 | 7 |
-| 4.7.1 Deprecated names in the CSS | 397 | 7 | 7 |
-| 4.7.1 The JSON's `deprecated` field | 403 | 7 | 7 |
-| 4.7.2 Deprecated names | 414 | 7 | 7 |
-| 7.2 Dense fields, `space.100` | 512 | 2 | 4 |
-| 7.3 Filter chip | 529 | 5, 12 | 12 |
-| 7.4 Dense row | 534 | 8 to 10 | 10 |
-| 7.4 Current row | 536 | 5, 11, 12 | 12 |
-| 7.5 Title band, the placing | 547 | 7, 12 | 12 |
-| 7.5 Summary card's figure | 549 | 5, 12 | 12 |
-| 7.6 Dialog, 528 | 561 | 6 | 6 |
-| 7.8 Comparison table | 587 | 12 | 12 |
-| 7.10 Clear space, `space.200` | 618 | 2 | 4 |
+| spec.md | Line | Built at | Mark removed at | Done, proven by |
+|---|---|---|---|---|
+| 4.1 Platform and density values | 130 | 8, 9, 10 | 10 | yes: built ab1e6ab, eef10df, 3567c33; mark removed 3567c33 |
+| 4.1 Deprecation, no equal value | 134 | 7 | 7 | yes: built 2d475a6; mark removed 2d475a6 |
+| 4.4 The spacing scale | 282 | 2 to 4 | 4 | yes: built edc36d2, 9f32de7, 7b0f887; mark removed 7b0f887 |
+| 4.4 Spacing, roomier cards | 304 | 4 | 4 | yes: built 7b0f887; mark removed 7b0f887 |
+| 4.4 Content width | 306 | 5, 7, 13 | 13 | yes: built 2a2b553, 2d475a6, 75d887e; mark removed 75d887e |
+| 4.4 Content columns | 307 | 6, 13 | 13 | yes: built 4302895, 75d887e; mark removed 75d887e |
+| 4.4 Single column | 308 | 5, 13 | 13 | yes: built 2a2b553, 75d887e; mark removed 75d887e |
+| 4.4 Density modes and dense sizes | 310 | 8 to 10 | 10 | yes: built ab1e6ab, eef10df, 3567c33; mark removed 3567c33 |
+| 4.4 Tracks | 320 | 5, 13 | 13 | yes: built 2a2b553, 75d887e; mark removed 75d887e |
+| 4.4 Gutter | 321 | 5, 13 | 13 | yes: built 2a2b553, 75d887e; mark removed 75d887e |
+| 4.4 A list beside its details | 322 | 13 | 13 | yes: built 75d887e; mark removed 75d887e |
+| 4.4 An overview with tiles | 327 | 5, 13 | 13 | yes: built 2a2b553, 75d887e; mark removed 75d887e |
+| 4.4 Component sizes, `tile.*` | 330 | 5 | 5 | yes: built 2a2b553; mark removed 2a2b553 |
+| 4.4 Shared or per platform | 331 | 8, 9 | 9 | yes: built ab1e6ab, eef10df; mark removed eef10df |
+| 4.7 Platform and density in the outputs | 381 | 9, 10 | 10 | yes: built eef10df, 3567c33; mark removed 3567c33 |
+| 4.7 Deprecated tokens | 385 | 7 | 7 | yes: built 2d475a6; mark removed 2d475a6 |
+| 4.7.1 Deprecated names in the CSS | 397 | 7 | 7 | yes: built 2d475a6; mark removed 2d475a6 |
+| 4.7.1 The JSON's `deprecated` field | 403 | 7 | 7 | yes: built 2d475a6; mark removed 2d475a6 |
+| 4.7.2 Deprecated names | 414 | 7 | 7 | yes: built 2d475a6; mark removed 2d475a6 |
+| 7.2 Dense fields, `space.100` | 512 | 2 | 4 | yes: built edc36d2; mark removed 7b0f887 |
+| 7.3 Filter chip | 529 | 5, 12 | 12 | yes: built 2a2b553, fb8dc96; mark removed fb8dc96 |
+| 7.4 Dense row | 534 | 8 to 10 | 10 | yes: built ab1e6ab, eef10df, 3567c33; mark removed 3567c33 |
+| 7.4 Current row | 536 | 5, 11, 12 | 12 | yes: built 2a2b553, be328f4, fb8dc96; mark removed fb8dc96 |
+| 7.5 Title band, the placing | 547 | 7, 12 | 12 | yes: built 2d475a6, fb8dc96; mark removed fb8dc96 |
+| 7.5 Summary card's figure | 549 | 5, 12 | 12 | yes: built 2a2b553, fb8dc96; mark removed fb8dc96 |
+| 7.6 Dialog, 528 | 561 | 6 | 6 | yes: built 4302895; mark removed 4302895 |
+| 7.8 Comparison table | 587 | 12 | 12 | yes: built fb8dc96; mark removed fb8dc96 |
+| 7.10 Clear space, `space.200` | 618 | 2 | 4 | yes: built edc36d2; mark removed 7b0f887 |
 
 If step 10 waits for finance, its marks wait with it.
 
 **Every Build duty in D-162 to D-213:**
 
-| Decision | Duty | Step |
-|---|---|---|
-| D-162 | the 16 steps; the check on spacing tokens; 0 written correctly | 2, 4 |
-| D-163 | the steps by size in every output, with a test | 2 |
-| D-164 | the references; the check with its one exception; byte-identical outputs; how the check knows a spacing token (decision 2) | 3, 4 |
-| D-165 | the slot's floor on `space.200`: a rule with no token; not checked, since both measures start at 24 | 4 (the mark) |
-| D-166 | platform values equal at the start; README.md's line | 8, 14 |
-| D-167 | `space.inset` 12; the notes | 4, 14 |
-| D-168, D-179, D-182, D-183 | the four modes' values; the gutters; the notes on Default | 5, 8, 14 |
-| D-169 | the files, the closed lists, the order, name-check, the made-up web and mobile values, OI-8, the notes | 8, 9, 14 |
-| D-170 | density.json, its check, CLAUDE.md section 4's line | 10 |
-| D-171 | one mode for both platforms: no key per platform | 10 |
-| D-172 | no density.json in a house-of-brands pack | 10 |
-| D-173 | none here; the files and the check come with OI-16 | none |
-| D-174 | the platform list's component sizes; the report where both lists hold a token | 8 |
-| D-175, D-176 | none: no smaller size is defined; the notes | 14 |
-| D-177 | `chip.row-gap` and its check; the catalog; the notes | 5, 8, 12, 14 |
-| D-178 | none: `chip.item-gap` stays 6 | 3 (its reference) |
-| D-180 | the column limits; the catalog | 6, 13 |
-| D-181 | the tracks drawn | 13 |
-| D-184 | `band.side` deprecated; the title band drawn; OI-9; the notes | 7, 12, 14 |
-| D-185, D-189 | none: the window's width decides; the layouts drawn in landscape | 13 |
-| D-186 to D-188, D-190 to D-192, D-194 | rules for apps, already in spec.md; the dialog's 528; the notes | 6, 14 |
-| D-193 | the contrast pair in light; the catalog; the notes | 11, 12, 14 |
-| D-195 to D-198 | `layout.content-share`; the columns drawn, wide and narrow | 5, 13 |
-| D-199 | the second form and its short list; both names deprecated; OI-9; the catalog's lines | 7 |
-| D-200 | the marks; the list of 22; OI-22 | 7, 14 |
-| D-201, D-203 to D-205 | the list beside its details drawn; D-205's look-up | 13, look-up 2 |
-| D-202 | `row.indicator-width`; the three ways; the pairs; the press on the filled row, and the hover with it (decision 3, D-214); the look-up; the text on the pale row (D-215) | 1, 5, 11, 12, 12a, look-up 1 |
-| D-206, D-207 | `tile.min-width`; the overview drawn | 5, 13 |
-| D-208 | the fallback's description; the figure's smaller sizes drawn; the notes | 5, 12, 14 |
-| D-209 | the three forms drawn; the notes | 12, 14 |
-| D-210 | the closed lists as written out; the chip check per platform | 8 |
-| D-211 | a mode never changes a dense size's own tokens: none of them on the modes' list | 8 |
-| D-212, D-213 | the fields drawn; the notes, whose wording they give | 12, 14 |
+| Decision | Duty | Step | Done, proven by |
+|---|---|---|---|
+| D-162 | the 16 steps; the check on spacing tokens; 0 written correctly | 2, 4 | yes: edc36d2, 7b0f887; check 12 in scripts/token-check.mjs; the tests on 0 in web-tokens and android-tokens |
+| D-163 | the steps by size in every output, with a test | 2 | yes: edc36d2; the test "the spacing scale: 16 steps by size" for the CSS, the JSON and Android |
+| D-164 | the references; the check with its one exception; byte-identical outputs; how the check knows a spacing token (decision 2) | 3, 4 | yes: 9f32de7, no output changed against edc36d2 (compared again at step 15); 7b0f887, check 12 and its list `NOT_SPACING` |
+| D-165 | the slot's floor on `space.200`: a rule with no token; not checked, since both measures start at 24 | 4 (the mark) | yes: 7b0f887; spec.md 7.10 |
+| D-166 | platform values equal at the start; README.md's line | 8, 14 | yes: ab1e6ab, both platform files hold no value (check 15's test on the real files); README.md in 98dff33 |
+| D-167 | `space.inset` 12; the notes | 4, 14 | yes: 7b0f887; the notes' first table, 98dff33 |
+| D-168, D-179, D-182, D-183 | the four modes' values; the gutters; the notes on Default | 5, 8, 14 | yes: 2a2b553, ab1e6ab, tokens/density/; the notes, 98dff33 |
+| D-169 | the files, the closed lists, the order, name-check, the made-up web and mobile values, OI-8, the notes | 8, 9, 14 | yes: ab1e6ab, eef10df, check 15, name-check, the made-up values' tests in scripts/token-layers.test.mjs; OI-8 and the notes, 98dff33 |
+| D-170 | density.json, its check, CLAUDE.md section 4's line | 10 | yes: 3567c33; tokens/finance/density.json, check 16, CLAUDE.md section 4 |
+| D-171 | one mode for both platforms: no key per platform | 10 | yes: 3567c33; check 16 refuses any other key |
+| D-172 | no density.json in a house-of-brands pack | 10 | yes: 3567c33; check 16 refuses the file there |
+| D-173 | none here; the files and the check come with OI-16 | none | yes: nothing to build; plan/open-items.md OI-16 |
+| D-174 | the platform list's component sizes; the report where both lists hold a token | 8 | yes: ab1e6ab; `PLATFORM_TOKENS` in scripts/token-check.mjs, and the report where both lists hold a token |
+| D-175, D-176 | none: no smaller size is defined; the notes | 14 | yes: no smaller size exists, spec.md section 3 rule 7; the notes, step 15 |
+| D-177 | `chip.row-gap` and its check; the catalog; the notes | 5, 8, 12, 14 | yes: 2a2b553, ab1e6ab, fb8dc96, check 13; the notes, 98dff33 |
+| D-178 | none: `chip.item-gap` stays 6 | 3 (its reference) | yes: 9f32de7; `chip.item-gap` refers to `space.150`, 6 |
+| D-180 | the column limits; the catalog | 6, 13 | yes: 4302895, 75d887e |
+| D-181 | the tracks drawn | 13 | yes: 75d887e, the catalog's Tracks |
+| D-184 | `band.side` deprecated; the title band drawn; OI-9; the notes | 7, 12, 14 | yes: 2d475a6 with OI-9, fb8dc96; the notes, 98dff33 |
+| D-185, D-189 | none: the window's width decides; the layouts drawn in landscape | 13 | yes: 75d887e, both layouts drawn in landscape, on a phone and a tablet |
+| D-186 to D-188, D-190 to D-192, D-194 | rules for apps, already in spec.md; the dialog's 528; the notes | 6, 14 | yes: 4302895; the notes, 98dff33, those on D-191 and D-194 at step 15 |
+| D-193 | the contrast pair in light; the catalog; the notes | 11, 12, 14 | yes: be328f4, fb8dc96; the notes, 98dff33 |
+| D-195 to D-198 | `layout.content-share`; the columns drawn, wide and narrow | 5, 13 | yes: 2a2b553, 75d887e |
+| D-199 | the second form and its short list; both names deprecated; OI-9; the catalog's lines | 7 | yes: 2d475a6; check 7 and `NO_EQUAL_NAMES`; plan/open-items.md OI-9 |
+| D-200 | the marks; the list of 22; OI-22 | 7, 14 | yes: 2d475a6; check 14 and `LEFT_OUT`; OI-22, 98dff33 |
+| D-201, D-203 to D-205 | the list beside its details drawn; D-205's look-up | 13, look-up 2 | yes: 75d887e; look-up 2, below |
+| D-202 | `row.indicator-width`; the three ways; the pairs; the press on the filled row, and the hover with it (decision 3, D-214); the look-up; the text on the pale row (D-215) | 1, 5, 11, 12, 12a, look-up 1 | yes: 2a2b553, be328f4, fb8dc96, 01cfb5d; look-up 1, below, answered in part |
+| D-206, D-207 | `tile.min-width`; the overview drawn | 5, 13 | yes: 2a2b553, 75d887e |
+| D-208 | the fallback's description; the figure's smaller sizes drawn; the notes | 5, 12, 14 | yes: 2a2b553, fb8dc96; the notes, 98dff33 |
+| D-209 | the three forms drawn; the notes | 12, 14 | yes: fb8dc96; the notes, 98dff33 |
+| D-210 | the closed lists as written out; the chip check per platform | 8 | yes: ab1e6ab; `PLATFORM_TOKENS`, `DENSITY_TOKENS`, and check 15's rule on chip lines |
+| D-211 | a mode never changes a dense size's own tokens: none of them on the modes' list | 8 | yes: ab1e6ab; `DENSITY_TOKENS` holds five shared spaces only |
+| D-212, D-213 | the fields drawn; the notes, whose wording they give | 12, 14 | yes: fb8dc96; the notes, 98dff33 |
 
 **The release notes for the first app** say:
 - `space.inset` is 12: 2 more padding on each side of cards and rows; tests that expect 10 change; a long text may wrap a line earlier (D-167).
@@ -279,6 +279,9 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 - 2026-12-31: step 12a is done, 01cfb5d.
 - 2026-12-31: step 13 is done, 75d887e. The owner looked at the catalog on the PC and on a phone before the commit (decision 6).
 - 2026-12-31: OI-31 added to step 14, the owner's choice: the focus ring of the title band's outermost icons is settled by its own change request. spec.md and D-184 stay as they are.
+- 2026-12-31: step 14 is done, 98dff33.
+- 2026-12-31: step 15's search, in upper and lower case, over spec.md, README.md, the catalog and every token file. `iteration 16`: spec.md 35, 635 and 649, and the catalog's 13, 487 and 1037, each a record of when a part was made. `planned`: spec.md 133, 353 and 590 (OI-7), 58 (brands, motion and charts), 37 and 57 (the rule, and v2's record); README.md 5 (the rule), 32 (OI-7), 47 and 58 (brands). `until then`: spec.md 63 and 193 (v2.0.0, with OI-9), 130 (the first pack with sizes of its own), 640 (OI-7) and 646 (section 9 point 14); README.md 119 (OI-9). The token files: none. No hit is left of this iteration's planned parts.
+- 2026-12-31: step 15 read spec.md whole against the built files. This iteration's three differences are fixed in the same commit (the Source line, 4.2's role table, 4.5); row C12 is closed; the older ones are OI-32 and OI-33, the owner's choice.
 - 2026-12-31: finance's council member named Default, passed on by the owner the same day. Step 10 builds with it, so the finance pack's core copy gets nothing beyond the core's own changes (section 1).
 
 **Release notes for v1.9.0**, the draft (step 14; the parts in square brackets are filled in at steps 16 and 17):
@@ -308,9 +311,10 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 >
 > - **Wider windows:** from 840 wide, content takes 90% of the space beside the rail (`layout.content-share`); from 600 wide, a single column does so too. The space between columns is 16 from 600 wide and 24 from 840, and from 840 the side margin is at least 24 (`layout.gutter-medium`, `layout.gutter-expanded`).
 > - **Narrow controls:** filter chips, text buttons, small buttons and tabs inside a screen are at least 48 wide. Lines of chips are 16 apart (`chip.row-gap`). Medium buttons have a touch area of 48. The dense date picker's rows are 48 apart, and the box that marks a day grows with the text.
+> - **Touch areas stay 48:** every control has a touch area of at least 48 each way, on the web and with a mouse too. Exceptions: a link inside running text, and the days of the date picker in a window under 336 wide, which are narrower but still 48 tall.
 > - **Icon-only bar or rail, in light:** the selected tab has a line under its icon and no pill.
-> - **Tab names:** keep them short from the start. A name is never cut and never runs into the next tab.
-> - **Side rail:** where the tabs do not all fit, pick one way for all screens: closer together and then scrolling, scrolling, or icons only. Every tab can be reached and stays at least 48.
+> - **Tab names:** keep them short from the start. A name is never cut and never runs into the next tab. In light, where a tab is narrower than 84, its pill is as wide as the tab.
+> - **Side rail:** where the tabs do not all fit, pick one way for all screens: closer together and then scrolling, scrolling, or icons only. Every tab can be reached and stays at least 48. A name of several words wraps to two lines first; where a name is still wider than the rail, the rail grows.
 > - **Low windows:** in a window under 480 tall, or with the keyboard open, the buttons of a dialog and at the foot of a screen can always be reached, and never cover the field being typed in or its message. A dialog is at most 528 wide at normal text size. In a window under 480 tall the title band scrolls away with the content and comes back as soon as the reader scrolls back.
 > - **Dense fields:** Dense fields now grow with the reader's text size. At 150% and 200% they are wider, at 200% also taller, and may move under their label. At normal text size, a long refused value makes its field wider, and a long choice in a pick field wraps and may move under its label. Check your dense forms on a phone at the largest text size.
 > - **Standard fields:** Standard fields now grow with the reader's text size, so the label no longer covers the value; at normal text size they stay 56 tall. A label too long for the outline stands above its field. Where a number, an amount or a date is wider than its field, show the whole value directly under it, and show in the field that part is out of view; screen readers are told the value once. Free text now wraps, and its field grows, at normal text size too. Check your forms on a phone at the largest text size.
@@ -358,7 +362,7 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 >
 > **Nothing removed or renamed**: this is a middle-number release.
 >
-> **Known gaps**: the new layouts and rules were seen in a browser, not in an app, and not with a screen reader. On an ordinary pressed row in light, the finance pack's gains and losses are a little under the contrast text needs (4.38 and 4.32 to 1, where 4.5 is asked); a later change settles it. New in this release: in Compact and Default mode, in windows under 840 wide, the focus ring of the title band's outermost icons falls 4 outside the screen on one side, so a keyboard user sees it on three sides only. In v1.8.0 it just fitted. This is by calculation, not seen on a device; a later change settles it. [Browsers and the Android build: step 16.]
+> **Known gaps**: the new layouts and rules were seen in a browser, not in an app, and not with a screen reader. On an ordinary pressed row in light, the finance pack's gains and losses are a little under the contrast text needs (4.38 and 4.32 to 1, where 4.5 is asked); a later change settles it. In dark, the text of the outline button on the summary card is under it too, at 4.09 to 1 under a pointer and 3.67 when pressed (4.81 at rest); this is older than this release and by calculation, and a later change settles it. New in this release: in Compact and Default mode, in windows under 840 wide, the focus ring of the title band's outermost icons falls 4 outside the screen on one side, so a keyboard user sees it on three sides only. In v1.8.0 it just fitted. This is by calculation, not seen on a device; a later change settles it. [Browsers and the Android build: step 16.]
 >
 > **Release files**: none added or removed; 6 changed: `corp-core.css`, `corp-core-base.json`, `corp-core-android.zip`, `corp-core-finance.css`, `corp-core-finance-base.json` and `corp-core-finance-android.zip`. [Count and size: step 16.]
 >
