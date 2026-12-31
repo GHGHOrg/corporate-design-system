@@ -101,7 +101,7 @@ Each step: git status first, the checks and the report after, then a stop; one s
 12. **The catalog's components.** Corrected: chips, text buttons, small buttons and tabs at least 48 wide, and chip lines 16 apart (D-177); the dense date picker's rows 48 apart; the icon-only bar's and rail's line in both themes, no pill (D-193); the title band's contents at the content's edges (D-184); the table's column heads in `type.column-head`, now drawn at 12 px and not 14. Added: the three ways to mark the current row, each with a press, a hover and keyboard focus (D-202, D-214); fields with large text and long values (D-212, D-213); the summary card's figure in its smaller sizes (D-208); the three forms of the comparison table (D-209). Before the commit the owner looks at it (decision 6).
 12a. **Text on the pale current row** (D-215, which corrects D-202; added 2026-12-31). First, D-215 recorded with the council's approval, with this step and step 17's rule. Then, in the same commit: the sentences in spec.md 7.4 and 7.8, their wording shown first; the row drawn in the catalog, all its text in `text`, a gain and a loss too; contrast-check measures a pair on two layers, with a failing test first; and the pairs for this row's text, its chevron and its indicator under a hover and a press. *No value changes.*
 13. **The catalog's scale, modes, grid and layouts.** Drawn: the 16 steps; the same screen in the four density modes; the tracks and gutters by window width; the content columns, wide and narrow; a list beside its details and an overview with tiles, each in portrait and landscape (intent-cr-11 outcome 3). Its text on `layout.max-width` goes. The owner looks before the commit.
-14. **Documents**, each wording shown first. README.md: "The breakpoints are the same on Android and the web" becomes what D-166 says; the row on shape and spacing; the platform files and density.json among the files an app may read; the deprecation marks. CLAUDE.md: section 3 (the new files), section 8 (the checks, the generators, the contrast check), and section 4 read against step 10's line. plan/open-items.md: OI-8, OI-14, OI-15 (the layouts a pack may narrow now exist), OI-22, the rule of thumb, and a new item, OI-29: a press and a hover hardly show on a selected filter chip, nor on a date picker's picked day, whose fill is the filled current row's `chip-on`; to be settled by its own change request. Another new item, OI-30 (D-215): on an ordinary pressed row in light, the finance pack's gains and losses fall to 4.38 and 4.32 to 1, where text needs 4.5; to be settled by its own change request. The release notes for the first app, drafted (below).
+14. **Documents**, each wording shown first. README.md: "The breakpoints are the same on Android and the web" becomes what D-166 says; the row on shape and spacing; the platform files and density.json among the files an app may read; the deprecation marks. CLAUDE.md: section 3 (the new files), section 8 (the checks, the generators, the contrast check), and section 4 read against step 10's line. plan/open-items.md: OI-8, OI-14, OI-15 (the layouts a pack may narrow now exist), OI-22, the rule of thumb, and a new item, OI-29: a press and a hover hardly show on a selected filter chip, nor on a date picker's picked day, whose fill is the filled current row's `chip-on`; to be settled by its own change request. Another new item, OI-30 (D-215): on an ordinary pressed row in light, the finance pack's gains and losses fall to 4.38 and 4.32 to 1, where text needs 4.5; to be settled by its own change request. A third, OI-31: in Compact and Default mode, in windows under 840 wide, the focus ring of the title band's outermost icons falls 4 outside the screen; new in this release, since D-184 moved these icons outwards; to be settled by its own change request. The release notes for the first app, drafted (below).
 15. **The last search.** `iteration 16`, `planned`, `Until then` and `until then` in spec.md, README.md, the catalog and the token files; each hit removed or shown to be another item's. Section 2's row C8 and section 9's point 17 brought level. spec.md read whole against the built files. The two tables below ticked off.
 16. **Test.** The pull request opened as a draft, with the owner's yes, so the rehearsal builds the release files. They are compared with v1.8.0's published ones: the same names, six files different, and in those only section 1's names, values and marks. The name guard passes. The browser proof rerun; proof/release-files/ holds an earlier run's 92 files, so say so and ask before overwriting them. The Android proof by decision 7.
 17. **Deploy.** Review against intent-cr-11, spec.md and this file, findings by severity in section 12; the pull request marked ready; the notes finished. **Nothing is merged or released before the council has approved D-214 and D-215 and finance has named its mode.** The owner merges, tags and publishes after `rebuild` passes; the immutable check run and recorded; then the merge record.
@@ -277,7 +277,92 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 - 2026-12-31: step 11 is done, be328f4.
 - 2026-12-31: step 12 is done, fb8dc96. The advisor's check of it found that text on the pale current row falls below 4.5 to 1 (D-202). The owner's answer is recorded as D-215, and step 12a is added. The council approved D-215 as written, passed on by the owner the same day.
 - 2026-12-31: step 12a is done, 01cfb5d.
+- 2026-12-31: step 13 is done, 75d887e. The owner looked at the catalog on the PC and on a phone before the commit (decision 6).
+- 2026-12-31: OI-31 added to step 14, the owner's choice: the focus ring of the title band's outermost icons is settled by its own change request. spec.md and D-184 stay as they are.
 - 2026-12-31: finance's council member named Default, passed on by the owner the same day. Step 10 builds with it, so the finance pack's core copy gets nothing beyond the core's own changes (section 1).
+
+**Release notes for v1.9.0**, the draft (step 14; the parts in square brackets are filled in at steps 16 and 17):
+
+> **v1.9.0: the spacing scale, density modes and the grid**
+>
+> **What changes on screen**
+>
+> Three sizes change. An app sees them once it raises its pin.
+>
+> | Size | Before | Now | What you see |
+> | --- | --- | --- | --- |
+> | `space.inset` | 10 | 12 | Cards and rows have 2 more padding on each side. A long text may wrap a line earlier. |
+> | `layout.column-min-width` | 360 | 270 | Two content columns fit in narrower windows, from about 676 wide at normal text size. |
+> | `layout.column-max-width` | 516 | 528 | A column, and a dialog, may be a little wider. |
+>
+> **ATS Asset System: in the change request that raises its pin**
+>
+> 1. **Change the tests that expect `space.inset` to be 10.** It is 12.
+> 2. **Read three more kinds of file:** `tokens/platforms/mobile.tokens.json`, the finance pack's `density.json`, and the file of the mode it names in `tokens/density/`. The order is: the shared file, the density mode, the platform, the platform's value for that mode; the last one that holds a value wins. Until ATS reads them it shows Default and the shared sizes, whatever these files say, and nothing warns it. Today that makes no difference: finance's mode is Default, and the mobile file holds no value.
+> 3. **Move the title band's contents to the content's edge.** On a phone the title starts at 12, not 16; beside a back arrow at 48, not 52. `band.side` is no longer used for this.
+> 4. **Check its screens on a phone**, in both themes and at the largest text size. The list under "Try on a phone" says where to look first.
+>
+> **What every app must do**
+>
+> These rules are in the spec, and no size in the files does them for you.
+>
+> - **Wider windows:** from 840 wide, content takes 90% of the space beside the rail (`layout.content-share`); from 600 wide, a single column does so too. The space between columns is 16 from 600 wide and 24 from 840, and from 840 the side margin is at least 24 (`layout.gutter-medium`, `layout.gutter-expanded`).
+> - **Narrow controls:** filter chips, text buttons, small buttons and tabs inside a screen are at least 48 wide. Lines of chips are 16 apart (`chip.row-gap`). Medium buttons have a touch area of 48. The dense date picker's rows are 48 apart, and the box that marks a day grows with the text.
+> - **Icon-only bar or rail, in light:** the selected tab has a line under its icon and no pill.
+> - **Tab names:** keep them short from the start. A name is never cut and never runs into the next tab.
+> - **Side rail:** where the tabs do not all fit, pick one way for all screens: closer together and then scrolling, scrolling, or icons only. Every tab can be reached and stays at least 48.
+> - **Low windows:** in a window under 480 tall, or with the keyboard open, the buttons of a dialog and at the foot of a screen can always be reached, and never cover the field being typed in or its message. A dialog is at most 528 wide at normal text size. In a window under 480 tall the title band scrolls away with the content and comes back as soon as the reader scrolls back.
+> - **Dense fields:** Dense fields now grow with the reader's text size. At 150% and 200% they are wider, at 200% also taller, and may move under their label. At normal text size, a long refused value makes its field wider, and a long choice in a pick field wraps and may move under its label. Check your dense forms on a phone at the largest text size.
+> - **Standard fields:** Standard fields now grow with the reader's text size, so the label no longer covers the value; at normal text size they stay 56 tall. A label too long for the outline stands above its field. Where a number, an amount or a date is wider than its field, show the whole value directly under it, and show in the field that part is out of view; screen readers are told the value once. Free text now wraps, and its field grows, at normal text size too. Check your forms on a phone at the largest text size.
+> - **Summary card:** a figure that does not fit on one line takes a smaller size. It is never cut.
+> - **Comparison table:** where it does not fit, the whole table changes form, never single rows. An amount is never cut or broken.
+>
+> **A list beside its details: the current row**
+>
+> The row whose details are shown is marked in one of three ways, and the app picks one. Two of them follow a color rule that no token carries:
+>
+> - **Filled row:** draw the press and the hover in `on-chip-on`, each at its own strength: the press at 0.1, the hover at 0.05 in light and 0.06 in dark. The usual layers hardly show there (D-214).
+> - **Pale fill and indicator:** draw all text on that row in `text`, gains and losses too. Their own colors are too faint there; the sign tells them apart (D-215).
+>
+> Tell assistive technology which row is current:
+>
+> - **On the web**, `aria-current="true"` on that row. A list moved through with arrow keys is a `listbox`, or a list that can take the focus itself; one whose rows are links or buttons is moved through with Tab.
+> - **On Android**, one selected row in a selectable group. What TalkBack says there is not known yet, so try it.
+>
+> **The finance pack's density mode is Default**
+>
+> Each branded-house or endorsed pack now names one of four density modes for all its apps: Compact, Default, Comfortable or Sparse. Finance chose Default, so its copy of the core, `corp-core-finance*`, changes only as the core does.
+>
+> **What's new in the files**
+>
+> - **22 new names:** the spacing scale's 16 steps, `space.0` to `space.2400`, each named by its size times 25 (`space.300` is 12); `layout.gutter-medium` (16), `layout.gutter-expanded` (24), `layout.content-share` (0.9), `chip.row-gap` (16), `row.indicator-width` (3) and `tile.min-width` (138).
+> - **On Android, `layout.content-share` is a float:** read it with `ResourcesCompat.getFloat()`.
+> - **3 names on their way out**, with their old values until v2.0.0:
+>
+>   | Name | Value | Instead |
+>   | --- | --- | --- |
+>   | `band.side` | 4 | `space.100`, an equal value; the title band's contents now follow the content's edge |
+>   | `layout.max-width` | 1040 | No equal value: see `layout.content-share` |
+>   | `layout.max-width-wide` | 1600 | No equal value: see `layout.content-share` |
+>
+>   The ready-made files mark them at the name: a comment in the CSS and in Android's files, a `deprecated` field in the JSON.
+> - **Token files for each platform and density mode:** `tokens/platforms/` and `tokens/density/`. The web and mobile hold no size of their own yet. A later release that adds one says so in its notes.
+> - **The component catalog** draws the scale, the four modes, the grid and the standard layouts.
+>
+> **Try on a phone**
+>
+> - the date picker in landscape, and with large text
+> - the title band with TalkBack
+> - a form with the keyboard open
+> - long texts in cards and rows, which have a little less room
+>
+> **Nothing removed or renamed**: this is a middle-number release.
+>
+> **Known gaps**: the new layouts and rules were seen in a browser, not in an app, and not with a screen reader. On an ordinary pressed row in light, the finance pack's gains and losses are a little under the contrast text needs (4.38 and 4.32 to 1, where 4.5 is asked); a later change settles it. New in this release: in Compact and Default mode, in windows under 840 wide, the focus ring of the title band's outermost icons falls 4 outside the screen on one side, so a keyboard user sees it on three sides only. In v1.8.0 it just fitted. This is by calculation, not seen on a device; a later change settles it. [Browsers and the Android build: step 16.]
+>
+> **Release files**: none added or removed; 6 changed: `corp-core.css`, `corp-core-base.json`, `corp-core-android.zip`, `corp-core-finance.css`, `corp-core-finance-base.json` and `corp-core-finance-android.zip`. [Count and size: step 16.]
+>
+> See decisions.md D-162 to D-215, and spec.md 4.1, 4.4, 4.7 and 7.
 
 ## 12. Findings
 None yet; the review is step 17's.
