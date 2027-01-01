@@ -356,7 +356,7 @@ Families: `font.asap` for text and figures; `font.asap-condensed` for small, den
   - a field's normal outline; a focused field keeps its outline in `focus` (7.2);
   - a status icon, in `status-info`, `status-warning` or `status-success`, where an app puts it in a control; its shape stays (7.5).
 
-  The list is closed: another case needs its own decision. Gains and losses on a pressed row have their own rule (7.4, D-217).
+  The list is closed: another case needs its own decision. On the pale current row a status icon takes `text` at rest too (7.4, D-221). Gains and losses on a pressed row have their own rule (7.4, D-217).
 - **Disabled**: `opacity.disabled` with a solid outline (rule 12). A control that cannot be used yet: it becomes usable once something else is done, and a note line says what.
 - **Unavailable item**: `opacity.unavailable` with a dashed outline in `text-secondary` (D-18, D-102). An item in a list that cannot be picked here at all, for example a size that is sold out or a time already booked; nothing the reader does in this place makes it pickable. Not a synonym of disabled. Was `opacity.unavailable-lot`, deprecated until a MAJOR release (plan/open-items.md OI-9).
 
@@ -548,7 +548,7 @@ Where a component names Asap or Asap Condensed with a size and no type token, it
 - **Current row** (D-202): in a list beside its details (4.4), the row whose details are shown is marked, its name in weight 700. The app chooses one of three ways, uses it throughout and records it:
   - **Indicator:** an indicator at the leading edge, `row.indicator-width` (3) wide, as tall as the row, in `button-text`.
   - **Filled row:** the row filled in `chip-on`, its text and icons in `on-chip-on`. On it the press and hover layers take `on-chip-on` too, each at its own alpha (D-214).
-  - **Pale fill and indicator:** the same fill as a pressed row, with the indicator. On it all text takes `text`, in every state, a gain or a loss too; the sign tells them apart (D-215).
+  - **Pale fill and indicator:** the same fill as a pressed row, with the indicator. On it all text takes `text`, in every state, a gain or a loss too; the sign tells them apart (D-215). A status icon takes `text` there in every state as well, and its shape stays (D-221).
 
   In all three, the mark does not rest on colour alone, does not move the text and follows the card's corners. A press and the keyboard focus still show on the current row. The focus ring lies inside the row, as on every row, its outer edge on the row's edge; on the filled row it lies `focus.ring-offset` in from the edge, in `on-chip-on`; beside the indicator it stops `focus.ring-offset` from it (4.5, D-218). A longer bold name may wrap, never cut. Assistive technology is told which row is current, by the platform's own state. With one screen at a time, no row is marked.
 - **Label-and-value rows** (D-31): the label in `text-secondary`; a result is a total line under a divider in medium weight. A long value goes under its label at full width (D-33).
@@ -564,7 +564,7 @@ Where a component names Asap or Asap Condensed with a size and no type token, it
 - **Blocked card** (D-31): one card at the top of a form with a `layer.blocked-outline` outline in `error`, circle-alert, a short heading in medium `error`, the reason in normal text.
 - **Nothing to enter** (D-32): a card with the reason in medium weight and an outline button where an action exists.
 - **Done heading** (D-35, D-152): circle-check in `status-success` beside a `type.section-heading`. Never green in the finance pack (rule 5).
-- **Status icons in a control** (D-220): the notice banner, the warning line and the done heading are not controls. Where an app puts one of their icons in a control, the icon takes `text` under a hover and a press (4.5).
+- **Status icons in a control** (D-220): the notice banner, the warning line and the done heading are not controls. Where an app puts one of their icons in a control, the icon takes `text` under a hover and a press (4.5), and on the pale current row in every state (7.4, D-221).
 - **Report list** (D-35): the blocked card with the count, then a card with one row per item, dividers between, each item's reference in medium weight.
 - **Combined review** (D-33): one card per part, each headed in `type.section-heading` and ending in its total line; the combined result its own card with one uncolored total line.
 - **Wizard step** (D-35): a line under the band in Asap Condensed 14 medium, `text-secondary`; no progress bar. Its foot is the screen foot (7.1).
