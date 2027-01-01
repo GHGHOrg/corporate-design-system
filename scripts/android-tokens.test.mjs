@@ -7,9 +7,9 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { generateAndroidTokens, resourceName, androidColor, QUALIFIERS, qualifiersFor, checkResourceNames } from "./android-tokens.mjs";
+import { generateAndroidTokens, generateAndroidCopies, resourceName, androidColor, QUALIFIERS, qualifiersFor, checkResourceNames } from "./android-tokens.mjs";
 import { TYPE_SCRIPTS } from "./web-tokens.mjs";
-import { readTokens, readPacks } from "./token-check.mjs";
+import { LEFT_OUT } from "./token-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokensDir = join(here, "..", "tokens");
@@ -79,13 +79,23 @@ test("the real translucent colours' alpha bytes: press 1A, hover 0D and 0F, scri
   assert.equal(translucent.length, 8, "exactly these eight translucent colours across every layer");
 });
 
-test("all 22 deprecated names are in no output (D-125)", () => {
-  const deprecated = [];
-  const files = [readTokens(tokensDir), ...Object.values(readPacks(tokensDir))];
-  for (const f of files) for (const theme of ["light", "dark", "base"]) for (const [name, token] of f[theme]) if (token.deprecated !== undefined) deprecated.push(name);
-  const names = [...new Set(deprecated)].sort();
-  assert.equal(names.length, 22, `the 22 of plan/open-items.md OI-9: ${names.join(", ")}`);
-  for (const [layer, files2] of out) for (const [path, xml] of files2) for (const name of names) assert.equal(value(xml, resourceName(name)), undefined, `${layer} ${path}: ${name}`);
+test("the 22 names on the fixed list are in no output (D-125, D-200)", () => {
+  assert.equal(LEFT_OUT.length, 22);
+  for (const [layer, files] of out) for (const [path, xml] of files) for (const name of LEFT_OUT) assert.equal(value(xml, resourceName(name)), undefined, `${layer} ${path}: ${name}`);
+});
+
+// Iteration 16, step 7 (D-200; spec.md 4.7.2): a name deprecated after an output carried it stays, marked.
+test("a deprecated name off the list stays with its value, a comment on the line before it, wherever it is declared (D-200)", () => {
+  const marked = (xml) => xml.split("\n").flatMap((l, i, all) => (l.includes("Deprecated") ? [[l, all[i + 1]]] : []));
+  const expected = [
+    ["    <!-- Deprecated. No equal value; see corp_layout_content_share. Removed in v2.0.0. -->", '    <dimen name="corp_layout_max_width">1040dp</dimen>'],
+    ["    <!-- Deprecated. No equal value; see corp_layout_content_share. Removed in v2.0.0. -->", '    <dimen name="corp_layout_max_width_wide">1600dp</dimen>'],
+    ["    <!-- Deprecated. Use corp_space_100. Removed in v2.0.0. -->", '    <dimen name="corp_band_side">4dp</dimen>'],
+  ];
+  for (const files of [core, generateAndroidCopies(tokensDir).get("finance")]) {
+    for (const [path, xml] of files) assert.deepEqual(marked(xml), path === "values/corp_core.xml" ? expected : [], path);
+  }
+  for (const [path, xml] of finance) assert.deepEqual(marked(xml), [], path);
 });
 
 test("units by role: dimensions in dp, type sizes and line heights in sp, the number as in the token file (D-59, D-69)", () => {
@@ -100,6 +110,17 @@ test("units by role: dimensions in dp, type sizes and line heights in sp, the nu
   }
 });
 
+// Iteration 16, step 2 (D-162, D-163; spec.md 4.4): the 16 steps by size, before the purpose tokens, in the core's zip
+// and in the pack's core copy.
+test("the spacing scale: 16 steps by size, before the purpose tokens; space.0 is 0dp (D-163)", () => {
+  const steps = [["0", "0dp"], ["025", "1dp"], ["050", "2dp"], ["100", "4dp"], ["150", "6dp"], ["200", "8dp"], ["300", "12dp"], ["400", "16dp"], ["500", "20dp"], ["600", "24dp"], ["800", "32dp"], ["1000", "40dp"], ["1200", "48dp"], ["1600", "64dp"], ["2000", "80dp"], ["2400", "96dp"]];
+  for (const [what, files] of [["core", core], ["finance copy", generateAndroidCopies(tokensDir).get("finance")]]) {
+    const space = elements(files.get("values/corp_core.xml")).filter((e) => e.name.startsWith("corp_space_"));
+    assert.deepEqual(space.slice(0, 16).map((e) => [e.name.slice("corp_space_".length), e.text]), steps, what);
+    assert.deepEqual(space.slice(16).map((e) => e.name), ["corp_space_margin", "corp_space_gap", "corp_space_inset", "corp_space_touch"], what);
+  }
+});
+
 test("numbers are float items written exactly; weights are integers (D-128)", () => {
   const values = core.get("values/corp_core.xml");
   assert.deepEqual(value(values, "corp_opacity_disabled"), { kind: "item", name: "corp_opacity_disabled", attrs: ' type="dimen" format="float"', text: "0.38" });
@@ -108,11 +129,11 @@ test("numbers are float items written exactly; weights are integers (D-128)", ()
   assert.equal(value(finance.get("values/corp_finance.xml"), "corp_finance_donut_gap_degrees").kind, "item");
   assert.deepEqual(value(values, "corp_type_body_weight"), { kind: "integer", name: "corp_type_body_weight", attrs: "", text: "400" });
   const items = elements(values).filter((e) => e.kind === "item").map((e) => e.name).sort();
-  assert.deepEqual(items, ["corp_chart_donut_label_threshold", "corp_icon_stroke", "corp_opacity_disabled", "corp_opacity_unavailable"], "the core's four current number tokens, no deprecated one");
+  assert.deepEqual(items, ["corp_chart_donut_label_threshold", "corp_icon_stroke", "corp_layout_content_share", "corp_opacity_disabled", "corp_opacity_unavailable"], "the core's five current number tokens, no deprecated one");
   assert.equal(elements(values).filter((e) => e.kind === "integer").length, 14, "the 14 weights");
 });
 
-test("left out: the deprecated names, the family tokens and shadow.card (D-125, D-126, D-129)", () => {
+test("left out: the 22 names, the family tokens and shadow.card (D-125, D-126, D-129)", () => {
   for (const layer of out.values()) {
     for (const [path, xml] of layer) {
       for (const gone of ["color.gold", "color.accent", "color.gain", "opacity.pressed", "opacity.unavailable-lot", "donut.gap-degrees", "chip.gap", "color.slice-1", "font.asap", "font.asap-condensed", "type.body.family", "shadow.card"]) {
@@ -175,7 +196,7 @@ function makeTokens({ light = {}, dark = light, base = {} } = {}) {
 const color = (hex, alpha) => ({ $type: "color", $value: { colorSpace: "srgb", components: [0, 0, 0], ...(alpha === undefined ? {} : { alpha }), hex } });
 const weight = (v) => ({ type: { body: { weight: { $type: "fontWeight", $value: v } } } });
 
-test("made-up files: a reference resolved, alpha 0.5, 0.05 and 0.06 rounded, a deprecated token left out", () => {
+test("made-up files: a reference resolved, alpha 0.5, 0.05 and 0.06 rounded, a deprecated token marked in both themes", () => {
   const dir = makeTokens({
     light: { color: { a: color("#102030", 0.5), b: { $type: "color", $value: "{color.a}" }, c: color("#000000", 0.05), d: color("#FFFFFF", 0.06), old: { ...color("#FFFFFF"), $deprecated: "Use {color.a}. Removed in v9.0.0." } } },
     base: { space: { $type: "dimension", one: { $value: { value: 4, unit: "px" } } }, opacity: { $type: "number", half: { $value: 0.5 } } },
@@ -188,7 +209,7 @@ test("made-up files: a reference resolved, alpha 0.5, 0.05 and 0.06 rounded, a d
     assert.equal(value(values, "corp_color_b").text, "#80102030");
     assert.equal(value(values, "corp_color_c").text, "#0D000000");
     assert.equal(value(values, "corp_color_d").text, "#0FFFFFFF");
-    assert.equal(value(values, "corp_color_old"), undefined);
+    for (const [path, xml] of made) assert.ok(xml.includes('    <!-- Deprecated. Use corp_color_a. Removed in v9.0.0. -->\n    <color name="corp_color_old">#FFFFFFFF</color>\n'), path);
     assert.equal(value(values, "corp_space_one").text, "4dp");
     assert.equal(value(values, "corp_opacity_half").text, "0.5");
   } finally {
@@ -200,7 +221,7 @@ test("made-up files refused: a weight outside 1 to 1000 or not whole, an unknown
   for (const bad of [0, 1001, 450.5]) {
     const dir = makeTokens({ base: weight(bad) });
     try {
-      assert.throws(() => generateAndroidTokens(dir), new RegExp(`type\\.body\\.weight: a fontWeight of ${String(bad).replace(".", "\\.")} is not a whole number from 1 to 1000`));
+      assert.throws(() => generateAndroidTokens(dir), { message: `type.body.weight: a fontWeight of ${bad} is not a whole number from 1 to 1000` });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

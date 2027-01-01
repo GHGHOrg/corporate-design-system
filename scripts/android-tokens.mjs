@@ -8,15 +8,16 @@
 // Rules: names `corp_` plus the token's name with each . and - as _ (D-127); every reference resolved (D-111); a colour
 // #AARRGGBB, RRGGBB from the hex and AA = round(alpha × 255), halves up (D-131); a dimension in dp, type.*.size and
 // type.*.line-height in sp (D-59, D-69), the number as in the token file; a fontWeight an <integer>, refused unless a
-// whole number from 1 to 1000; a number a float item, <item type="dimen" format="float"> (D-128, D-133); deprecated
-// tokens, family tokens and shadow.card left out (D-125, D-126, D-129); a theme file may hold colours only, since
+// whole number from 1 to 1000; a number a float item, <item type="dimen" format="float"> (D-128, D-133); family
+// tokens, shadow.card and the 22 names deprecated before any output carried them left out (D-125, D-126, D-129), every
+// other deprecated name kept, a comment with its mark on the line before it (D-200; iteration 16); a theme file may hold colours only, since
 // values-night/ holds colours only; resources in token-file order; UTF-8, LF; nothing from the tag, the date or the
 // machine, so two runs give the same bytes (D-97). Built-in modules only.
 
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { collect } from "./token-check.mjs";
-import { readLayers, readCopies, resolveValue, numberText, alphaByte } from "./token-layers.mjs";
+import { readLayers, readCopies, resolveValue, numberText, alphaByte, isLeftOut, deprecationMark } from "./token-layers.mjs";
 import { TYPE_SCRIPTS } from "./web-tokens.mjs";
 
 // Each script with a type output and its Android qualifier (D-132), drawn from the web's list so the two keep the
@@ -72,12 +73,15 @@ function element(name, type, value) {
   }
 }
 
-// The elements of a map's tokens, in file order, without deprecated tokens, family tokens or shadow.card.
+// The lines of a map's tokens, in file order, without the names left out, family tokens or shadow.card: an element each,
+// a deprecated token's with its mark as a comment on the line before (D-200; spec.md 4.7.2).
 function elements(tokens, scope, { themed = false } = {}) {
   const list = [];
   for (const [name, token] of tokens) {
-    if (token.deprecated !== undefined || token.type === "fontFamily" || token.type === "shadow") continue;
+    if (isLeftOut(name, token) || token.type === "fontFamily" || token.type === "shadow") continue;
     if (themed && token.type !== "color") throw new Error(`${name}: a ${token.type} in a theme file; only colours differ by theme on Android (values-night/ holds colours only)`);
+    const mark = deprecationMark(name, token, resourceName);
+    if (mark) list.push(`    <!-- ${mark} -->`);
     list.push(`    ${element(name, token.type, resolveValue(scope, name))}`);
   }
   return list;
@@ -117,10 +121,11 @@ function scriptFolders(dir) {
   return out;
 }
 
-// Map of layer name -> Map of res path -> text, for every layer of the tokens folder.
+// Map of layer name -> Map of res path -> text, for every layer of the tokens folder, with mobile's values (iteration
+// 16; D-169).
 export function generateAndroidTokens(dir) {
   const out = new Map();
-  for (const layer of readLayers(dir)) out.set(layer.name, layerResources(layer));
+  for (const layer of readLayers(dir, { platform: "mobile" })) out.set(layer.name, layerResources(layer));
   const core = out.get("core");
   for (const [name, text] of scriptFolders(dir)) core.set(name, text);
   return out;
@@ -132,7 +137,7 @@ export function generateAndroidTokens(dir) {
 // checked against the layers' (checkResourceNames()).
 export function generateAndroidCopies(dir) {
   const scripts = scriptFolders(dir);
-  return new Map(readCopies(dir).map((copy) => [copy.pack, new Map([...layerResources(copy), ...scripts])]));
+  return new Map(readCopies(dir, { platform: "mobile" }).map((copy) => [copy.pack, new Map([...layerResources(copy), ...scripts])]));
 }
 
 // The R class each resource element goes to: a float item is a dimen (D-128).

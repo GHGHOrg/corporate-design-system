@@ -9,7 +9,8 @@
      its file in icons/ (scripts/catalog-check.mjs checks both, and the fonts). Open it from a clone: it loads Asap from
      ../fonts/. A browser that refuses fonts from file:// pages (Firefox's strict origin policy) shows a fallback face;
      serve the folder (for example `npx serve` or any local web server) to see Asap. Sample text only: the system gives
-     no wording (spec.md rule 13). Charts and their states come with plan/open-items.md OI-7. -->
+  no wording (spec.md rule 13). Text sizes follow --catalog-text, so the two selects at the top show every component
+     with larger text and in a narrower window (iteration 16). Charts and their states come with plan/open-items.md OI-7. -->
 <style>
 @font-face { font-family: "Asap"; src: url("../fonts/Asap%5Bwdth,wght%5D.ttf") format("truetype"); font-weight: 100 900; font-style: normal; }
 @font-face { font-family: "Asap"; src: url("../fonts/Asap-Italic%5Bwdth,wght%5D.ttf") format("truetype"); font-weight: 100 900; font-style: italic; }
@@ -23,9 +24,25 @@
 :root {
   --corp-radius-default: 8px;
   --corp-radius-checkbox: 4px;
+  --corp-space-0: 0px;
+  --corp-space-025: 1px;
+  --corp-space-050: 2px;
+  --corp-space-100: 4px;
+  --corp-space-150: 6px;
+  --corp-space-200: 8px;
+  --corp-space-300: 12px;
+  --corp-space-400: 16px;
+  --corp-space-500: 20px;
+  --corp-space-600: 24px;
+  --corp-space-800: 32px;
+  --corp-space-1000: 40px;
+  --corp-space-1200: 48px;
+  --corp-space-1600: 64px;
+  --corp-space-2000: 80px;
+  --corp-space-2400: 96px;
   --corp-space-margin: 12px;
   --corp-space-gap: 8px;
-  --corp-space-inset: 10px;
+  --corp-space-inset: 12px;
   --corp-space-touch: 48px;
   --corp-icon-size: 24px;
   --corp-icon-size-small: 20px;
@@ -46,10 +63,10 @@
   --corp-breakpoint-expanded: 840px;
   --corp-breakpoint-large: 1200px;
   --corp-breakpoint-extra-large: 1600px;
-  --corp-layout-max-width: 1040px;
-  --corp-layout-max-width-wide: 1600px;
-  --corp-layout-column-min-width: 360px;
-  --corp-layout-column-max-width: 516px;
+  --corp-layout-column-min-width: 270px;
+  --corp-layout-column-max-width: 528px;
+  --corp-layout-content-share: 0.9;
+  --corp-tile-min-width: 138px;
   --corp-rail-width: 96px;
   --corp-rail-item-gap: 4px;
   --corp-focus-ring-width: 2px;
@@ -79,6 +96,7 @@
   --corp-chip-check-size: 16px;
   --corp-chip-check-gap: 6px;
   --corp-chip-item-gap: 6px;
+  --corp-chip-row-gap: 16px;
   --corp-checkbox-size: 18px;
   --corp-checkbox-outline: 2px;
   --corp-checkbox-dense-size: 16px;
@@ -90,6 +108,7 @@
   --corp-radio-dot: 10px;
   --corp-row-dense-read-height: 36px;
   --corp-row-control-gap: 12px;
+  --corp-row-indicator-width: 3px;
   --corp-layer-dialog-padding: 16px;
   --corp-layer-dialog-gap: 12px;
   --corp-layer-dialog-side: 20px;
@@ -99,7 +118,6 @@
   --corp-layer-blocked-outline: 2px;
   --corp-card-gap: 4px;
   --corp-band-height: 64px;
-  --corp-band-side: 4px;
   --corp-picker-cell: 40px;
   --corp-picker-dense-cell: 28px;
   --corp-picker-top: 24px;
@@ -228,9 +246,23 @@
   --corp-finance-color-cash: #4DD0E1;
 }
 </style>
+<style id="catalog-mode-compact">
+/* One block per density mode, its five values as the density files give them (D-168, D-169; Default's are base.tokens.json's);
+   scripts/catalog-check.mjs fails if one differs, is missing or does not belong there. The drawings of the modes and the grid read these. */
+[data-mode="compact"] { --corp-space-margin: 12px; --corp-space-gap: 8px; --corp-space-inset: 8px; --corp-layout-gutter-medium: 8px; --corp-layout-gutter-expanded: 16px; }
+</style>
+<style id="catalog-mode-default">
+[data-mode="default"] { --corp-space-margin: 12px; --corp-space-gap: 8px; --corp-space-inset: 12px; --corp-layout-gutter-medium: 16px; --corp-layout-gutter-expanded: 24px; }
+</style>
+<style id="catalog-mode-comfortable">
+[data-mode="comfortable"] { --corp-space-margin: 16px; --corp-space-gap: 12px; --corp-space-inset: 16px; --corp-layout-gutter-medium: 24px; --corp-layout-gutter-expanded: 32px; }
+</style>
+<style id="catalog-mode-sparse">
+[data-mode="sparse"] { --corp-space-margin: 24px; --corp-space-gap: 20px; --corp-space-inset: 20px; --corp-layout-gutter-medium: 32px; --corp-layout-gutter-expanded: 48px; }
+</style>
 <style>
 /* Page chrome follows the viewer's theme; the panels carry the system's two themes side by side, 1 CSS px = 1 dp. */
-:root { color-scheme: light dark; --catalog-page-bg: light-dark(#F4F6FA, #070F1F); --catalog-page-ink: light-dark(#0A1A36, #E6ECF5); --catalog-page-muted: light-dark(#4B5D75, #9DB0C9); --catalog-page-line: light-dark(#CED8E6, #1E2F4A); --catalog-sans: "Asap", system-ui, sans-serif; --catalog-cond: "Asap Condensed", "Asap", system-ui, sans-serif; }
+:root { color-scheme: light dark; --catalog-page-bg: light-dark(#F4F6FA, #070F1F); --catalog-page-ink: light-dark(#0A1A36, #E6ECF5); --catalog-page-muted: light-dark(#4B5D75, #9DB0C9); --catalog-page-line: light-dark(#CED8E6, #1E2F4A); --catalog-sans: "Asap", system-ui, sans-serif; --catalog-cond: "Asap Condensed", "Asap", system-ui, sans-serif; --catalog-width: 360px; --catalog-text: 1; }
 :root[data-theme="light"] { color-scheme: light; } :root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--catalog-page-bg); color: var(--catalog-page-ink); font-family: var(--catalog-sans); overflow-x: clip; }
@@ -242,11 +274,18 @@ header, section { display: flex; flex-direction: column; gap: 10px; }
 .pair { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 4px; }
 .mode { font: 500 13px var(--catalog-cond); color: var(--catalog-page-muted); margin-bottom: 6px; }
 
-/* A panel is a 360-wide phone (plus its 1 px border), so a layer drawn edge to edge has the phone's full width. */
-.panel { width: 362px; max-width: 100%; background: var(--corp-color-page); color: var(--corp-color-text); border: 1px solid var(--catalog-page-line); border-radius: var(--corp-radius-default); padding: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-space-gap); font-family: var(--catalog-sans); }
-.panel.wide { width: 760px; }
-.lbl { font: 400 12px/16px var(--catalog-cond); color: var(--corp-color-text-secondary); }
-.num { font-variant-numeric: tabular-nums; }
+/* Trying out: the panels' width and the reader's text size. Not part of the system. */
+.try { display: flex; flex-wrap: wrap; gap: 8px 24px; font: 500 14px/20px var(--catalog-sans); } .try label { display: inline-flex; align-items: center; gap: 8px; } .try select { font: inherit; min-height: 48px; padding: 0 8px; }
+
+/* A panel is a phone 360 or 320 wide (plus its 1 px border), so a layer drawn edge to edge has the phone's full width.
+   The larger window keeps its width and scrolls sideways in a narrower page. */
+.panel { width: calc(var(--catalog-width) + 2px); max-width: 100%; background: var(--corp-color-page); color: var(--corp-color-text); border: 1px solid var(--catalog-page-line); border-radius: var(--corp-radius-default); padding: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-space-gap); font-family: var(--catalog-sans); }
+.panel.wide { width: 760px; max-width: none; } .larger { max-width: 100%; overflow-x: auto; }
+@media (max-width: 420px) { .wrap { padding-inline: 0; } header, section > h2, section > p, .layer-head, .wrap > p, .mode, .shot figcaption { padding-inline: 16px; } .panel:not(.wide) { width: var(--catalog-width); border-inline: 0; border-radius: 0; } }
+.lbl { font: 400 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-cond); color: var(--corp-color-text-secondary); }
+/* Text with no size of its own grows with the reader's text too. */
+.panel, [data-text] { font-size: calc(16px * var(--catalog-text)); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row-of { display: flex; flex-wrap: wrap; gap: var(--corp-space-gap); align-items: center; }
 .stack { display: flex; flex-direction: column; gap: 4px; }
 .pressed { box-shadow: inset 0 0 0 999px var(--corp-color-press); }
@@ -259,55 +298,66 @@ svg.ic { width: var(--corp-icon-size); height: var(--corp-icon-size); display: b
 [data-icon] { display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .field .mark svg { width: 100%; height: 100%; }
 svg.sm { width: var(--corp-icon-size-small); height: var(--corp-icon-size-small); } svg.de { width: var(--corp-icon-size-dense); height: var(--corp-icon-size-dense); }
-.t-body { font: 400 16px/24px var(--catalog-sans); } .t-small { font: 400 14px/20px var(--catalog-sans); } .t-note { font: 400 12px/16px var(--catalog-sans); }
-.t-one { font: 400 12px/16px var(--catalog-cond); } .t-head { font: 500 16px/24px var(--catalog-sans); } .t-title { font: 500 22px/28px var(--catalog-sans); }
-.t-big { font: 500 32px/40px var(--catalog-sans); } .t-label { font: 500 14px/20px var(--catalog-sans); color: var(--corp-color-text-secondary); }
-.t-col { font: 500 12px/16px var(--catalog-cond); color: var(--corp-color-text-secondary); } .t-tab { font: 500 14px/20px var(--catalog-cond); }
+.t-body { font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); } .t-small { font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); } .t-note { font: 400 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-sans); }
+.t-one { font: 400 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-cond); } .t-head { font: 500 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); } .t-title { font: 500 calc(22px * var(--catalog-text))/calc(28px * var(--catalog-text)) var(--catalog-sans); }
+.t-big { font: 500 calc(32px * var(--catalog-text))/calc(40px * var(--catalog-text)) var(--catalog-sans); } .t-fall { font: 500 calc(28px * var(--catalog-text))/calc(36px * var(--catalog-text)) var(--catalog-sans); } .t-label { font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); color: var(--corp-color-text-secondary); }
+.t-col { font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); color: var(--corp-color-text-secondary); } .t-tab { font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); }
 .sec { color: var(--corp-color-text-secondary); }
 
-/* Buttons (7.1) */
-.btn { height: var(--corp-button-medium-height); padding: 0 var(--corp-button-medium-padding); border-radius: var(--corp-radius-default); display: inline-flex; align-items: center; justify-content: center; gap: var(--corp-chip-check-gap); font: 500 14px/20px var(--catalog-sans); border: var(--corp-button-outline) solid transparent; }
+/* Buttons (7.1): their heights are the smallest, and each is at least a touch wide (D-177) */
+.btn { min-height: var(--corp-button-medium-height); min-width: var(--corp-space-touch); max-width: 100%; text-align: center; padding: 0 var(--corp-button-medium-padding); border-radius: var(--corp-radius-default); display: inline-flex; align-items: center; justify-content: center; gap: var(--corp-chip-check-gap); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); border: var(--corp-button-outline) solid transparent; }
 .btn.filled { background: var(--corp-color-main-action); color: var(--corp-color-on-main-action); }
 .btn.out { border-color: var(--corp-color-button-line); color: var(--corp-color-button-text); }
 .btn.text { color: var(--corp-color-button-text); padding: 0 var(--corp-button-text-padding); }
-.btn.s { height: var(--corp-button-small-height); padding: 0 var(--corp-button-small-padding); font: 500 14px/20px var(--catalog-cond); }
-.btn.l { height: var(--corp-button-large-height); padding: 0 var(--corp-button-large-padding); font: 500 16px/24px var(--catalog-sans); }
+.btn.s { min-height: var(--corp-button-small-height); padding: 0 var(--corp-button-small-padding); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); }
+.btn.l { min-height: var(--corp-button-large-height); padding: 0 var(--corp-button-large-padding); font: 500 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); }
 .btn.wide { width: 100%; }
 .free { outline: 1px dashed var(--corp-color-text-secondary); outline-offset: var(--corp-button-small-free-space); }
 .ib { width: var(--corp-space-touch); height: var(--corp-space-touch); display: inline-flex; align-items: center; justify-content: center; color: var(--corp-color-icon-action); border-radius: var(--corp-radius-default); }
 a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underline-offset: 2px; }
 
-/* Fields (7.2) */
-.field { position: relative; height: var(--corp-field-height); border: var(--corp-field-outline) solid var(--corp-color-field-line); border-radius: var(--corp-radius-default); display: flex; align-items: center; gap: var(--corp-space-gap); padding: 0 var(--corp-field-padding); font: 400 16px/24px var(--catalog-sans); }
-.field .fl { position: absolute; top: -9px; left: 8px; padding: 0 4px; background: var(--corp-color-page); font: 400 12px/16px var(--catalog-sans); color: var(--corp-color-text-secondary); }
-.card .field .fl { background: var(--corp-color-card); }
+/* Fields (7.2). field.height is the smallest height: half the label's line stays free above and below the value (D-213). */
+.field { position: relative; min-height: var(--corp-field-height); border: var(--corp-field-outline) solid var(--corp-color-field-line); border-radius: var(--corp-radius-default); display: flex; align-items: center; gap: var(--corp-space-gap); padding: calc(8px * var(--catalog-text)) var(--corp-field-padding); font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); }
+.field:has(.fl) { margin-top: calc(8px * var(--catalog-text)); }
+.field .fl { position: absolute; top: calc(-8px * var(--catalog-text) - var(--corp-field-outline)); left: 8px; white-space: nowrap; padding: 0 4px; background: var(--corp-color-page); font: 400 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-sans); color: var(--corp-color-text-secondary); }
+.card .field .fl { background: var(--corp-color-card); } .layer .field .fl { background: var(--corp-color-float); }
+/* A label too long for the outline stands above the field; the script gives the field the room. */
+.field.above .fl { top: auto; bottom: 100%; left: 0; right: 0; padding: 0 var(--corp-field-padding) var(--corp-space-100); background: none; white-space: normal; }
 .field .v { flex: 1; } .field .ph { color: var(--corp-color-text-secondary); flex: 1; }
-.field.focus { border: var(--corp-field-focus-outline) solid var(--corp-color-focus); padding: 0 calc(var(--corp-field-padding) - 1px); }
-.field.err { border: var(--corp-field-focus-outline) solid var(--corp-color-error); padding: 0 calc(var(--corp-field-padding) - 1px); }
+.field.focus { border: var(--corp-field-focus-outline) solid var(--corp-color-focus); padding: calc(8px * var(--catalog-text) - 1px) calc(var(--corp-field-padding) - 1px); }
+.field.err { border: var(--corp-field-focus-outline) solid var(--corp-color-error); padding: calc(8px * var(--catalog-text) - 1px) calc(var(--corp-field-padding) - 1px); }
 .field.err .fl, .msg { color: var(--corp-color-error); }
 .field .mark { color: var(--corp-color-error); width: var(--corp-field-mark-size); height: var(--corp-field-mark-size); }
-.note { font: 400 12px/16px var(--catalog-sans); color: var(--corp-color-text-secondary); padding: 4px var(--corp-field-padding) 0; }
-.msg { font: 500 12px/16px var(--catalog-sans); padding: 4px var(--corp-field-padding) 0; }
-.dline { display: flex; align-items: center; justify-content: flex-end; gap: var(--corp-space-gap); min-height: var(--corp-space-touch); }
-.field.dense { height: var(--corp-field-dense-height); width: var(--corp-field-dense-width); padding: 0 var(--corp-field-dense-padding); font: 400 14px/20px var(--catalog-sans); }
-.field.dense.focus, .field.dense.err { padding: 0 calc(var(--corp-field-dense-padding) - 1px); }
+.note { font: 400 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-sans); color: var(--corp-color-text-secondary); padding: 4px var(--corp-field-padding) 0; }
+.msg { font: 500 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-sans); padding: 4px var(--corp-field-padding) 0; }
+/* A number or a date wider than its field: its edge fades, and the whole value stands under it (D-213). Free text wraps;
+   a long note stops at three lines and shows part of the next. */
+.field.more .v { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 1.6em); mask-image: linear-gradient(to left, transparent 0, #000 1.6em); overflow: hidden; }
+.whole { font: 400 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-sans); color: var(--corp-color-text); padding: 4px var(--corp-field-padding) 0; font-variant-numeric: tabular-nums; } .whole span, .note span { display: inline-block; max-width: 100%; }
+.field .v.wraps { overflow-wrap: anywhere; } .field.lim .v { max-height: calc(3.5 * 24px * var(--catalog-text)); overflow-y: auto; scrollbar-width: none; }
+/* A dense field and its label: side by side where they fit, else the field under its label (D-212). */
+.dline { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--corp-space-100) var(--corp-space-gap); padding: var(--corp-space-100) 0; min-height: var(--corp-space-touch); } .dline > span:first-child { margin-inline-end: auto; }
+.dline .whole, .dline .note, .dline .msg { flex-basis: 100%; padding: 0; text-align: end; }
+.field.dense { min-height: var(--corp-field-dense-height); width: max-content; min-width: min(100%, var(--corp-field-dense-width) * var(--catalog-text)); max-width: 100%; padding: var(--corp-space-100) var(--corp-field-dense-padding); font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); }
+.field.dense.focus, .field.dense.err { padding: calc(var(--corp-space-100) - 1px) calc(var(--corp-field-dense-padding) - 1px); }
 .field.dense .mark { width: var(--corp-field-dense-mark-size); height: var(--corp-field-dense-mark-size); }
 .field .trail { color: var(--corp-color-icon-action); }
-.derived { font: 400 14px/20px var(--catalog-sans); color: var(--corp-color-text-secondary); padding: 0 var(--corp-field-padding); }
+.derived { font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); color: var(--corp-color-text-secondary); padding: 0 var(--corp-field-padding); }
 
 /* Selection controls (7.3) */
-.cb { display: flex; align-items: center; gap: var(--corp-row-control-gap); min-height: var(--corp-space-touch); padding: 0 var(--corp-space-inset); font: 400 16px/24px var(--catalog-sans); }
+.cb { display: flex; align-items: center; gap: var(--corp-row-control-gap); min-height: var(--corp-space-touch); padding: 0 var(--corp-space-inset); font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); }
 .cb .box { width: var(--corp-checkbox-size); height: var(--corp-checkbox-size); border-radius: var(--corp-radius-checkbox); border: var(--corp-checkbox-outline) solid var(--corp-color-button-line); display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--corp-color-on-check); }
 .cb .box.on { background: var(--corp-color-check); border-color: var(--corp-color-check); }
 .cb .box svg { width: var(--corp-checkbox-mark-size); height: var(--corp-checkbox-mark-size); }
-.cb.dense { gap: var(--corp-checkbox-dense-label-gap); font: 400 14px/20px var(--catalog-sans); }
+.cb.dense { gap: var(--corp-checkbox-dense-label-gap); font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); }
 .cb.dense .box { width: var(--corp-checkbox-dense-size); height: var(--corp-checkbox-dense-size); border-width: var(--corp-checkbox-dense-outline); }
-.rad { display: flex; align-items: center; gap: var(--corp-row-control-gap); min-height: var(--corp-space-touch); padding: 0 var(--corp-space-inset); font: 400 16px/24px var(--catalog-sans); }
+.rad { display: flex; align-items: center; gap: var(--corp-row-control-gap); min-height: var(--corp-space-touch); padding: 0 var(--corp-space-inset); font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); }
 .rad .o { width: var(--corp-radio-size); height: var(--corp-radio-size); border-radius: 50%; border: var(--corp-radio-outline) solid var(--corp-color-button-line); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .rad.on .o { border-color: var(--corp-color-check); } .rad.on .o::after { content: ""; width: var(--corp-radio-dot); height: var(--corp-radio-dot); border-radius: 50%; background: var(--corp-color-check); }
 .rad .grow, .r .grow { flex: 1; }
-.chips { display: flex; flex-wrap: wrap; gap: var(--corp-chip-item-gap); padding: calc((var(--corp-space-touch) - var(--corp-chip-height)) / 2) 0; }
-.chip { height: var(--corp-chip-height); padding: 0 var(--corp-chip-padding); border-radius: var(--corp-radius-default); display: inline-flex; align-items: center; gap: var(--corp-chip-check-gap); font: 500 14px/20px var(--catalog-cond); border: var(--corp-button-outline) solid var(--corp-color-button-line); color: var(--corp-color-button-text); }
+/* Each chip at least a touch wide; lines of chips chip.row-gap apart, so their touch areas never overlap (D-177). */
+.chips { display: flex; flex-wrap: wrap; gap: var(--corp-chip-row-gap) var(--corp-chip-item-gap); padding: calc((var(--corp-space-touch) - var(--corp-chip-height)) / 2) 0; }
+.chip { min-height: var(--corp-chip-height); min-width: var(--corp-space-touch); max-width: 100%; justify-content: center; padding: 5px var(--corp-chip-padding); border-radius: var(--corp-radius-default); display: inline-flex; align-items: center; gap: var(--corp-chip-check-gap); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); border: var(--corp-button-outline) solid var(--corp-color-button-line); color: var(--corp-color-button-text); }
 .chip.on { background: var(--corp-color-chip-on); color: var(--corp-color-on-chip-on); border-color: var(--corp-color-chip-on); }
 .chip svg { width: var(--corp-chip-check-size); height: var(--corp-chip-check-size); }
 
@@ -315,11 +365,22 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 .card { background: var(--corp-color-card); border-radius: var(--corp-radius-default); box-shadow: var(--corp-shadow-card); }
 .pad { padding: var(--corp-space-inset); display: flex; flex-direction: column; gap: var(--corp-card-gap); }
 .r { display: flex; align-items: center; gap: var(--corp-row-control-gap); padding: var(--corp-space-inset); min-height: var(--corp-space-touch); }
-.r.dense { padding: 4px var(--corp-space-inset); gap: var(--corp-space-gap); font: 400 14px/20px var(--catalog-sans); }
+.r.dense { padding: 4px var(--corp-space-inset); gap: var(--corp-space-gap); font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); }
+.r.dense, .kv { flex-wrap: wrap; row-gap: 0; } .r.dense .grow { flex: 1 1 auto; } .r.dense .num, .kv span:last-child { margin-inline-start: auto; }
+.card > .r:first-child { border-start-start-radius: var(--corp-radius-default); border-start-end-radius: var(--corp-radius-default); } .card > .r:last-child { border-end-start-radius: var(--corp-radius-default); border-end-end-radius: var(--corp-radius-default); }
+/* The current row (D-202), three ways; ::before is the indicator. On the filled row the press and the hover are
+   on-chip-on at each layer's own alpha (D-214), which the script reads from the two tokens. The focus ring lies outside
+   the row, over the next row and the card, so never on the fill. */
+.panel { --catalog-press-alpha: 0; --catalog-hover-alpha: 0; }
+.cur { position: relative; overflow: clip; } .t-name { display: block; font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); } .cur .t-name { font-weight: 700; } .cur.ring { z-index: 1; }
+.cur.line::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--corp-row-indicator-width); background: var(--corp-color-button-text); }
+.cur.pale { background: var(--corp-color-press); } .cur.pale, .cur.pale .sec, .cur.pale .gain, .cur.pale .loss { color: var(--corp-color-text); }
+.cur.fill { background: var(--corp-color-chip-on); } .cur.fill, .cur.fill .sec, .cur.fill .chev { color: var(--corp-color-on-chip-on); }
+.cur.fill.pressed, .cur.fill.hovered { box-shadow: none; } .cur.fill.pressed::after, .cur.fill.hovered::after { content: ""; position: absolute; inset: 0; background: var(--corp-color-on-chip-on); opacity: var(--catalog-press-alpha); } .cur.fill.hovered::after { opacity: var(--catalog-hover-alpha); }
 .r.ro { min-height: var(--corp-row-dense-read-height); }
 .r .chev { color: var(--corp-color-icon-chevron); }
 .div { height: 1px; background: var(--corp-color-divider); margin: 0 var(--corp-space-inset); }
-.kv { display: flex; justify-content: space-between; gap: var(--corp-row-control-gap); padding: 6px 0; font: 400 16px/24px var(--catalog-sans); }
+.kv { display: flex; justify-content: space-between; gap: var(--corp-row-control-gap); padding: 6px 0; font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); }
 .kv span:first-child { color: var(--corp-color-text-secondary); } .kv span:last-child { text-align: end; font-variant-numeric: tabular-nums; }
 .kv.tot { border-top: 1px solid var(--corp-color-divider); margin-top: 4px; padding-top: 10px; font-weight: 500; } .kv.tot span:first-child { color: var(--corp-color-text); }
 .unavail { border: 1px dashed var(--corp-color-text-secondary); border-radius: var(--corp-radius-default); opacity: var(--corp-opacity-unavailable); }
@@ -327,84 +388,122 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 @media (prefers-reduced-motion: no-preference) { .spin.run svg { animation: turn 1s linear infinite; } @keyframes turn { to { transform: rotate(1turn); } } }
 
 /* Surfaces and messages (7.5) */
-.band { background: var(--corp-color-band); color: var(--corp-color-on-band); height: var(--corp-band-height); padding: 0 var(--corp-band-side); border-radius: var(--corp-radius-default); display: flex; align-items: center; gap: 4px; }
+/* The band runs from edge to edge; its title, or the icon of its first and last button, stands at the content's edge
+   (D-184): a button's area reaches past its icon by half of what space.touch is larger than icon.size. */
+.band { background: var(--corp-color-band); color: var(--corp-color-on-band); min-height: var(--corp-band-height); margin-inline: calc(-1 * var(--corp-space-margin)); padding: 0 var(--corp-space-margin); display: flex; align-items: center; } .band .grow { flex: 1; }
+.band .ib:first-child { margin-inline-start: calc((var(--corp-icon-size) - var(--corp-space-touch)) / 2); } .band .ib:last-child { margin-inline-end: calc((var(--corp-icon-size) - var(--corp-space-touch)) / 2); } .ib { flex: none; }
 .panel.dark .band { background: var(--corp-color-page); }
 .band .ib { color: var(--corp-color-icon-band); }
 .summary { background: var(--corp-color-summary); color: var(--corp-color-on-summary); border-radius: var(--corp-radius-default); box-shadow: var(--corp-shadow-card); padding: var(--corp-space-inset); display: flex; flex-direction: column; gap: var(--corp-card-gap); }
-.summary .k { font: 400 14px/20px var(--catalog-sans); color: var(--corp-color-on-summary-muted); }
+.summary .k { font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); color: var(--corp-color-on-summary-muted); }
+/* The figure takes the largest size that fits; where none does, it breaks at a thousands separator (D-208). */
+.figure.broken { white-space: normal; }
 .summary .btn.out { border-color: var(--corp-color-button-on-summary-line); color: var(--corp-color-button-on-summary-text); align-self: flex-start; }
-.notice { display: flex; gap: var(--corp-space-gap); align-items: flex-start; font: 400 14px/20px var(--catalog-sans); }
+.notice { display: flex; gap: var(--corp-space-gap); align-items: flex-start; font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); }
 .notice svg { color: var(--corp-color-status-info); width: var(--corp-icon-size-small); height: var(--corp-icon-size-small); }
-.warn { display: flex; gap: var(--corp-space-gap); align-items: center; font: 500 14px/20px var(--catalog-sans); }
+.warn { display: flex; gap: var(--corp-space-gap); align-items: center; font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); }
 .warn svg { color: var(--corp-color-status-warning); width: var(--corp-icon-size-small); height: var(--corp-icon-size-small); }
-.blocked { border: var(--corp-layer-blocked-outline) solid var(--corp-color-error); border-radius: var(--corp-radius-default); padding: var(--corp-space-inset); display: flex; gap: var(--corp-space-gap); align-items: flex-start; background: var(--corp-color-card); font: 400 14px/20px var(--catalog-sans); }
+.blocked { border: var(--corp-layer-blocked-outline) solid var(--corp-color-error); border-radius: var(--corp-radius-default); padding: var(--corp-space-inset); display: flex; gap: var(--corp-space-gap); align-items: flex-start; background: var(--corp-color-card); font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); }
 .blocked svg { color: var(--corp-color-error); width: var(--corp-field-mark-size); height: var(--corp-field-mark-size); } .blocked b { font-weight: 500; color: var(--corp-color-error); }
 .done { display: flex; gap: var(--corp-space-gap); align-items: center; } .done svg { color: var(--corp-color-status-success); }
-.step { font: 500 14px/20px var(--catalog-cond); color: var(--corp-color-text-secondary); }
+.step { font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); color: var(--corp-color-text-secondary); }
 
 /* Endorsement slot (7.10, D-147, D-155): every form in text; the words at type.body (16/24), the symbol at icon.size.
    The dashed line marks the clear space, not the mark: the symbol's height on every side, or with no symbol the
    words' line height (type.body.line-height, 24). The mark here is a stand-in, never the group's artwork. */
-.endorse { display: inline-flex; align-items: center; gap: var(--corp-space-gap); align-self: flex-start; color: var(--corp-color-text); font: 400 16px/24px var(--catalog-sans); padding: var(--corp-icon-size); outline: 1px dashed var(--corp-color-text-secondary); outline-offset: -1px; }
-.endorse.words { padding: 24px; }
+.endorse { display: inline-flex; align-items: center; gap: var(--corp-space-gap); align-self: flex-start; color: var(--corp-color-text); font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); padding: var(--corp-icon-size); outline: 1px dashed var(--corp-color-text-secondary); outline-offset: -1px; }
+.endorse.words { padding: calc(24px * var(--catalog-text)); }
 .endorse svg { width: var(--corp-icon-size); height: var(--corp-icon-size); flex: none; fill: none; stroke: currentColor; stroke-width: var(--corp-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 
 /* Layers (7.6) */
-.stage { position: relative; height: 260px; border-radius: var(--corp-radius-default); overflow: hidden; background: var(--corp-color-page); border: 1px dashed var(--corp-color-divider); }
-.stage.tall { height: 470px; } .stage.dense { height: 340px; } .stage.side { height: 420px; }
+.stage { position: relative; display: grid; min-height: 260px; border-radius: var(--corp-radius-default); overflow: hidden; background: var(--corp-color-page); border: 1px dashed var(--corp-color-divider); }
+.stage > * { grid-area: 1 / 1; } .stage.under { display: block; } .stage.side { display: flex; align-items: flex-start; } .stage.side .behind { flex: 1; }
 /* The date pickers run edge to edge on a narrow screen (spec.md 7.6): their days sit space.touch apart, 7 x 48 = 336,
    which only the full 360 width holds with the picker's padding. */
 .stage.edge { margin-inline: calc(-1 * var(--corp-space-margin)); border-radius: 0; border-inline: 0; }
 .behind { padding: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-space-gap); }
 .ghost { height: 44px; border-radius: var(--corp-radius-default); background: var(--corp-color-card); }
 .scrim { position: absolute; inset: 0; background: var(--corp-color-scrim); }
-.layer { position: absolute; background: var(--corp-color-float); border-radius: var(--corp-radius-default); box-shadow: var(--corp-shadow-card); }
-.dialog { left: var(--corp-layer-dialog-side); right: var(--corp-layer-dialog-side); top: 36px; padding: var(--corp-layer-dialog-padding); display: flex; flex-direction: column; gap: var(--corp-layer-dialog-gap); }
-.acts { display: flex; justify-content: flex-end; gap: var(--corp-space-gap); }
-.menu { inset-inline-end: var(--corp-space-margin); top: var(--corp-space-margin); width: var(--corp-layer-menu-width); padding: 4px 0; }
-.menu div { min-height: var(--corp-space-touch); display: flex; align-items: center; padding: 0 var(--corp-layer-menu-item-padding); font: 400 16px/24px var(--catalog-sans); }
-.choice { left: var(--corp-space-margin); right: var(--corp-space-margin); max-width: var(--corp-layer-choice-max-width); top: 84px; padding: 4px 0; }
-.choice div { min-height: var(--corp-space-touch); display: flex; align-items: center; gap: var(--corp-space-gap); padding: 0 var(--corp-layer-menu-item-padding); font: 400 16px/24px var(--catalog-sans); }
-.dp { padding: var(--corp-picker-padding); display: flex; flex-direction: column; gap: var(--corp-space-gap); left: 0; right: 0; top: var(--corp-picker-top); }
+.layer { position: relative; align-self: start; background: var(--corp-color-float); border-radius: var(--corp-radius-default); box-shadow: var(--corp-shadow-card); }
+.dialog { margin: 36px var(--corp-layer-dialog-side); padding: var(--corp-layer-dialog-padding); display: flex; flex-direction: column; gap: var(--corp-layer-dialog-gap); }
+.acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--corp-space-gap); }
+.menu { justify-self: end; margin: var(--corp-space-margin); width: var(--corp-layer-menu-width); padding: 4px 0; }
+.menu div { min-height: var(--corp-space-touch); display: flex; align-items: center; padding: 0 var(--corp-layer-menu-item-padding); font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); }
+.choice { margin: 0 var(--corp-space-margin) var(--corp-space-margin); max-width: var(--corp-layer-choice-max-width); padding: 4px 0; }
+.choice div { min-height: var(--corp-space-touch); display: flex; align-items: center; gap: var(--corp-space-gap); padding: 0 var(--corp-layer-menu-item-padding); font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); }
+/* Days space.touch apart each way, in both sizes. Under 336 wide they share the full width and stay space.touch tall; the
+   head and the buttons keep their side padding (D-177). The box of the picked day and today grows with the text. */
+.dp { padding: var(--corp-picker-padding) 0; display: flex; flex-direction: column; gap: var(--corp-space-gap); margin-block: var(--corp-picker-top) var(--corp-space-margin); } .dp-head, .dp .acts { padding-inline: var(--corp-picker-padding); }
 .dp-head { display: flex; align-items: center; justify-content: space-between; min-height: var(--corp-space-touch); }
 .dp-head .ib { color: var(--corp-color-icon-action); }
-.dp-grid { display: grid; grid-template-columns: repeat(7, var(--corp-space-touch)); justify-content: center; row-gap: 8px; justify-items: center; }
-.dp-grid .wd { font: 500 12px/16px var(--catalog-cond); color: var(--corp-color-text-secondary); }
-.dp-grid .d { width: var(--corp-picker-cell); height: var(--corp-picker-cell); border-radius: var(--corp-radius-default); display: flex; align-items: center; justify-content: center; font: 400 14px/20px var(--catalog-sans); font-variant-numeric: tabular-nums; }
+.dp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, var(--corp-space-touch))); grid-template-rows: auto; grid-auto-rows: var(--corp-space-touch); justify-content: center; justify-items: center; align-items: center; }
+.dp-grid .wd { font: 500 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-cond); color: var(--corp-color-text-secondary); }
+.dp-grid .d { min-width: var(--corp-picker-cell); min-height: var(--corp-picker-cell); border-radius: var(--corp-radius-default); display: flex; align-items: center; justify-content: center; font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); font-variant-numeric: tabular-nums; }
 .dp-grid .d.today { border: 1px solid var(--corp-color-button-line); }
 .dp-grid .d.sel { background: var(--corp-color-chip-on); color: var(--corp-color-on-chip-on); font-weight: 500; }
-.dp.dense { padding: var(--corp-picker-dense-padding); top: var(--corp-picker-dense-top); left: 0; right: 0; gap: 2px; }
-.dp.dense .d { width: var(--corp-picker-dense-cell); height: var(--corp-picker-dense-cell); }
-.dp.beside { left: 200px; right: auto; top: 96px; }
+.dp.dense { padding: var(--corp-picker-dense-padding) 0; margin-top: var(--corp-picker-dense-top); gap: 2px; } .dp.dense .dp-head { padding-inline: var(--corp-picker-dense-padding); }
+.dp.dense .d { min-width: var(--corp-picker-dense-cell); min-height: var(--corp-picker-dense-cell); }
+.dp.beside { flex: none; width: calc(7 * var(--corp-space-touch) + 2 * var(--corp-picker-padding)); margin: var(--corp-space-margin); }
 
 /* Navigation (7.7) */
 .bar { display: flex; background: var(--corp-color-bar); border-radius: var(--corp-radius-default); padding: 0 4px; }
-.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--corp-bar-icon-gap); color: var(--corp-color-bar-label); font: 500 14px/20px var(--catalog-cond); }
+.tab { flex: 1; min-width: var(--corp-space-touch); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--corp-bar-icon-gap); color: var(--corp-color-bar-label); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); }
 .tab.on { color: var(--corp-color-bar-selected); font-weight: 700; }
-.bar.text .tab { min-height: var(--corp-bar-text-only-height); } .bar.it .tab { min-height: var(--corp-bar-height); } .bar.io .tab { min-height: var(--corp-bar-icon-only-height); }
-.pill { display: flex; flex-direction: column; align-items: center; gap: var(--corp-bar-icon-gap); padding: var(--corp-bar-pill-padding-top) var(--corp-bar-pill-padding-side) var(--corp-bar-pill-padding-bottom); border-radius: var(--corp-radius-default); min-width: var(--corp-bar-pill-min-width); }
+.bar.text .tab { min-height: var(--corp-bar-text-only-height); } .bar.it .tab { min-height: var(--corp-bar-height); padding-block: 4px; } .bar.io .tab { min-height: var(--corp-bar-icon-only-height); }
+.pill { display: flex; flex-direction: column; align-items: center; gap: var(--corp-bar-icon-gap); padding: var(--corp-bar-pill-padding-top) var(--corp-bar-pill-padding-side) var(--corp-bar-pill-padding-bottom); border-radius: var(--corp-radius-default); min-width: min(100%, var(--corp-bar-pill-min-width)); }
 .tab.on .pill { background: var(--corp-color-bar-pill); }
 .tab .line { width: var(--corp-bar-line-width); height: var(--corp-bar-line-height); margin-top: var(--corp-bar-line-gap); border-radius: 2px; }
 .tab.on .line { background: var(--corp-color-bar-line); }
-.screen { display: flex; gap: 0; height: 300px; border-radius: var(--corp-radius-default); overflow: hidden; border: 1px dashed var(--corp-color-divider); }
-.rail { width: var(--corp-rail-width); background: var(--corp-color-bar); padding-top: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-rail-item-gap); flex: none; }
-.rail .tab { flex: none; min-height: var(--corp-bar-height); }
-.content { flex: 1; padding: var(--corp-space-margin); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--corp-space-gap); align-content: start; }
+/* Icons only, in the bar and the rail: the line under the icon in both themes, in bar-selected, and no pill (D-193). */
+.bar.io .tab, .rail.io .tab { gap: 0; } .bar.io .tab.on .line, .rail.io .tab.on .line { background: var(--corp-color-bar-selected); }
+.screen { display: flex; gap: 0; min-height: 300px; border-radius: var(--corp-radius-default); overflow: hidden; border: 1px dashed var(--corp-color-divider); }
+.rail { min-width: var(--corp-rail-width); background: var(--corp-color-bar); padding-top: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-rail-item-gap); flex: none; }
+.rail .tab { flex: none; min-height: var(--corp-bar-height); } .rail.io .tab { min-height: var(--corp-bar-icon-only-height); }
+.content { flex: 1; padding: var(--corp-space-margin); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--corp-layout-column-min-width) * var(--catalog-text)), 1fr)); gap: var(--corp-space-gap) var(--corp-layout-gutter-medium); align-content: start; }
 .tabs { display: flex; border-bottom: 1px solid var(--corp-color-divider); }
-.tabs span { flex: 1; min-height: var(--corp-space-touch); display: flex; align-items: center; justify-content: center; position: relative; color: var(--corp-color-text-secondary); font: 500 14px/20px var(--catalog-cond); }
+.tabs span { flex: 1; min-width: var(--corp-space-touch); min-height: var(--corp-space-touch); display: flex; align-items: center; justify-content: center; position: relative; color: var(--corp-color-text-secondary); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); }
 .tabs span.on { color: var(--corp-color-button-text); font-weight: 700; }
 .tabs span.on::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: var(--corp-tab-indicator-width); height: var(--corp-tab-indicator-height); border-radius: 3px 3px 0 0; background: var(--corp-color-button-text); }
 
 /* Data display (7.8) and the finance pack */
-table.cmp { width: 100%; border-collapse: collapse; } table.cmp th { text-align: end; padding: 6px var(--corp-space-inset); } table.cmp th:first-child, table.cmp td:first-child { text-align: start; }
-table.cmp td { padding: 6px var(--corp-space-inset); text-align: end; font: 400 16px/24px var(--catalog-sans); font-variant-numeric: tabular-nums; border-top: 1px solid var(--corp-color-divider); }
-table.cmp td:first-child { color: var(--corp-color-text-secondary); }
+table.cmp { width: 100%; border-collapse: collapse; } table.cmp thead td { border: 0; } table.cmp th { text-align: end; vertical-align: bottom; padding: 6px var(--corp-space-inset); } table.cmp th:first-child, table.cmp .k { text-align: start; }
+table.cmp td { padding: 6px var(--corp-space-inset); text-align: end; white-space: nowrap; font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); font-variant-numeric: tabular-nums; border-top: 1px solid var(--corp-color-divider); }
+table.cmp .k { color: var(--corp-color-text-secondary); font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); border-top: 1px solid var(--corp-color-divider); }
+/* Where the table does not fit, the whole of it changes form (D-209): each label on its own line with its two amounts side
+   by side under it; where that does not fit either, each amount on its own line, its head before it. */
+table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align: start; padding-bottom: 0; font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); } table.cmp.two td, table.cmp.two td:first-child { text-align: end; border: 0; padding-top: 0; }
+.one { margin: 0; padding: 0; list-style: none; } .one li { padding: 6px var(--corp-space-inset); } .one li + li { border-top: 1px solid var(--corp-color-divider); } .one .k { font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); color: var(--corp-color-text-secondary); }
+.one .a { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--corp-row-control-gap); font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); } .one .a .num { margin-inline-start: auto; }
 .gain { color: var(--corp-finance-color-gain); } .loss { color: var(--corp-finance-color-loss); }
 .summary .gain { color: var(--corp-finance-color-gain-on-summary); } .summary .loss { color: var(--corp-finance-color-loss-on-summary); }
-.ratio { display: flex; align-items: center; gap: var(--corp-space-gap); min-height: var(--corp-space-touch); }
-.ratio .field.dense { width: auto; min-width: var(--corp-finance-field-ratio-width); justify-content: center; }
+.ratio, .ratio .next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--corp-space-gap); } .ratio { min-height: var(--corp-space-touch); }
+.ratio .field.dense { min-width: var(--corp-finance-field-ratio-width); justify-content: center; }
 .donut { width: var(--corp-finance-donut-size); height: var(--corp-finance-donut-size); margin: 0 auto; display: block; }
 .sw { width: var(--corp-finance-donut-swatch); height: var(--corp-finance-donut-swatch); border-radius: 50%; flex: none; }
+
+/* The spacing scale (4.4): each step's bar is the step itself. */
+.steps { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: var(--corp-space-200) var(--corp-space-300); } .steps .at { text-align: end; } .steps i { display: block; height: var(--corp-space-400); background: var(--corp-color-button-text); border-inline-start: 1px solid var(--corp-color-button-text); box-sizing: content-box; }
+
+/* Windows drawn to scale (4.4, iteration 16). A window is laid out at its real width, then drawn smaller where the page
+   has less room; the caption under it says so. The script takes every size from the tokens and the window's mode block. */
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 32px 24px; margin-top: 4px; } .shots { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 16px; }
+.shot { margin: 0; } .frame { overflow: hidden; box-sizing: content-box; border: 1px solid var(--catalog-page-line); }
+.shot figcaption { font: 400 13px/18px var(--catalog-sans); color: var(--catalog-page-muted); padding-top: 6px; } .shot figcaption b { display: block; font-weight: 500; color: var(--catalog-page-ink); }
+.panel.win { --catalog-side: 0px; --catalog-total: 100%; --catalog-split: none; --catalog-gutter: 0px; --catalog-tiles: 1; --catalog-tracks: 1; --catalog-span: 1; position: relative; max-width: none; padding: 0; border: 0; border-radius: 0; gap: 0; transform-origin: 0 0; flex-direction: row; } .panel.win.held { flex-direction: column; }
+/* The bar's colour lies under the window and the title band's, so no light line shows at their edges when it is drawn smaller. */
+.panel.win { background: var(--corp-color-bar); } .win .beside { background: linear-gradient(var(--corp-color-band) var(--corp-space-touch), var(--corp-color-page) 0); } .panel.win.dark .beside { background: var(--corp-color-page); }
+.win .bar { border-radius: 0; } .win [hidden] { display: none; }
+.win .beside { flex: 1; } .win .band { margin: 0; padding-inline: var(--catalog-side); }
+.win .in { width: var(--catalog-total); margin-inline: auto; padding-block: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-space-gap); }
+.win .cols { display: grid; grid-template-columns: var(--catalog-split); column-gap: var(--catalog-gutter); align-items: start; } .win .col { display: flex; flex-direction: column; gap: var(--corp-space-gap); }
+.win .tiles { display: grid; grid-template-columns: repeat(var(--catalog-tiles), minmax(0, 1fr)); gap: var(--catalog-gutter); } .tile { padding: var(--corp-space-inset); display: flex; flex-direction: column; gap: var(--corp-card-gap); }
+.win .tracks { display: grid; grid-template-columns: repeat(var(--catalog-tracks), minmax(0, 1fr)); column-gap: var(--catalog-gutter); row-gap: var(--corp-space-gap); padding-block: var(--corp-space-margin); position: relative; } .win .tracks .card { grid-column: span var(--catalog-span); min-height: var(--corp-space-touch); opacity: .8; }
+.win .under { position: absolute; inset: 0; display: grid; grid-template-columns: inherit; column-gap: inherit; } .win .under i { background: color-mix(in srgb, var(--corp-color-button-text) 22%, transparent); }
+/* A phone's bar stands at the bottom of the window; .rest, below the window's end, holds what scrolling brings into view. */
+.win .rest { overflow: hidden; background: var(--corp-color-page); }
+.win .fold { position: absolute; inset-inline: 0; border-top: 2px dashed var(--corp-color-button-text); }
+.gutters { display: grid; gap: var(--corp-space-300); } .gutters p { margin: 0; max-width: none; color: var(--corp-color-text); display: flex; flex-wrap: wrap; gap: var(--corp-space-100) var(--corp-space-400); } .gutters b { flex: 0 0 100%; color: inherit; } .gutters i { display: inline-block; vertical-align: middle; height: var(--corp-space-400); margin-inline-end: var(--corp-space-150); background: var(--corp-color-button-text); }
+.jump { display: flex; flex-wrap: wrap; gap: 0 20px; font: 500 14px/20px var(--catalog-sans); } .jump a { color: inherit; display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; }
 </style>
 </head>
 <body>
@@ -412,6 +511,9 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
 <header>
   <h1>Component catalog</h1>
   <p>The Corporate Design System's components (spec.md section 7), each drawn in the light theme and the dark theme from the token files. Every value comes from the token block at the top of this file, named after its token; every icon is its file in <b>icons/</b>; Asap comes from <b>fonts/</b>. <b>Sample text only</b>: each app writes its own words (spec.md rule 13). The core comes first; the <b>finance pack</b> follows in its own marked part. Charts and their states arrive with OI-7.</p>
+  <div class="try"><label>Panel width <select id="width"><option>360</option><option>320</option></select></label><label>Text size <select id="text"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label></div>
+  <p>The two selects are for trying out: a narrower phone, and a reader's larger text. They are not part of the system.</p>
+  <nav class="jump" aria-label="Spacing, density and layouts"><a href="#scale">Spacing scale</a><a href="#modes">Density modes</a><a href="#gutters">Gutters</a><a href="#tracks">Tracks</a><a href="#columns">Content columns</a><a href="#list">List and details</a><a href="#overview">Overview with tiles</a></nav>
 </header>
 
 <!-- ======================= The core: every app ======================= -->
@@ -424,8 +526,9 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
     <div class="row-of"><span class="btn out">Edit</span><span class="btn out hovered">Edit</span><span class="btn out pressed">Edit</span><span class="btn out ring">Edit</span><span class="btn out dis">Edit</span></div></div>
   <div class="stack"><span class="lbl">Text, low emphasis</span>
     <div class="row-of"><span class="btn text">Cancel</span><span class="btn text hovered">Cancel</span><span class="btn text pressed">Cancel</span><span class="btn text dis">Cancel</span></div></div>
-  <div class="stack"><span class="lbl">Sizes: large 48, medium 40 (the default), small 32 with its free space (dashed)</span>
-    <div class="row-of"><span class="btn filled l">Save</span><span class="btn out">Edit</span><span class="btn out s free">Add</span></div>
+  <div class="stack"><span class="lbl">Sizes: large 48, medium 40 (the default), small 32 with its free space (dashed); a short label's button is still a touch wide</span>
+    <div class="row-of"><span class="btn filled l">Save</span><span class="btn out">Edit</span></div>
+    <div class="row-of" style="padding:var(--corp-button-small-free-space) 0"><span class="btn out s free">Add</span></div>
     <span class="btn filled l wide">Continue</span></div>
   <div class="stack"><span class="lbl">Icon button: a touch-sized square, the icon in the action colour; rest, pressed, disabled</span>
     <div class="row-of"><span class="ib" data-icon="lucide/arrow-up"></span><span class="ib pressed" data-icon="lucide/arrow-down"></span><span class="ib dis" data-icon="lucide/arrow-up"></span></div></div>
@@ -438,7 +541,7 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
   <div class="stack"><div class="field focus"><span class="fl">Name</span><span class="v">Sample te</span></div><span class="lbl">Focused: the field's own thicker outline</span></div>
   <div class="stack"><div class="field err"><span class="fl">Quantity</span><span class="v num">0</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div><div class="msg">The app's message for this field</div><span class="lbl">Refused: the error red; bronze in the finance pack</span></div>
   <div class="stack dis"><div class="field"><span class="fl">Start date</span><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar"></span></div><span class="lbl">Disabled date field</span></div>
-  <div class="stack"><div class="field"><span class="fl">Quantity</span><span class="v num">12</span></div><div class="note">Original: 10</div><span class="lbl">Original value, as the note line, only where it differs</span></div>
+  <div class="stack"><div class="field"><span class="fl">Quantity</span><span class="v num">12</span></div><div class="note">Original: <span class="num">10</span></div><span class="lbl">Original value, as the note line, only where it differs</span></div>
   <div class="stack"><div class="derived num">Per item: 4.25</div><span class="lbl">Derived value: a plain line, never a field</span></div>
   <div class="stack"><div class="field"><span class="fl">Group</span><span class="v">Group A</span><span class="trail" data-icon="lucide/chevron-down"></span></div><span class="lbl">Standard pick field; its list opens as a layer</span></div>
   <span class="lbl">Dense fields in a row: filled, focused, refused, disabled; dense pick and dense date</span>
@@ -446,10 +549,33 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
     <div class="dline"><span class="t-small">Count</span><div class="field dense"><span class="v num">10</span></div></div>
     <div class="dline"><span class="t-small">Count</span><div class="field dense focus"><span class="v num">2</span></div></div>
     <div class="dline"><span class="t-small">Count</span><div class="field dense err"><span class="v num">25</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div></div>
-    <div class="msg" style="text-align:end">The app's message</div>
+    <div class="msg" style="text-align:end;padding:0">The app's message</div>
     <div class="dline dis"><span class="t-small">Count</span><div class="field dense"><span class="v num">5</span></div></div>
-    <div class="dline"><span class="t-small">Show</span><div class="field dense" style="width:auto;flex:1"><span class="v">Everything</span><span class="trail" data-icon="lucide/chevron-down" data-size="sm"></span></div></div>
-    <div class="dline"><span class="t-small">From</span><div class="field dense" style="width:auto;min-width:var(--corp-field-dense-width)"><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar" data-size="sm"></span></div></div>
+    <div class="dline"><span class="t-small">Show</span><div class="field dense"><span class="v">Everything</span><span class="trail" data-icon="lucide/chevron-down" data-size="sm"></span></div></div>
+    <div class="dline"><span class="t-small">From</span><div class="field dense"><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar" data-size="sm"></span></div></div>
+  </div>
+</template>
+
+<template id="t-long">
+  <span class="lbl">Text at 200% in every sample below. A number or a date wider than its field: the edge fades, and the whole value stands under it</span>
+  <div class="card" data-text="2"><div class="pad">
+    <div class="field"><span class="fl">Date</span><span class="v num">Wednesday, 30 September 2027</span><span class="trail" data-icon="lucide/calendar"></span></div>
+    <div><div class="field err"><span class="fl">Quantity</span><span class="v num">1,123,456.12345678</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div><div class="msg">The app's message</div></div>
+    <div><div class="field"><span class="fl">Quantity</span><span class="v num">12,123,456.12345678</span></div><div class="note">Original: <span class="num">12,120,000.12345678</span></div></div>
+  </div></div>
+  <span class="lbl">A choice wraps; free text wraps, and text without spaces breaks anywhere; a long note may stop at three lines and scroll. A label too long for the outline stands above its field</span>
+  <div class="card" data-text="2"><div class="pad">
+    <div class="field"><span class="fl">Group</span><span class="v">Everything from the last two years</span><span class="trail" data-icon="lucide/chevron-down"></span></div>
+    <div class="field"><span class="fl">E-mail</span><span class="v wraps">first.lastname@accounts.example.com</span></div>
+    <div class="field lim"><span class="fl">Long note</span><span class="v wraps" tabindex="0" role="group" aria-label="Long note, scrolls">Second half of the year, see the letter of 12 March and the bill that came with it</span></div>
+    <div class="field"><span class="fl">Amount before the change was made</span><span class="v num">1,250.00</span></div>
+  </div></div>
+  <span class="lbl">Dense fields: their smallest width grows with the text, each grows with its value, and where the label does not fit beside it the field moves under it</span>
+  <div class="card" data-text="2" style="padding:4px var(--corp-space-inset)">
+    <div class="dline"><span class="t-small">Count</span><div class="field dense"><span class="v num">10</span></div></div>
+    <div class="dline"><span class="t-small">Quantity</span><div class="field dense err"><span class="v num">1,234.12345678</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div><div class="msg">The app's message</div></div>
+    <div class="dline"><span class="t-small">Show</span><div class="field dense"><span class="v">Everything from the last two years</span><span class="trail" data-icon="lucide/chevron-down" data-size="sm"></span></div></div>
+    <div class="dline"><span class="t-small">From</span><div class="field dense"><span class="v num">Wednesday, 30 September 2027</span><span class="trail" data-icon="lucide/calendar" data-size="sm"></span></div></div>
   </div>
 </template>
 
@@ -469,8 +595,8 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
     <div class="rad"><span class="o"></span><span class="grow">Second option</span></div>
     <div class="rad dis"><span class="o"></span><span class="grow">Disabled option</span></div>
   </div>
-  <div class="chips"><span class="chip on" data-icon="lucide/check" data-label="All"></span><span class="chip">Open</span><span class="chip">Closed</span><span class="chip dis">Archived</span></div>
-  <span class="lbl">Filter chips: selected with a check (check to label: chip.check-gap), chips apart by chip.item-gap; one at a time works the same way</span>
+  <div class="chips"><span class="chip on" data-icon="lucide/check" data-label="All"></span><span class="chip">Open</span><span class="chip">Closed</span><span class="chip dis">Archived</span><span class="chip">A</span><span class="chip">B</span><span class="chip">Waiting for an answer</span></div>
+  <span class="lbl">Filter chips: selected with a check (check to label: chip.check-gap), chips apart by chip.item-gap and lines of chips by chip.row-gap; a short label's chip is still a touch wide. One at a time works the same way</span>
 </template>
 
 <template id="t-rows">
@@ -496,19 +622,88 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
   <span class="t-label">Settings</span>
   <div class="card"><div class="r"><span class="grow"><span class="t-body" style="display:block">A setting</span><span class="t-small sec">Its current value</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div></div>
   <div class="card">
-    <div class="r"><span class="spin" data-icon="lucide/check"></span><span class="grow">A finished step</span><span class="t-small sec">Done</span></div>
+    <div class="r"><span class="spin" data-icon="lucide/check"></span><span class="grow t-body">A finished step</span><span class="t-small sec">Done</span></div>
     <div class="div"></div>
-    <div class="r"><span class="spin run" data-icon="lucide/loader-circle"></span><span class="grow">A running step</span><span class="t-small sec">Running</span></div>
+    <div class="r"><span class="spin run" data-icon="lucide/loader-circle"></span><span class="grow t-body">A running step</span><span class="t-small sec">Running</span></div>
   </div>
   <div class="card"><div class="pad"><span class="lbl">An item that cannot be picked here at all: dashed, faded (not a disabled control)</span>
-    <div class="r unavail"><span class="grow">Unavailable item</span></div></div></div>
+    <div class="r unavail"><span class="grow t-body">Unavailable item</span></div></div></div>
+</template>
+
+<template id="t-current">
+  <span class="lbl">Indicator: at the leading edge, row.indicator-width wide, in button-text</span>
+  <div class="card">
+    <div class="r cur line"><span class="grow"><b class="t-name">First item</b><span class="t-small sec">current</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Second item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r cur line hovered"><span class="grow"><b class="t-name">Third item</b><span class="t-small sec">current, hover</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Fourth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r cur line pressed"><span class="grow"><b class="t-name">Fifth item</b><span class="t-small sec">current, pressed</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Sixth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r cur line ring"><span class="grow"><b class="t-name">Seventh item</b><span class="t-small sec">current, keyboard focus</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Eighth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+  </div>
+  <span class="lbl">Filled row: chip-on, its text and icons in on-chip-on; the press and the hover in on-chip-on too, each at its own alpha</span>
+  <div class="card">
+    <div class="r cur fill"><span class="grow"><b class="t-name">First item</b><span class="t-small sec">current</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Second item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r cur fill hovered"><span class="grow"><b class="t-name">Third item</b><span class="t-small sec">current, hover</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Fourth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r cur fill pressed"><span class="grow"><b class="t-name">Fifth item</b><span class="t-small sec">current, pressed</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Sixth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r cur fill ring"><span class="grow"><b class="t-name">Seventh item</b><span class="t-small sec">current, keyboard focus</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Eighth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+  </div>
+  <span class="lbl">Pale fill and indicator: the fill of a pressed row, with the indicator; all its text in text, in every state</span>
+  <div class="card">
+    <div class="r cur line pale"><span class="grow"><b class="t-name">First item</b><span class="t-small sec">current</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Second item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r cur line pale hovered"><span class="grow"><b class="t-name">Third item</b><span class="t-small sec">current, hover</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Fourth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r cur line pale pressed"><span class="grow"><b class="t-name">Fifth item</b><span class="t-small sec">current, pressed</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Sixth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r cur line pale ring"><span class="grow"><b class="t-name">Seventh item</b><span class="t-small sec">current, keyboard focus</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r"><span class="grow"><span class="t-name">Eighth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+  </div>
 </template>
 
 <template id="t-surfaces">
-  <div class="band"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-title grow">Screen title</span><span class="ib ring-inv" data-icon="lucide/ellipsis-vertical"></span></div>
-  <span class="lbl">Title band: icon buttons a touch-sized square; one with keyboard focus (focus-inverse). In dark, no band shows.</span>
-  <div class="summary"><span class="k">Headline figure</span><span class="t-big num">12,480</span><span class="t-one">A short line under the figure</span><span class="btn out s ring-inv">Details</span></div>
+  <div class="band"><span class="t-title grow">Screen title</span><span class="ib ring-inv" data-icon="lucide/info"></span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div>
+  <div class="card"><div class="pad t-body">Content</div></div>
+  <span class="lbl">Title band: the title starts at the content's edge and the last icon ends at it; icon buttons a touch-sized square, one with keyboard focus (focus-inverse). In dark, no band shows.</span>
+  <div class="band"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-title grow">Screen title</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div>
+  <div class="card"><div class="pad t-body">Content</div></div>
+  <span class="lbl">With a back arrow, the arrow's icon starts at the content's edge and the title follows its touch area</span>
+  <div class="summary"><span class="k">Headline figure</span><span class="t-big num figure">12,480</span><span class="t-one">A short line under the figure</span><span class="btn out s ring-inv">Details</span></div>
   <span class="lbl">Summary card: the one large figure; an outline button on it, focused</span>
+  <div class="summary" data-text="1.5"><span class="k">Spent this year</span><span class="t-big num figure">$123,456,789.01</span></div>
+  <span class="lbl" data-figure-label>Text at 150%</span>
+  <div class="summary" data-text="2"><span class="k">Spent this year</span><span class="t-big num figure">$12,345,678.90</span></div>
+  <span class="lbl" data-figure-label>Text at 200%</span>
+  <div class="summary" data-text="2"><span class="k">Spent this year</span><span class="t-big num figure">$1,234,567,890.12</span></div>
+  <span class="lbl" data-figure-label>Text at 200%</span>
+  <div class="summary" data-text="2"><span class="k">Spent this year</span><span class="t-big num figure">$12,345,678,901,234.56</span></div>
+  <span class="lbl" data-figure-label>Text at 200%</span>
   <div class="card"><div class="pad"><div class="notice"><span data-icon="lucide/info"></span><span>A notice at the top of a screen. Never in the error colour.</span></div></div></div>
   <div class="warn"><span data-icon="lucide/triangle-exclamation-point"></span><span>A consequence, before it happens</span></div>
   <div class="blocked"><span data-icon="lucide/circle-exclamation-point"></span><span><b>Not saved.</b> The app's reason, in its own words.</span></div>
@@ -526,31 +721,34 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
   <div class="stage"><div class="behind"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
     <div class="layer menu"><div>First action</div><div class="hovered">Second action</div><div class="dis">Third action</div></div></div>
   <span class="lbl">Menu: next to its control; items touch-sized; one hovered, one disabled</span>
-  <div class="stage"><div class="behind"><div class="field"><span class="fl">Group</span><span class="v">Group A</span><span class="trail" data-icon="lucide/chevron-up"></span></div></div>
+  <div class="stage under"><div class="behind"><div class="field"><span class="fl">Group</span><span class="v">Group A</span><span class="trail" data-icon="lucide/chevron-up"></span></div></div>
     <div class="layer choice"><div><span data-icon="lucide/check" data-size="sm"></span>Group A</div><div>Group B</div><div>Group C</div></div></div>
   <span class="lbl">Choice layer: a pick field's list, at most layer.choice-max-width wide</span>
-  <div class="stage tall edge"><div class="behind"><div class="ghost"></div><div class="ghost"></div></div><div class="scrim"></div>
+  <div class="stage edge"><div class="behind"><div class="ghost"></div><div class="ghost"></div></div><div class="scrim"></div>
     <div class="layer dp"><div class="dp-head"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-head">March 2027</span><span class="ib" data-icon="lucide/chevron-right"></span></div>
       <div class="dp-grid"><span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span><span class="wd">S</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d today">8</span><span class="d">9</span><span class="d sel">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div>
       <div class="acts"><span class="btn text">Cancel</span><span class="btn filled">Use this day</span></div></div></div>
   <span class="lbl">Date picker, standard: days a touch apart each way; today outlined, the picked day filled; the first day of the week is the app's or locale's</span>
-  <div class="stage dense edge"><div class="behind"><div class="ghost"></div></div><div class="scrim"></div>
+  <div class="stage edge"><div class="behind"><div class="ghost"></div></div><div class="scrim"></div>
     <div class="layer dp dense"><div class="dp-head"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-label" style="color:inherit;flex:1;text-align:center">March 2027</span><span class="ib" data-icon="lucide/chevron-right"></span><span class="ib" data-icon="lucide/x" data-size="sm"></span></div>
       <div class="dp-grid"><span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span><span class="wd">S</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d today">8</span><span class="d">9</span><span class="d sel">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div></div></div>
-  <span class="lbl">Date picker, dense: a tap on a day picks it and closes; the scrim or close cancels</span>
+  <span class="lbl">Date picker, dense: its days a touch apart each way too; a tap on a day picks it and closes; the scrim or close cancels</span>
 </template>
 
 <template id="t-wide">
   <div class="stage side"><div class="behind"><span class="lbl">From medium up the picker opens next to its field, no scrim; Escape closes it</span>
-      <div class="field focus" style="width:180px"><span class="fl">Start date</span><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar"></span></div></div>
+      <div class="field focus" style="width:max-content;min-width:180px;max-width:100%"><span class="fl">Start date</span><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar"></span></div></div>
     <div class="layer dp beside"><div class="dp-head"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-head">March 2027</span><span class="ib" data-icon="lucide/chevron-right"></span></div>
       <div class="dp-grid"><span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span><span class="wd">S</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d today">8</span><span class="d">9</span><span class="d sel">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div></div></div>
-  <div class="screen"><nav class="rail">
+  <div class="screen" data-mode="default"><nav class="rail">
       <span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span>
       <span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span>
       <span class="tab"><span class="pill ring-inv"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav>
     <div class="content"><div class="card ghost"></div><div class="card ghost"></div><div class="card ghost"></div><div class="card ghost"></div></div></div>
   <span class="lbl">The side rail, everywhere but a phone held upright: the bar's own tab, stacked; one tab with keyboard focus (focus-inverse). Content beside it in columns.</span>
+  <div class="screen" data-mode="default"><nav class="rail io"><span class="tab on" role="img" aria-label="Today"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab" role="img" aria-label="Locked"><span data-icon="lucide/lock"></span><span class="line"></span></span><span class="tab" role="img" aria-label="More"><span data-icon="lucide/ellipsis"></span><span class="line"></span></span></nav>
+    <div class="content"><div class="card ghost"></div><div class="card ghost"></div></div></div>
+  <span class="lbl">The rail with icons only, one of the three ways where the tabs do not all fit: the line in both themes, no pill</span>
 </template>
 
 <template id="t-nav">
@@ -558,13 +756,19 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
   <span class="lbl">Bottom bar, text only</span>
   <div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div>
   <span class="lbl">Icon and text: in light the pill, in dark the line</span>
-  <div class="bar io"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span></span></span></div>
-  <span class="lbl">Icon only: names for assistive technology only</span>
+  <div class="bar io"><span class="tab on" role="img" aria-label="Today"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab" role="img" aria-label="Locked"><span data-icon="lucide/lock"></span><span class="line"></span></span><span class="tab" role="img" aria-label="More"><span data-icon="lucide/ellipsis"></span><span class="line"></span></span></div>
+  <span class="lbl">Icon only: the line under the selected icon in both themes, no pill; names for assistive technology only</span>
   <div class="tabs"><span class="on">First</span><span>Second</span><span>Third</span></div>
   <span class="lbl">Tabs inside a screen: the selected tab's indicator</span>
-  <div class="card"><table class="cmp"><thead><tr><th class="t-col"></th><th class="t-col">Before</th><th class="t-col">After</th></tr></thead>
-    <tbody><tr><td>First</td><td>120</td><td>118</td></tr><tr><td>Second</td><td>64</td><td>70</td></tr></tbody></table></div>
-  <span class="lbl">Comparison table: two number columns under column heads</span>
+  <div class="card"><table class="cmp"><thead><tr><td></td><th scope="col" class="t-col">Before</th><th scope="col" class="t-col">After</th></tr></thead>
+    <tbody><tr><th scope="row" class="k">First</th><td>120</td><td>118</td></tr><tr><th scope="row" class="k">Second</th><td>64</td><td>70</td></tr></tbody></table></div>
+  <span class="lbl" data-table-label>Comparison table</span>
+  <div class="card"><table class="cmp"><thead><tr><td></td><th scope="col" class="t-col">Before</th><th scope="col" class="t-col">After</th></tr></thead>
+    <tbody><tr><th scope="row" class="k">Rent</th><td>$12,345,678.90</td><td>$12,845,678.90</td></tr><tr><th scope="row" class="k">Subscriptions</th><td>$123,456,789.01</td><td>$123,456,987.25</td></tr></tbody></table></div>
+  <span class="lbl" data-table-label>Comparison table</span>
+  <div class="card" data-text="2"><table class="cmp"><thead><tr><td></td><th scope="col" class="t-col">Before</th><th scope="col" class="t-col">After</th></tr></thead>
+    <tbody><tr><th scope="row" class="k">Rent</th><td>$12,345,678.90</td><td>$12,845,678.90</td></tr><tr><th scope="row" class="k">Food and drink</th><td>$1,204.50</td><td>$123,456,789.01</td></tr></tbody></table></div>
+  <span class="lbl" data-table-label>Comparison table, text at 200%</span>
 </template>
 
 <template id="t-endorse">
@@ -578,22 +782,126 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
   <span class="lbl">On a card, as on an About screen. The full logo is not drawn: it waits for a one-colour version</span>
 </template>
 
+<template id="t-scale">
+  <div class="steps">
+    <span class="t-small">space.0</span><span class="t-small num at" data-size-of="--corp-space-0"></span><i style="width:var(--corp-space-0)"></i>
+    <span class="t-small">space.025</span><span class="t-small num at" data-size-of="--corp-space-025"></span><i style="width:var(--corp-space-025)"></i>
+    <span class="t-small">space.050</span><span class="t-small num at" data-size-of="--corp-space-050"></span><i style="width:var(--corp-space-050)"></i>
+    <span class="t-small">space.100</span><span class="t-small num at" data-size-of="--corp-space-100"></span><i style="width:var(--corp-space-100)"></i>
+    <span class="t-small">space.150</span><span class="t-small num at" data-size-of="--corp-space-150"></span><i style="width:var(--corp-space-150)"></i>
+    <span class="t-small">space.200</span><span class="t-small num at" data-size-of="--corp-space-200"></span><i style="width:var(--corp-space-200)"></i>
+    <span class="t-small">space.300</span><span class="t-small num at" data-size-of="--corp-space-300"></span><i style="width:var(--corp-space-300)"></i>
+    <span class="t-small">space.400</span><span class="t-small num at" data-size-of="--corp-space-400"></span><i style="width:var(--corp-space-400)"></i>
+    <span class="t-small">space.500</span><span class="t-small num at" data-size-of="--corp-space-500"></span><i style="width:var(--corp-space-500)"></i>
+    <span class="t-small">space.600</span><span class="t-small num at" data-size-of="--corp-space-600"></span><i style="width:var(--corp-space-600)"></i>
+    <span class="t-small">space.800</span><span class="t-small num at" data-size-of="--corp-space-800"></span><i style="width:var(--corp-space-800)"></i>
+    <span class="t-small">space.1000</span><span class="t-small num at" data-size-of="--corp-space-1000"></span><i style="width:var(--corp-space-1000)"></i>
+    <span class="t-small">space.1200</span><span class="t-small num at" data-size-of="--corp-space-1200"></span><i style="width:var(--corp-space-1200)"></i>
+    <span class="t-small">space.1600</span><span class="t-small num at" data-size-of="--corp-space-1600"></span><i style="width:var(--corp-space-1600)"></i>
+    <span class="t-small">space.2000</span><span class="t-small num at" data-size-of="--corp-space-2000"></span><i style="width:var(--corp-space-2000)"></i>
+    <span class="t-small">space.2400</span><span class="t-small num at" data-size-of="--corp-space-2400"></span><i style="width:var(--corp-space-2400)"></i>
+  </div>
+  <span class="lbl">Fine steps, only inside a component: 025, 050 and 150. From 800 on, for larger spaces between parts of a screen. All others inside a component, and between components, cards and sections</span>
+</template>
+
+<template id="t-modes">
+  <div data-window="overview" data-w="360" data-h="640" data-mode="compact" data-parts="2" data-tiles="4" data-half>Compact mode</div>
+  <div data-window="overview" data-w="360" data-h="640" data-mode="default" data-parts="2" data-tiles="4" data-half>Default mode</div>
+  <div data-window="overview" data-w="360" data-h="640" data-mode="comfortable" data-parts="2" data-tiles="4" data-half>Comfortable mode</div>
+  <div data-window="overview" data-w="360" data-h="640" data-mode="sparse" data-parts="2" data-tiles="4" data-half>Sparse mode</div>
+  <div data-window="overview" data-w="1000" data-h="700" data-mode="compact" data-parts="4" data-tiles="4">Compact mode</div>
+  <div data-window="overview" data-w="1000" data-h="700" data-mode="default" data-parts="4" data-tiles="4">Default mode</div>
+  <div data-window="overview" data-w="1000" data-h="700" data-mode="comfortable" data-parts="4" data-tiles="4">Comfortable mode</div>
+  <div data-window="overview" data-w="1000" data-h="700" data-mode="sparse" data-parts="4" data-tiles="4">Sparse mode</div>
+</template>
+
+<template id="t-gutters">
+  <div class="gutters">
+    <p class="t-small"><b>Compact mode</b><span class="num" data-mode="compact"><i style="width:var(--corp-space-gap)"></i><span data-size-of="--corp-space-gap"></span> compact window</span><span class="num" data-mode="compact"><i style="width:var(--corp-layout-gutter-medium)"></i><span data-size-of="--corp-layout-gutter-medium"></span> medium</span><span class="num" data-mode="compact"><i style="width:var(--corp-layout-gutter-expanded)"></i><span data-size-of="--corp-layout-gutter-expanded"></span> expanded up</span></p>
+    <p class="t-small"><b>Default mode</b><span class="num" data-mode="default"><i style="width:var(--corp-space-gap)"></i><span data-size-of="--corp-space-gap"></span> compact window</span><span class="num" data-mode="default"><i style="width:var(--corp-layout-gutter-medium)"></i><span data-size-of="--corp-layout-gutter-medium"></span> medium</span><span class="num" data-mode="default"><i style="width:var(--corp-layout-gutter-expanded)"></i><span data-size-of="--corp-layout-gutter-expanded"></span> expanded up</span></p>
+    <p class="t-small"><b>Comfortable mode</b><span class="num" data-mode="comfortable"><i style="width:var(--corp-space-gap)"></i><span data-size-of="--corp-space-gap"></span> compact window</span><span class="num" data-mode="comfortable"><i style="width:var(--corp-layout-gutter-medium)"></i><span data-size-of="--corp-layout-gutter-medium"></span> medium</span><span class="num" data-mode="comfortable"><i style="width:var(--corp-layout-gutter-expanded)"></i><span data-size-of="--corp-layout-gutter-expanded"></span> expanded up</span></p>
+    <p class="t-small"><b>Sparse mode</b><span class="num" data-mode="sparse"><i style="width:var(--corp-space-gap)"></i><span data-size-of="--corp-space-gap"></span> compact window</span><span class="num" data-mode="sparse"><i style="width:var(--corp-layout-gutter-medium)"></i><span data-size-of="--corp-layout-gutter-medium"></span> medium</span><span class="num" data-mode="sparse"><i style="width:var(--corp-layout-gutter-expanded)"></i><span data-size-of="--corp-layout-gutter-expanded"></span> expanded up</span></p></div>
+  <span class="lbl">The gutter by window and mode: space.gap, layout.gutter-medium, layout.gutter-expanded</span>
+</template>
+
+<template id="t-tracks">
+  <div data-window="tracks" data-w="360" data-h="0" data-mode="default">A compact window</div>
+  <div data-window="tracks" data-w="700" data-h="0" data-mode="default">Medium</div>
+  <div data-window="tracks" data-w="1000" data-h="0" data-mode="default">Expanded</div>
+  <div data-window="tracks" data-w="1400" data-h="0" data-mode="default">Large</div>
+  <div data-window="tracks" data-w="1920" data-h="0" data-mode="default">Extra-large</div>
+  <div data-window="tracks" data-w="1000" data-h="0" data-mode="compact">Expanded, in Compact mode</div>
+  <div data-window="tracks" data-w="1000" data-h="0" data-mode="comfortable">Expanded, in Comfortable mode</div>
+  <div data-window="tracks" data-w="1000" data-h="0" data-mode="sparse">Expanded, in Sparse mode</div>
+</template>
+
+<template id="t-columns">
+  <div data-window="parts" data-w="360" data-h="800" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="800" data-h="1280" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="1280" data-h="800" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="1500" data-h="900" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="1500" data-h="900" data-mode="default" data-setting="narrow" data-parts="6">Six parts, narrow</div>
+  <div data-window="parts" data-w="1600" data-h="900" data-mode="default" data-parts="6">Six parts, wide</div>
+  <div data-window="parts" data-w="1920" data-h="1080" data-mode="default" data-parts="8">Eight parts, wide</div>
+  <div data-window="parts" data-w="1280" data-h="800" data-mode="default" data-parts="1">One part, wide</div>
+  <div data-window="parts" data-w="1280" data-h="800" data-mode="default" data-setting="narrow" data-parts="1">One part, narrow</div>
+</template>
+
+<template id="t-list">
+  <div data-window="list" data-w="360" data-h="800" data-mode="default" data-half>Phone, portrait: the list</div>
+  <div data-window="details" data-w="360" data-h="800" data-mode="default" data-half>Phone, portrait: the details, their own screen</div>
+  <div data-window="list" data-w="800" data-h="360" data-mode="default">Phone, landscape</div>
+  <div data-window="list" data-w="800" data-h="1280" data-mode="default">Tablet, portrait</div>
+  <div data-window="list" data-w="1280" data-h="800" data-mode="default">Tablet, landscape</div>
+</template>
+
+<template id="t-overview">
+  <div data-window="overview" data-w="360" data-h="800" data-mode="default" data-parts="4" data-tiles="4" data-half>Phone, portrait</div>
+  <div data-window="overview" data-w="360" data-h="800" data-mode="default" data-parts="4" data-tiles="3" data-half>Phone, portrait, three tiles</div>
+  <div data-window="overview" data-w="800" data-h="360" data-mode="default" data-parts="4" data-tiles="4">Phone, landscape</div>
+  <div data-window="overview" data-w="800" data-h="1280" data-mode="default" data-parts="4" data-tiles="4">Tablet, portrait</div>
+  <div data-window="overview" data-w="1280" data-h="800" data-mode="default" data-parts="4" data-tiles="4">Tablet, landscape</div>
+  <div data-window="overview" data-w="1280" data-h="800" data-mode="default" data-parts="4" data-tiles="5">Tablet, landscape, five tiles</div>
+</template>
+
+<!-- The windows' contents: one shell each, with the rail and the bar; the script shows the one the window has. -->
+
+<template id="w-tracks"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="t-title grow">Screen title</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="tracks"></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
+<template id="w-parts"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="t-title grow">Screen title</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="cols"><div class="card"><div class="pad"><span class="t-head">Part one</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part two</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div><div class="card"><div class="pad"><span class="t-head">Part three</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part four</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div><div class="card"><div class="pad"><span class="t-head">Part five</span><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part six</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div><div class="card"><div class="pad"><span class="t-head">Part seven</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part eight</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
+<template id="w-overview"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="t-title grow">Overview</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="summary"><span class="k">Headline figure</span><span class="t-big num figure">12,480</span><span class="t-one">A short line under the figure</span></div><div class="tiles"><div class="card tile"><span class="t-small sec">First group</span><span class="t-head num">$8,500.00</span></div><div class="card tile"><span class="t-small sec">Second group</span><span class="t-head num">$4,512.50</span></div><div class="card tile"><span class="t-small sec">Third group</span><span class="t-head num">$12,345.90</span></div><div class="card tile"><span class="t-small sec">Fourth group</span><span class="t-head num">$850.00</span></div><div class="card tile"><span class="t-small sec">Fifth group</span><span class="t-head num">$2,040.00</span></div></div><div class="cols"><div class="card"><div class="r"><span class="grow"><span class="t-name">First item</span><span class="t-small sec">12 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Second item</span><span class="t-small sec">9 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Third item</span><span class="t-small sec">2 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Fourth item</span><span class="t-small sec">27 February</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div></div><div class="card"><div class="pad"><span class="t-head">Part one</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div><div class="card"><div class="pad"><span class="t-head">Part two</span><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div><div class="card"><div class="pad"><span class="t-head">Part three</span><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div><div class="kv"><span>Label</span><span>Value</span></div></div></div></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
+<template id="w-list"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="t-title grow">Items</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="cols"><div class="card"><div class="r"><span class="grow"><span class="t-name">First item</span><span class="t-small sec">12 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r cur line pale"><span class="grow"><b class="t-name">Second item</b><span class="t-small sec">9 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Third item</span><span class="t-small sec">2 March</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r"><span class="grow"><span class="t-name">Fourth item</span><span class="t-small sec">27 February</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div></div><div class="card"><div class="pad"><span class="t-head">Second item</span><div class="kv"><span>Date</span><span>9 March</span></div><div class="kv"><span>Kind</span><span>Sample</span></div><div class="kv"><span>Amount</span><span>1,250.00</span></div><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
+<template id="w-details"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-title grow">Second item</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="card"><div class="pad"><span class="t-head">Details</span><div class="kv"><span>Date</span><span>9 March</span></div><div class="kv"><span>Kind</span><span>Sample</span></div><div class="kv"><span>Amount</span><span>1,250.00</span></div><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
+
 <section data-t="t-buttons" data-layer="core"><h2>Buttons, icon buttons and links</h2><p>One main action per screen is filled; every other action is an outline or text button (spec.md 7.1, rule 10). Hover is a lighter layer than pressed; the focus ring shows on keyboard focus only (4.5).</p></section>
 <section data-t="t-fields" data-layer="core"><h2>Fields</h2><p>Standard and dense, pick and date fields, an original value and a derived value (7.2).</p></section>
+<section data-t="t-long" data-layer="core"><h2>Fields with large text and long values</h2><p>A field grows with the reader's text, and no value is cut or shrunk (7.2; D-212, D-213). How a field shows that part of its value is out of view is the app's choice; here its edge fades. Assistive technology is told the value once, from the field.</p></section>
 <section data-t="t-selection" data-layer="core"><h2>Selection controls</h2><p>Checkbox, radio button and filter chips (7.3). The checkbox's mark is the check icon, at checkbox.mark-size in both sizes (D-105).</p></section>
 <section data-t="t-rows" data-layer="core"><h2>Rows</h2><p>Standard and dense rows, label-and-value rows, a settings row, progress rows and an unavailable item (7.4, 4.5).</p></section>
+<section data-t="t-current" data-layer="core"><h2>The current row</h2><p>In a list beside its details, the row whose details are shown (7.4; D-202, D-214, D-215). The app picks one of the three ways and keeps to it. In use a list has one current row; here each way is drawn at rest, under a pointer, pressed and with keyboard focus. Assistive technology is told which row is current, on the web with <b>aria-current="true"</b>.</p></section>
 <section data-t="t-surfaces" data-layer="core"><h2>Surfaces and messages</h2><p>The title band, cards, the summary card, a notice, a warning line, a blocked card, nothing to enter, the done heading, a wizard step and a combined review (7.5).</p></section>
 <section data-t="t-layers" data-layer="core"><h2>Layers</h2><p>Every layer is drawn inside the window (rule 11): dialog, menu, choice layer and both date pickers (7.6).</p></section>
-<section data-t="t-wide" data-layer="core" data-wide><h2>Larger windows</h2><p>From medium up (breakpoint.medium), the date picker opens next to its field and the side rail replaces the bar; content is capped at layout.max-width in columns (4.4, 7.6, 7.7).</p></section>
+<section data-t="t-wide" data-layer="core" data-wide><h2>Larger windows</h2><p>From medium up (breakpoint.medium), the date picker opens next to its field and the side rail replaces the bar (7.6, 7.7). How content uses the width is drawn from <a href="#tracks">Tracks</a> on.</p></section>
 <section data-t="t-nav" data-layer="core"><h2>Navigation and data display</h2><p>The bottom bar's three variants, tabs inside a screen, and the comparison table (7.7, 7.8).</p></section>
 <section data-t="t-endorse" data-layer="core"><h2>Endorsement slot</h2><p>The group's endorsement mark, shown by branded-house and endorsed products in the places their pack names, today the About screen (spec.md 4.1, 7.10). Every form in text; the words at least type.body, the symbol at least icon.size. The mark drawn here is a stand-in: the artwork and its words come from the group brand team (D-155).</p></section>
+
+<section data-t="t-scale" id="scale" data-layer="core"><h2>The spacing scale</h2><p>One scale for web and mobile: a base unit of 4 and 16 steps, each named by its size times 25 (4.4; D-162 to D-164). A step is the same in every density mode. Each bar is as wide as its step.</p></section>
+<section data-t="t-modes" id="modes" data-layer="core" data-windows><h2>The four density modes</h2><p>The same screen in Compact, Default, Comfortable and Sparse mode, on a phone and in an expanded window (4.4; D-168, D-182). A mode changes the side margin, the gap between cards, the space inside cards and rows, and the gutters, so cards and rows grow with it; it never changes a component's own tokens. A pack names one mode for all its apps.</p></section>
+<section data-t="t-gutters" id="gutters" data-layer="core"><h2>Gutters</h2><p>The space between tracks, and so between content columns, set by the density mode (4.4; D-179, D-182, D-183).</p></section>
+<section data-t="t-tracks" id="tracks" data-layer="core" data-windows><h2>Tracks</h2><p>The grid's thin, equal divisions, tinted here: 4 in a compact window, 8 in medium, 12 from expanded up (4.4; D-181, D-197). The cards over them take the full width, a half, a third and a quarter, where the window allows it.</p></section>
+<section data-t="t-columns" id="columns" data-layer="core" data-windows><h2>Content columns</h2><p>The columns that hold cards and lists (4.4; D-180, D-195 to D-198). Wide is where every reader starts: from expanded up, the columns together take layout.content-share of the space beside the rail. A reader can switch to narrow, where no column is wider than layout.column-max-width; where the columns are not wider than that anyway, nothing changes. Larger text gives fewer columns.</p></section>
+<section data-t="t-list" id="list" data-layer="core" data-windows><h2>A list beside its details</h2><p>The first standard layout (4.4; D-201 to D-205). The two stand side by side once each is at least layout.column-min-width wide; the list takes a third. The row whose details are shown is the current row (7.4), here with the pale fill and the indicator. In a smaller window the details are a screen of their own with a back arrow, and no row is marked.</p></section>
+<section data-t="t-overview" id="overview" data-layer="core" data-windows><h2>An overview with tiles</h2><p>The second standard layout (4.4; D-206, D-207): the summary card across the full width, small tiles under it, then the other parts in columns. By default four tiles stand in a line, else two, else one; three where that leaves fewer places empty and takes no more lines.</p></section>
 
 <!-- ======================= The finance pack: apps that take it ======================= -->
 <h2 class="layer-head" data-layer="finance">The finance pack</h2>
 <p>Only apps that take the finance pack draw these (tokens/finance/, icons/finance/; D-52, D-102). Green and red mean gain and loss only, always with the sign (the finance pack rule). The surfaces here are the core's grey ones; a finance app keeps navy surfaces, which it takes from the finance pack's copy of the core (D-160). This part can be lifted out when packs get their own catalogs.</p>
 
 <template id="t-finance">
-  <div class="summary"><span class="k">Headline value</span><span class="t-big num">$12,480.00</span><span class="t-one"><span class="gain num">+$285.00 (+2.33%)</span> today</span></div>
+  <div class="summary"><span class="k">Headline value</span><span class="t-big num figure">$12,480.00</span><span class="t-one"><span class="gain num">+$285.00 (+2.33%)</span> today</span></div>
   <span class="lbl">Gains and losses on the summary card</span>
   <div class="card">
     <div class="r dense"><span class="grow">Item A</span><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
@@ -603,12 +911,24 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
     <div class="r dense"><span class="grow">Item C</span><span class="t-small sec">no price</span></div>
   </div>
   <span class="lbl">Gain and loss figures with their sign; a change line in condensed; a price state where there is no current value</span>
+  <div class="card">
+    <div class="r dense cur line pale"><b class="grow">Item A</b><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
+    <div class="div"></div>
+    <div class="r dense"><span class="grow">Item B</span><span class="num">$4,500.00</span><span class="t-one loss num">−$120.00 (−2.60%)</span></div>
+    <div class="div"></div>
+    <div class="r dense cur line pale hovered"><b class="grow">Item C</b><span class="num">$3,100.00</span><span class="t-one gain num">+$95.00 (+3.16%)</span></div>
+    <div class="div"></div>
+    <div class="r dense"><span class="grow">Item D</span><span class="num">$2,040.00</span><span class="t-one gain num">+$40.00 (+2.00%)</span></div>
+    <div class="div"></div>
+    <div class="r dense cur line pale pressed"><b class="grow">Item E</b><span class="num">$1,260.00</span><span class="t-one loss num">−$35.00 (−2.70%)</span></div>
+  </div>
+  <span class="lbl">The current row marked by a pale fill and the indicator, at rest, under a pointer and pressed: gains and losses in text, told apart by their sign; every other row keeps its colours</span>
   <div class="stack"><div class="field"><span class="fl">Amount</span><span class="sec">$</span><span class="v num">500.00</span></div><span class="lbl">Amount field: the currency symbol before the number</span></div>
-  <div class="ratio"><div class="field dense"><span class="num">2</span></div><span class="t-body">for</span><div class="field dense"><span class="num">1</span></div></div>
+  <div class="ratio"><div class="field dense"><span class="num">2</span></div><span class="next"><span class="t-body">for</span><span class="field dense"><span class="num">1</span></span></span></div>
   <span class="lbl">Ratio: two dense fields, each at least finance.field.ratio-width</span>
   <div class="card"><div class="pad"><svg class="donut" viewBox="0 0 168 168" role="img" aria-label="Sample donut: six slices"><path d="M85.20 15.01A69 69 0 0 1 125.53 139.11" fill="none" stroke="var(--corp-color-data-1)" stroke-width="30"/><path d="M123.58 140.52A69 69 0 0 1 28.89 125.53" fill="none" stroke="var(--corp-color-data-2)" stroke-width="30"/><path d="M27.48 123.58A69 69 0 0 1 18.01 63.83" fill="none" stroke="var(--corp-color-data-3)" stroke-width="30"/><path d="M18.76 61.54A69 69 0 0 1 49.71 24.12" fill="none" stroke="var(--corp-color-data-4)" stroke-width="30"/><path d="M51.82 22.96A69 69 0 0 1 65.68 17.48" fill="none" stroke="var(--corp-color-data-5)" stroke-width="30"/><path d="M68.01 16.88A69 69 0 0 1 82.80 15.01" fill="none" stroke="var(--corp-finance-color-cash)" stroke-width="30"/><text x="149.62" y="62.68" text-anchor="middle" dominant-baseline="central" fill="var(--corp-color-slice-label)" style="font:500 12px var(--catalog-cond)">40%</text><text x="73.21" y="152.15" text-anchor="middle" dominant-baseline="central" fill="var(--corp-color-slice-label)" style="font:500 12px var(--catalog-cond)">25%</text><text x="15.85" y="94.79" text-anchor="middle" dominant-baseline="central" fill="var(--corp-color-slice-label)" style="font:500 12px var(--catalog-cond)">15%</text><text x="30.83" y="40.02" text-anchor="middle" dominant-baseline="central" fill="var(--corp-color-slice-label)" style="font:500 12px var(--catalog-cond)">12%</text></svg><div class="r dense"><span class="sw" style="background:var(--corp-color-data-1)"></span><span class="grow">Item A</span><span class="num">$8,500.00</span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--corp-color-data-2)"></span><span class="grow">Item B</span><span class="num">$5,312.50</span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--corp-color-data-3)"></span><span class="grow">Item C</span><span class="num">$3,187.50</span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--corp-color-data-4)"></span><span class="grow">Item D</span><span class="num">$2,550.00</span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--corp-color-data-5)"></span><span class="grow">Item E</span><span class="num">$850.00 <span class="t-one sec">(4%)</span></span></div><div class="div"></div><div class="r dense"><span class="sw" style="background:var(--corp-finance-color-cash)"></span><span class="grow">Cash</span><span class="num">$850.00 <span class="t-one sec">(4%)</span></span></div></div></div>
   <span class="lbl">The donut: the core's rules (a slice of chart.donut-label-threshold or more is labelled on the slice), the finance pack's sizes; cash's slice in finance.color.cash</span>
-  <div class="bar it"><span class="tab on"><span class="pill"><span data-icon="finance/lucide/chart-pie"></span><span>Overview</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="finance/lucide/briefcase"></span><span>Accounts</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="finance/lucide/wallet"></span><span>Cash</span></span><span class="line"></span></span></div>
+  <div class="bar it"><span class="tab on"><span class="pill"><span data-icon="finance/lucide/chart-pie"></span><span>Total</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="finance/lucide/briefcase"></span><span>Funds</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="finance/lucide/wallet"></span><span>Cash</span></span><span class="line"></span></span></div>
   <span class="lbl">The pack's icons: chart-pie, briefcase, wallet</span>
 </template>
 <section data-t="t-finance" data-layer="finance"><h2>Figures, fields and the donut</h2><p>The finance pack's colours, sizes and icons (spec.md 7.2, 7.8).</p></section>
@@ -655,7 +975,35 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
     }
     return root;
   };
-  for (const s of document.querySelectorAll("section[data-t]")) {
+  // A window drawn to scale: its contents from its shell, its sizes from drawWindow() below.
+  const windows = [];
+  const windowOf = (spec, theme) => {
+    const shot = document.createElement("figure"), frame = document.createElement("div"), win = document.createElement("div"), cap = document.createElement("figcaption");
+    shot.className = "shot";
+    frame.className = "frame";
+    win.className = `panel win${theme === "dark" ? " dark" : ""}`;
+    Object.assign(win.dataset, spec.dataset);
+    win.append(document.getElementById(`w-${spec.dataset.window}`).content.cloneNode(true));
+    frame.append(win);
+    shot.append(frame, cap);
+    windows.push({ win, frame, cap, about: spec.textContent, parts: [...win.querySelectorAll(".cols > .card")], tiles: [...win.querySelectorAll(".tile")] });
+    return shot;
+  };
+  for (const s of document.querySelectorAll("section[data-windows]")) {
+    const themes = document.createElement("div");
+    themes.className = "themes";
+    for (const theme of ["light", "dark"]) {
+      const col = document.createElement("div"), m = document.createElement("div"), shots = document.createElement("div");
+      m.className = "mode";
+      m.textContent = theme === "light" ? "Light" : "Dark";
+      shots.className = "shots";
+      shots.append(...[...document.getElementById(s.dataset.t).content.children].map((spec) => windowOf(spec, theme)));
+      col.append(m, shots);
+      themes.append(col);
+    }
+    s.append(themes);
+  }
+  for (const s of document.querySelectorAll("section[data-t]:not([data-windows])")) {
     const t = document.getElementById(s.dataset.t);
     const pair = document.createElement("div");
     pair.className = "pair";
@@ -667,7 +1015,15 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
       const panel = document.createElement("div");
       panel.className = "panel" + (mode === "dark" ? " dark" : "") + (s.hasAttribute("data-wide") ? " wide" : "");
       panel.append(t.content.cloneNode(true));
-      col.append(m, panel);
+      if (s.hasAttribute("data-wide")) {
+        const larger = document.createElement("div");
+        larger.className = "larger";
+        larger.tabIndex = 0;
+        larger.setAttribute("role", "region");
+        larger.setAttribute("aria-label", `A larger window, ${mode}; it may scroll sideways`);
+        larger.append(panel);
+        col.append(m, larger);
+      } else col.append(m, panel);
       pair.append(col);
     }
     s.append(pair);
@@ -677,6 +1033,255 @@ table.cmp td:first-child { color: var(--corp-color-text-secondary); }
     if (el.dataset.label !== undefined) el.replaceChildren(icon, document.createTextNode(el.dataset.label));
     else el.prepend(icon);
   }
+
+  // What depends on the room and on the reader's text size (iteration 16): drawn again when either changes.
+  const make = (tag, cls, ...children) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    el.append(...children);
+    return el;
+  };
+  const textWidth = (el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return Math.max(0, ...[...range.getClientRects()].map((r) => r.width));
+  };
+  // A number with a place to break after each thousands separator, never after its decimal point.
+  const breakable = (text) => text.split(/(?<=,)(?=\d)/).flatMap((part, i) => (i ? [document.createElement("wbr"), part] : [part]));
+
+  // D-213: a label too long for the outline stands above the field; a number or a date too wide stands whole under it.
+  const fitField = (field) => {
+    field.classList.remove("above", "more");
+    field.style.marginTop = "";
+    if (field.nextElementSibling?.classList.contains("whole")) field.nextElementSibling.remove();
+    const label = field.querySelector(".fl"), value = field.querySelector(".v.num");
+    if (label && label.offsetWidth > field.clientWidth - 16) {
+      field.classList.add("above");
+      field.style.marginTop = `${label.offsetHeight}px`;
+    }
+    if (!value || textWidth(value) <= value.getBoundingClientRect().width + 0.05) return;
+    field.classList.add("more");
+    const number = make("span", "");
+    number.append(...breakable(value.textContent));
+    const whole = make("div", "whole", ...(field.nextElementSibling?.classList.contains("note") ? ["New: "] : []), number);
+    whole.setAttribute("aria-hidden", "true");
+    field.after(whole);
+  };
+
+  // D-208: the largest size that fits; where none does, a break at a thousands separator.
+  const SIZES = [["t-big", "type.big-figure"], ["t-fall", "type.big-figure-fallback"], ["t-title", "type.screen-title"], ["t-head", "type.section-heading"]];
+  const fitFigure = (figure) => {
+    const amount = figure.textContent;
+    figure.replaceChildren(amount);
+    const room = figure.parentElement.clientWidth - 2 * parseFloat(getComputedStyle(figure.parentElement).paddingInlineStart);
+    let used;
+    for (const [cls, name] of SIZES) {
+      figure.className = `${cls} num figure`;
+      used = name;
+      if (textWidth(figure) <= room) break;
+    }
+    if (textWidth(figure) > room) {
+      figure.classList.add("broken");
+      figure.replaceChildren(...breakable(amount));
+      used += ", broken at a thousands separator";
+    }
+    const label = figure.parentElement.nextElementSibling;
+    if (label?.dataset.figureLabel !== undefined) label.textContent = `Text at ${figure.parentElement.dataset.text * 100}%: the largest size that fits is ${used}`;
+  };
+
+  // D-209: the full table where it fits, else both amounts side by side under each label, else one amount in a line.
+  const tables = new Map();
+  const fitTable = (card) => {
+    if (!tables.has(card)) {
+      const table = card.querySelector("table"), text = (el) => el.textContent;
+      tables.set(card, { table, heads: [...table.querySelectorAll("thead th")].map(text), rows: [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map(text)), about: card.nextElementSibling.textContent });
+    }
+    const { table, heads, rows, about } = tables.get(card);
+    const scoped = (scope, cls, text, span) => {
+      const th = make("th", cls, text);
+      th.scope = scope;
+      if (span) th.colSpan = span;
+      return th;
+    };
+    const two = () => make("table", "cmp two", make("thead", "", make("tr", "", ...heads.map((h) => scoped("col", "t-col", h)))),
+      ...rows.map(([k, ...amounts]) => make("tbody", "", make("tr", "", scoped("rowgroup", "k", k, 2)), make("tr", "", ...amounts.map((a) => make("td", "", a))))));
+    const one = () => make("ul", "one", ...rows.map(([k, ...amounts]) => make("li", "", make("div", "k", k), ...amounts.map((a, i) => make("div", "a", make("span", "t-col", heads[i]), make("span", "num", a))))));
+    const fits = (el) => {
+      card.replaceChildren(el);
+      el.style.width = "min-content";
+      const width = el.offsetWidth;
+      el.style.width = "";
+      return width <= card.clientWidth;
+    };
+    let form = "the full table, which fits";
+    if (!fits(table)) {
+      form = "each label on its own line, its amounts side by side under it";
+      if (!fits(two())) {
+        card.replaceChildren(one());
+        form = "one amount in a line, its head before it";
+      }
+    }
+    card.nextElementSibling.textContent = `${about}: ${form}`;
+  };
+
+  // spec.md 4.4's grid: a window's tracks, gutter, side margin and content columns, from the tokens and its mode block.
+  // `room` is the space beside the rail, `text` the reader's text size (1 at 100%), `parts` how many parts there are.
+  const gridOf = (size, { width, room, text, parts, narrow }) => {
+    const expandedUp = width >= size("breakpoint-expanded"), medium = !expandedUp && width >= size("breakpoint-medium"), extraLarge = width >= size("breakpoint-extra-large");
+    const gutter = size(expandedUp ? "layout-gutter-expanded" : medium ? "layout-gutter-medium" : "space-gap");
+    const inside = room - 2 * size(expandedUp ? "layout-gutter-expanded" : "space-margin");
+    const least = size("layout-column-min-width") * text, widest = size("layout-column-max-width") * text;
+    const share = Math.min(inside, room * size("layout-content-share"));
+    const across = (n) => n * least + (n - 1) * gutter;
+    const several = expandedUp ? share : inside;
+    const most = extraLarge ? (3 * widest + 2 * gutter <= inside ? 4 : 3) : expandedUp || medium ? 2 : 1;
+    let columns = Math.min(most, parts);
+    while (columns > 1 && across(columns) > several) columns -= 1;
+    let total = columns > 1 ? several : expandedUp || medium ? Math.max(share, Math.min(widest, inside)) : inside;
+    // The reader's narrow setting; a compact window's one column fills it either way (D-195).
+    if (narrow && (medium || expandedUp)) total = Math.min(total, columns * widest + (columns - 1) * gutter);
+    return { tracks: expandedUp ? 12 : medium ? 8 : 4, gutter, columns, total, least, several, sideBySide: across(2) <= several, medium: medium || expandedUp };
+  };
+  // D-206, D-207: four tiles in a line, else two, else one; three where that leaves fewer places empty and takes no more lines.
+  const tilesInLine = (count, total, gutter, least) => {
+    const fits = (n) => n * least + (n - 1) * gutter <= total;
+    const lines = (n) => Math.ceil(count / n);
+    if (count === 2 && fits(2)) return 2;
+    if (fits(3) && lines(3) * 3 < lines(4) * 4 && lines(3) <= lines(4)) return 3;
+    return fits(4) ? 4 : fits(2) ? 2 : 1;
+  };
+  const inWords = (n) => String(Math.round(n));
+  const drawWindow = ({ win, cap, about, parts, tiles }) => {
+    const { window: kind, w, h, setting, parts: wanted, tiles: shown } = win.dataset;
+    const width = Number(w), height = Number(h), style = getComputedStyle(win), text = parseFloat(style.getPropertyValue("--catalog-text"));
+    const size = (name) => parseFloat(style.getPropertyValue(`--corp-${name}`));
+    win.style.transform = "none";
+    win.style.width = `${width}px`;
+    win.style.minHeight = `${height}px`;
+    win.querySelector(".fold")?.remove();
+    win.querySelector(".rest")?.remove();
+    win.querySelector(".beside").removeAttribute("style");
+    // The bar only on a phone held upright: a compact window of at least 480 in height (D-60).
+    const held = width < size("breakpoint-medium") && (height === 0 || height >= 480);
+    win.classList.toggle("held", held);
+    const rail = win.querySelector(".rail"), bar = win.querySelector(".bar");
+    rail.hidden = held;
+    bar.hidden = !held;
+    const room = width - (held ? 0 : rail.offsetWidth);
+    const count = kind === "tracks" || kind === "list" ? 2 : Number(wanted ?? 1);
+    const grid = gridOf(size, { width, room, text, parts: count, narrow: setting === "narrow" });
+    const { gutter, total } = grid;
+    let { columns } = grid;
+    const says = [];
+    const cols = win.querySelector(".cols");
+    if (kind === "list") {
+      columns = grid.sideBySide ? 2 : 1;
+      const third = (total - 2 * gutter) / 3, list = Math.max(grid.least, third);
+      win.style.setProperty("--catalog-split", columns === 2 ? `${list}px minmax(0, 1fr)` : "minmax(0, 1fr)");
+      parts[1].hidden = columns === 1;
+      // With one screen at a time, no row is marked (7.4).
+      for (const row of parts[0].querySelectorAll(".r")) if (row.querySelector("b")) for (const c of ["cur", "line", "pale"]) row.classList.toggle(c, columns === 2);
+      says.push(columns === 2 ? `list ${inWords(list)}, details ${inWords(total - gutter - list)}, gutter ${inWords(gutter)}` : "one screen at a time: the list");
+    } else if (cols) {
+      win.style.setProperty("--catalog-split", `repeat(${columns}, minmax(0, 1fr))`);
+      const used = parts.slice(0, count), each = Math.ceil(used.length / columns);
+      cols.replaceChildren(...Array.from({ length: columns }, (_, i) => make("div", "col", ...used.slice(i * each, (i + 1) * each))));
+      const column = (total - (columns - 1) * gutter) / columns;
+      says.push(columns > 1 ? `${columns} columns of ${inWords(column)}, gutter ${inWords(gutter)}` : `one column of ${inWords(column)}`);
+    }
+    if (kind === "tracks") {
+      const { tracks } = grid, area = win.querySelector(".tracks");
+      win.style.setProperty("--catalog-tracks", tracks);
+      const under = make("div", "under", ...Array.from({ length: tracks }, () => make("i", "")));
+      const cards = [1, 2, 3, 4].filter((n) => tracks % n === 0 && (n < 4 || tracks > 4)).flatMap((n) => Array.from({ length: n }, () => {
+        const card = make("div", "card");
+        card.style.setProperty("--catalog-span", tracks / n);
+        return card;
+      }));
+      area.replaceChildren(under, ...cards);
+      says.push(`${tracks} tracks of ${((total - (tracks - 1) * gutter) / tracks).toFixed(1)}, gutter ${inWords(gutter)}`);
+    }
+    win.style.setProperty("--catalog-total", `${total}px`);
+    win.style.setProperty("--catalog-side", `${(room - total) / 2}px`);
+    win.style.setProperty("--catalog-gutter", `${gutter}px`);
+    if (tiles.length > 0) {
+      const used = tiles.slice(0, Number(shown));
+      win.querySelector(".tiles").replaceChildren(...used);
+      const need = Math.max(...used.map((t) => textWidth(t.querySelector(".num")))) + 2 * size("space-inset");
+      const line = tilesInLine(used.length, total, gutter, Math.max(size("tile-min-width") * text, need));
+      win.style.setProperty("--catalog-tiles", line);
+      says.unshift(`${used.length} tiles, ${line} in a line`);
+    }
+    if (kind !== "details") says.push(`${inWords((room - total) / 2)} at each side`);
+    cap.replaceChildren(make("b", "", `${about}, ${height > 0 ? `${width} by ${height}` : `${width} wide`}`), says.length ? `${says.join("; ").replace(/^./, (c) => c.toUpperCase())}. ` : "");
+  };
+  // Then each window is drawn as large as the page has room for, never larger than it is, and its caption says how large.
+  // The top of the first line of text or icon that a cut at `at` would slice, else the cut itself, in the window's own pixels.
+  const wholeLineAt = (win, at) => {
+    const top = win.getBoundingClientRect().top, range = document.createRange(), walk = document.createTreeWalker(win.querySelector(".in"), NodeFilter.SHOW_TEXT);
+    const boxes = [...win.querySelectorAll(".in svg")].map((v) => v.getBoundingClientRect());
+    while (walk.nextNode()) {
+      range.selectNodeContents(walk.currentNode);
+      boxes.push(...range.getClientRects());
+    }
+    return Math.min(at, ...boxes.filter((b) => b.top - top < at && b.bottom - top > at).map((b) => b.top - top));
+  };
+  // A phone whose content is longer than its window: the bar at the window's bottom, the content cut above it, and below the
+  // window's end the rest, starting with a whole line.
+  const holdBar = (win, height, gap) => {
+    const beside = win.querySelector(".beside"), bar = win.querySelector(".bar"), inner = beside.querySelector(".in");
+    const seen = height - bar.offsetHeight, full = beside.offsetHeight, from = wholeLineAt(win, seen), start = from < seen ? from - gap : seen;
+    const rest = make("div", "rest", inner.cloneNode(true));
+    rest.firstChild.style.marginTop = `${inner.offsetTop - start}px`;
+    rest.style.height = `${full - start}px`;
+    beside.style.cssText = `flex: none; height: ${seen}px; overflow: hidden`;
+    bar.after(rest);
+  };
+  const scaleWindow = ({ win, frame, cap }) => {
+    const room = frame.closest(".shots").clientWidth - 2, height = Number(win.dataset.h);
+    const drawn = Math.floor("half" in win.dataset && room > 480 ? (room - 18) / 2 : room);
+    const width = Number(win.dataset.w), scale = Math.min(1, drawn / width);
+    const held = win.classList.contains("held");
+    if (height > 0 && win.offsetHeight > height + 1) {
+      if (held) holdBar(win, height, parseFloat(getComputedStyle(win).getPropertyValue("--corp-space-100")));
+      const fold = make("div", "fold");
+      fold.style.top = `${height}px`;
+      win.append(fold);
+    }
+    frame.style.width = `${width * scale}px`;
+    frame.style.height = `${win.offsetHeight * scale}px`;
+    frame.parentElement.style.width = `${width * scale + 2}px`;
+    win.style.transform = scale < 1 ? `scale(${scale})` : "none";
+    cap.append(scale < 1 ? `Drawn at ${Math.round(scale * 100)}%; the real window is ${width} wide.` : "Drawn at its real size.", win.querySelector(".fold") ? (held ? " The dashed line is where the window ends, under its bar; below it is the rest, which scrolling brings into view above the bar." : " The dashed line is where the window ends; the rest is reached by scrolling.") : "");
+    frame.setAttribute("role", "img");
+    frame.setAttribute("aria-label", cap.textContent);
+  };
+
+  const fit = () => {
+    windows.forEach(drawWindow);
+    document.querySelectorAll(".field").forEach(fitField);
+    document.querySelectorAll(".figure").forEach(fitFigure);
+    document.querySelectorAll(".card:has(> .cmp, > .one)").forEach(fitTable);
+    windows.forEach(scaleWindow);
+    for (const el of document.querySelectorAll("[data-size-of]")) el.textContent = String(parseFloat(getComputedStyle(el).getPropertyValue(el.dataset.sizeOf)));
+  };
+  // D-214: the filled row's press and hover are on-chip-on at the alpha of the press and the hover token.
+  for (const panel of document.querySelectorAll(".panel")) {
+    for (const layer of ["press", "hover"]) panel.style.setProperty(`--catalog-${layer}-alpha`, getComputedStyle(panel).getPropertyValue(`--corp-color-${layer}`).match(/([\d.]+)\)\s*$/)[1]);
+  }
+  for (const el of document.querySelectorAll("[data-text]")) el.style.setProperty("--catalog-text", el.dataset.text);
+  const root = document.documentElement, width = document.getElementById("width"), size = document.getElementById("text");
+  const set = () => {
+    // The browser's own text size counts too: 16 is its usual one.
+    root.style.setProperty("--catalog-width", `${width.value}px`);
+    root.style.setProperty("--catalog-text", String(Number(size.value) * parseFloat(getComputedStyle(root).fontSize) / 16));
+    fit();
+  };
+  width.addEventListener("change", set);
+  size.addEventListener("change", set);
+  window.addEventListener("resize", fit);
+  document.fonts.ready.then(fit);
+  set();
 }
 </script>
 </body>

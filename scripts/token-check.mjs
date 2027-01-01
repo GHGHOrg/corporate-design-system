@@ -10,6 +10,12 @@
 // Iteration 10 (decisions.md D-106; spec.md 4.1): each pack states its brand model in a file of its own,
 // pack.json, exactly {"model": "<value>"} with one of three values; a pack without one, or with another value or
 // another key, is refused.
+// Iteration 16 (decisions.md D-162, D-164; spec.md 4.4): the spacing scale's steps are sound, and every spacing token
+// of the core refers to one. Lines of chips keep their touch areas apart (D-177). A deprecated token with no equal
+// value says so in a second form, for two names (D-199); the list of the 22 names the outputs leave out is sound (D-200).
+// The platform and density files hold only what differs, only names on their closed lists, and final values that keep
+// the rules on touch areas, gutters and side margins (D-169, D-210). A branded-house or endorsed pack names its density
+// mode in density.json, exactly {"mode": "<value>"} with one of four values; a house-of-brands pack has none (D-170, D-172).
 //
 // As a command: node scripts/token-check.mjs [tokens folder]   (default: tokens/ next to scripts/)
 // prints each problem and exits 1 if there is any, else prints "token-check: ok" and exits 0.
@@ -303,6 +309,10 @@ export function checkCoreRefersToNoPack(core, packNames) {
 }
 
 export const DEPRECATED = /^Use \{([^}]+)\}\. Removed in v\d+\.\d+\.\d+\.$/;
+// The second form (iteration 16; D-199; spec.md 4.1): no token has an equal value, so the text names the token whose
+// rule takes its place. Only for the names on this short list; a new one needs a decision.
+export const NO_EQUAL = /^No equal value; see \{([^}]+)\}\. Removed in v\d+\.\d+\.\d+\.$/;
+export const NO_EQUAL_NAMES = ["layout.max-width", "layout.max-width-wide"];
 
 // The value a token stands for once its references are followed, written so two equal values compare equal.
 function settled(tokens, name) {
@@ -315,7 +325,9 @@ function settled(tokens, name) {
 
 // 7. Every deprecated token (D-54): its text names its replacement and the release that removes it; it keeps its
 // own literal value; the replacement exists, in the core or a pack, with an equal value in every theme. A number
-// that gives way to a color (opacity.pressed to press, D-58) must equal that color's alpha.
+// that gives way to a color (opacity.pressed to press, D-58) must equal that color's alpha. A text in the second form
+// (NO_EQUAL, above) is refused off its short list, when the token it names does not exist, and when that has an equal
+// value after all (D-199).
 export function checkDeprecations(core, packs = {}) {
   const problems = [];
   const layers = [["core", core], ...Object.entries(packs)];
@@ -328,9 +340,16 @@ export function checkDeprecations(core, packs = {}) {
       for (const [name, token] of tokens[part]) {
         if (!("deprecated" in token)) continue;
         const where = `${layer} ${part} ${name}`;
-        const match = typeof token.deprecated === "string" ? DEPRECATED.exec(token.deprecated) : null;
+        const text = typeof token.deprecated === "string" ? token.deprecated : "";
+        const listed = NO_EQUAL_NAMES.includes(name);
+        const noEqual = NO_EQUAL.exec(text);
+        const match = noEqual ?? DEPRECATED.exec(text);
         if (!match) {
-          problems.push(`${where}: $deprecated is not "Use {name}. Removed in vX.Y.Z." (D-54)`);
+          problems.push(`${where}: $deprecated is not "Use {name}. Removed in vX.Y.Z."${listed ? ' nor "No equal value; see {name}. Removed in vX.Y.Z." (D-54, D-199)' : " (D-54)"}`);
+          continue;
+        }
+        if (noEqual && !listed) {
+          problems.push(`${where}: "No equal value" is only for the names on its short list (${NO_EQUAL_NAMES.join(", ")}); a new one needs a decision (spec.md 4.1, D-199)`);
           continue;
         }
         if (isReference(token.value)) problems.push(`${where}: a deprecated token keeps its own literal value, not a reference (D-54)`);
@@ -339,7 +358,7 @@ export function checkDeprecations(core, packs = {}) {
         // theme token (opacity.pressed to press), in both themes.
         const contexts = part !== "base" ? [part] : scope("base").has(replacement) ? ["base"] : ["light", "dark"];
         if (!contexts.every((c) => scope(c).has(replacement))) {
-          problems.push(`${where}: its replacement ${replacement} does not exist (D-54)`);
+          problems.push(noEqual ? `${where}: the token it names, ${replacement}, does not exist (D-199)` : `${where}: its replacement ${replacement} does not exist (D-54)`);
           continue;
         }
         const own = settled(tokens[part], name);
@@ -347,6 +366,8 @@ export function checkDeprecations(core, packs = {}) {
           const other = settled(scope(theme), replacement);
           if (own.error || other.error) {
             problems.push(`${where}: ${own.error ?? other.error}`);
+          } else if (noEqual) {
+            if (own.type === other.type && own.key === other.key) problems.push(`${where}: its text says no equal value, but ${replacement} has the same, so it reads "Use {${replacement}}. Removed in vX.Y.Z." (spec.md 4.1, D-199)`);
           } else if (own.type === "number" && other.type === "color") {
             if (own.number !== other.alpha) problems.push(`${where}: ${own.number} differs from ${replacement}'s alpha ${other.alpha} in ${theme} (D-54, D-58)`);
           } else if (own.type !== other.type) {
@@ -363,8 +384,10 @@ export function checkDeprecations(core, packs = {}) {
 
 // A pack's own files beside its token files, iteration 13 (D-146, D-148): locks.json and endorsement.json. Read here
 // alone, as text, never by readPacks(), which the generators' reader (token-layers.mjs) calls: no generator reads them.
+// Since iteration 16 density.json too (D-170), which the generators do read, through readModes() below.
 export const LOCKS_FILE = "locks.json";
 export const ENDORSEMENT_FILE = "endorsement.json";
+export const DENSITY_FILE = "density.json";
 export const CORE_MINIMUM = STATUS_FAMILIES; // the four status families, spec.md 4.1 (D-148 (2))
 export const PLACES = ["about"]; // spec.md 4.1's closed list (D-146 (1))
 export const FORMS = ["words-with-symbol", "words-only", "symbol-only", "full-logo"]; // D-146
@@ -376,7 +399,7 @@ export function readPackFiles(dir) {
   for (const name of readdirSync(dir).sort()) {
     const sub = join(dir, name);
     if (!(statSync(sub).isDirectory() && existsSync(join(sub, FILES[0])))) continue;
-    files[name] = { locks: text(join(sub, LOCKS_FILE)), endorsement: text(join(sub, ENDORSEMENT_FILE)) };
+    files[name] = { locks: text(join(sub, LOCKS_FILE)), endorsement: text(join(sub, ENDORSEMENT_FILE)), density: text(join(sub, DENSITY_FILE)) };
   }
   return files;
 }
@@ -501,11 +524,253 @@ export function checkEndorsement(name, packJson, text) {
   return problems;
 }
 
-// packFiles: readPackFiles()'s result. A pack it does not name is read as having neither file, so a branded-house or
-// endorsed pack is refused for each (checks 10 and 11, iteration 13 step 7); leaving it out never passes one.
-export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
+// 12. The spacing scale, and the core's spacing tokens (iteration 16; D-162, D-164; spec.md 4.4). A step,
+// `space.<number>`, holds its own size in px, and its name is that size times 25. Every other dimension of the core
+// refers to a step, but for the sizes listed here, which are no spacing, bar.line-gap (3, a size the scale does not
+// have), the type sizes and line heights, and a deprecated token, which keeps its own value. The list is closed: a
+// new token fails until it refers to a step or is put on it (plan/iterations/16-spacing-density-grid.md, decision 2).
+export const STEP = /^space\.\d+$/;
+export const stepName = (size) => `space.${size === 0 ? "0" : String(size * 25).padStart(3, "0")}`;
+export const NO_STEP = ["bar.line-gap"];
+export const NOT_SPACING = [
+  "radius.default", "radius.checkbox",
+  "space.touch",
+  "icon.size", "icon.size-small", "icon.size-dense",
+  "bar.height", "bar.pill-min-width", "bar.line-width", "bar.line-height", "bar.text-only-height", "bar.icon-only-height",
+  "breakpoint.medium", "breakpoint.expanded", "breakpoint.large", "breakpoint.extra-large",
+  "layout.column-min-width", "layout.column-max-width",
+  "rail.width", "focus.ring-width",
+  "button.large-height", "button.medium-height", "button.small-height", "button.outline",
+  "tab.indicator-height", "tab.indicator-width",
+  "field.height", "field.dense-height", "field.dense-width", "field.outline", "field.focus-outline", "field.mark-size", "field.dense-mark-size",
+  "chip.height", "chip.check-size",
+  "checkbox.size", "checkbox.outline", "checkbox.dense-size", "checkbox.dense-outline", "checkbox.mark-size",
+  "radio.size", "radio.outline", "radio.dot",
+  "row.dense-read-height", "row.indicator-width",
+  "tile.min-width",
+  "layer.menu-width", "layer.choice-max-width", "layer.blocked-outline",
+  "band.height",
+  "picker.cell", "picker.dense-cell",
+];
+
+export function checkSpacing(base) {
+  const problems = [];
+  for (const [name, token] of base) {
+    if (STEP.test(name)) {
+      const size = token.type === "dimension" && !isReference(token.value) && token.value?.unit === "px" ? token.value.value : undefined;
+      if (typeof size !== "number") problems.push(`base ${name}: a step holds its own size in px (spec.md 4.4, D-162)`);
+      else if (name !== stepName(size)) problems.push(`base ${name} is ${size}, so its name is ${stepName(size)}: a step's name is its size times 25 (spec.md 4.4, D-162)`);
+      continue;
+    }
+    if (token.type !== "dimension" || name.startsWith("type.") || token.deprecated !== undefined || NO_STEP.includes(name)) continue;
+    const target = isReference(token.value) ? token.value.slice(1, -1) : null;
+    const toStep = target !== null && STEP.test(target);
+    if (NOT_SPACING.includes(name)) {
+      if (toStep) problems.push(`base ${name} is on the list NOT_SPACING, yet refers to ${target}, a step of the scale (spec.md 4.4, D-164)`);
+    } else if (target === null) {
+      problems.push(`base ${name} has a value of its own; a spacing token refers to a step of the scale, and a size that is not spacing is on the list NOT_SPACING (spec.md 4.4, D-164)`);
+    } else if (!toStep) problems.push(`base ${name} refers to ${target}, not to a step of the scale (spec.md 4.4, D-164)`);
+  }
+  return problems;
+}
+
+// 13. Two lines of chips keep their touch areas apart: chip.height and chip.row-gap together are at least space.touch
+// (iteration 16; D-177 (2); spec.md 7.3). `label` names the values checked.
+export function checkChipLines(base, label = "base") {
+  if (!base.has("chip.height") || !base.has("chip.row-gap")) return [];
+  const [height, gap, touch] = ["chip.height", "chip.row-gap", "space.touch"].map((name) => resolveToken(base, name).token?.value?.value);
+  if (height + gap >= touch) return [];
+  return [`${label} chip.height (${height}) and chip.row-gap (${gap}) are ${height + gap} together, under space.touch (${touch}): the touch areas of two lines of chips would overlap (spec.md 7.3, D-177)`];
+}
+
+// 14. The names the outputs leave out (iteration 16; D-125, D-200; spec.md 4.7): those deprecated before any output
+// carried them. Every other deprecated name stays in the outputs, marked (scripts/token-layers.mjs). The list only
+// shrinks, as a MAJOR release removes the tokens (plan/open-items.md OI-9): a name on it that is no deprecated token
+// is refused, so no current token can go missing from the outputs by it.
+export const LEFT_OUT = [
+  "color.gold", "color.on-gold", "color.accent",
+  "color.gain", "color.loss", "color.gain-on-summary", "color.loss-on-summary",
+  "color.slice-cash", "color.slice-1", "color.slice-2", "color.slice-3", "color.slice-4", "color.slice-5", "color.slice-6",
+  "field.ratio-width", "chip.gap", "donut.size", "donut.ring", "donut.swatch", "donut.gap-degrees",
+  "opacity.pressed", "opacity.unavailable-lot",
+];
+
+export function checkLeftOut(core, packs = {}) {
+  const maps = [core, ...Object.values(packs)].flatMap((layer) => PARTS.map((part) => layer[part]));
+  return LEFT_OUT.filter((name) => {
+    const held = maps.filter((m) => m.has(name)).map((m) => m.get(name));
+    return held.length === 0 || held.some((token) => token.deprecated === undefined);
+  }).map((name) => `${name} is on the list LEFT_OUT, the names the outputs leave out, but is no deprecated token; take it off the list (spec.md 4.7, D-200)`);
+}
+
+// 15. The platform and density files (iteration 16; D-168, D-169, D-174, D-210; spec.md 4.1): tokens/platforms/ holds
+// web's and mobile's own values, tokens/density/ each mode's (Default's are base.tokens.json's) and, in
+// <mode>.<platform>.tokens.json, a platform's value for one mode. Each holds a value only where it differs, under the
+// core's name, and only for the names on its closed list. A pack's own files of this kind come with the first pack
+// that needs them; until then one in a pack's folder is refused, never ignored
+// (plan/iterations/16-spacing-density-grid.md, decisions 1 and 5).
+export const PLATFORMS = ["web", "mobile"];
+export const MODES = ["compact", "default", "comfortable", "sparse"];
+export const PLATFORM_TOKENS = [
+  "breakpoint.medium", "breakpoint.expanded", "breakpoint.large", "breakpoint.extra-large",
+  "layout.column-min-width", "layout.column-max-width", "tile.min-width",
+  "button.large-height", "button.medium-height", "button.small-height",
+  "button.large-padding", "button.medium-padding", "button.small-padding", "button.text-padding",
+  "field.height", "field.padding", "field.dense-height", "field.dense-padding",
+  "chip.height", "chip.padding", "chip.row-gap", "layer.menu-item-padding",
+];
+export const DENSITY_TOKENS = ["space.margin", "space.gap", "space.inset", "layout.gutter-medium", "layout.gutter-expanded"];
+
+const TOKENS = ".tokens.json";
+const VALUE_FILES = {
+  platforms: { required: PLATFORMS.map((p) => p + TOKENS), optional: [] },
+  density: { required: MODES.filter((m) => m !== "default").map((m) => m + TOKENS), optional: MODES.flatMap((m) => PLATFORMS.map((p) => `${m}.${p}${TOKENS}`)) },
+};
+const isValueFile = (folder, file) => VALUE_FILES[folder].required.includes(file) || VALUE_FILES[folder].optional.includes(file);
+export const modeName = (mode) => `${mode[0].toUpperCase()}${mode.slice(1)} mode`;
+
+// { platforms, density, inPacks }: each folder's files by name, collected, or null for a file that is not one of its
+// own; and [pack, name] for each platforms or density folder, or file named like theirs, in a pack's folder.
+export function readValueFiles(dir) {
+  const folder = (name) => {
+    const at = join(dir, name);
+    if (!existsSync(at)) return {};
+    return Object.fromEntries(readdirSync(at).sort().map((file) => [file, isValueFile(name, file) ? collect(JSON.parse(readFileSync(join(at, file), "utf8"))) : null]));
+  };
+  const words = [...PLATFORMS, ...MODES];
+  const inPacks = readdirSync(dir).sort().filter((name) => existsSync(join(dir, name, FILES[0]))).flatMap((pack) =>
+    readdirSync(join(dir, pack)).sort()
+      .filter((name) => name in VALUE_FILES || (name.endsWith(TOKENS) && name.slice(0, -TOKENS.length).split(/[.-]/).some((word) => words.includes(word))))
+      .map((name) => [pack, name]));
+  return { platforms: folder("platforms"), density: folder("density"), inPacks };
+}
+
+// The core's sizes on one platform in one mode, in base.tokens.json's order: shared, then the density mode, then the
+// platform, then the platform's value for that mode; the last one that holds a value wins (D-169 (2)). A value
+// replaces the shared token's value alone, so its deprecation stays.
+export function valuesFor(base, files, platform, mode = "default") {
+  const ofMode = files.density[mode + TOKENS];
+  if (mode !== "default" && !ofMode) throw new Error(`no tokens/density/${mode}${TOKENS}, so ${modeName(mode)} has no values (spec.md 4.1, D-169)`);
+  const values = new Map(base);
+  for (const file of [ofMode, files.platforms[platform + TOKENS], files.density[`${mode}.${platform}${TOKENS}`]]) {
+    for (const [name, token] of file ?? []) if (values.has(name)) values.set(name, { ...values.get(name), type: token.type, value: token.value });
+  }
+  return values;
+}
+
+// A name on both lists is reported, not refused: there a platform's value wins in every mode (D-174 (2)).
+export const listedTwice = (platform = PLATFORM_TOKENS, density = DENSITY_TOKENS) =>
+  platform.filter((name) => density.includes(name)).map((name) => `${name} is on both lists, the platform files' and the density modes': a platform's value for it wins in every mode, unless the platform has a value for that mode (spec.md 4.1, D-174)`);
+
+function checkValueFile(base, folder, file, tokens) {
+  const problems = [];
+  const [first, platform] = file.slice(0, -TOKENS.length).split(".");
+  const allowed = folder === "platforms" ? PLATFORM_TOKENS : platform ? [...PLATFORM_TOKENS, ...DENSITY_TOKENS] : DENSITY_TOKENS;
+  for (const [name, token] of tokens) {
+    const at = `tokens/${folder}/${file} ${name}`;
+    if (STEP.test(name)) problems.push(`${at} is a step of the scale, whose value is the same everywhere (spec.md 4.1, 4.4, D-169)`);
+    else if (!allowed.includes(name)) {
+      problems.push(folder === "platforms" && DENSITY_TOKENS.includes(name)
+        ? `${at} is one of the density modes' five; a platform's own value for it is held for one mode, in tokens/density/<mode>.${first}${TOKENS} (spec.md 4.1, D-210)`
+        : `${at} is not on the closed list of what this file may hold (spec.md 4.1, D-169, D-210)`);
+    } else if (!base.has(name)) problems.push(`${at} is not in base.tokens.json, the shared file (spec.md 4.1, D-169)`);
+    else if (base.get(name).type !== token.type) problems.push(`${at} is ${token.type}, but ${base.get(name).type} in base.tokens.json (spec.md 4.1, D-169)`);
+    else if (NOT_SPACING.includes(name)) {
+      if (isReference(token.value) || token.value?.unit !== "px" || typeof token.value.value !== "number") problems.push(`${at} is a size, so it holds its own value in px (spec.md 4.1)`);
+    } else {
+      const target = isReference(token.value) ? token.value.slice(1, -1) : "";
+      if (!STEP.test(target) || !base.has(target)) problems.push(`${at} is spacing, so it refers to a step of the scale (spec.md 4.1, D-164, D-174)`);
+    }
+  }
+  return problems;
+}
+
+export function checkValueFiles(base, files) {
+  const problems = [];
+  for (const [folder, { required }] of Object.entries(VALUE_FILES)) {
+    for (const file of required) if (!(file in files[folder])) problems.push(`no tokens/${folder}/${file} (spec.md 4.1, D-169)`);
+    for (const [file, tokens] of Object.entries(files[folder])) {
+      if (tokens !== null) problems.push(...checkValueFile(base, folder, file, tokens));
+      else {
+        problems.push(`tokens/${folder}/${file} is no ${folder === "platforms"
+          ? "platform's file: the platforms are web and mobile"
+          : "density mode's file: they are compact, comfortable and sparse, each with .web or .mobile after it for one platform, and default.web and default.mobile; base.tokens.json holds Default"} (spec.md 4.1, D-169)`);
+      }
+    }
+  }
+  if (problems.length > 0) return problems;
+
+  // A value that changes nothing: compared with what the same platform and mode have without its file.
+  for (const folder of Object.keys(VALUE_FILES)) {
+    for (const [file, tokens] of Object.entries(files[folder])) {
+      const [first, second] = file.slice(0, -TOKENS.length).split(".");
+      const without = second ? valuesFor(base, { ...files, density: { ...files.density, [file]: undefined } }, second, first) : base;
+      const held = second ? valuesFor(base, files, second, first) : new Map([...base, ...tokens]);
+      for (const name of tokens.keys()) {
+        if (settled(without, name).key === settled(held, name).key) problems.push(`tokens/${folder}/${file} ${name} is what it would be without it; a file holds a value only where it differs (spec.md 4.1, D-169)`);
+      }
+    }
+  }
+
+  // The final values on each platform in each mode, one line for the same fault in several.
+  const faults = new Map();
+  const shared = checkChipLines(base, "").map((text) => text.trimStart()); // check 13 reports it
+  for (const platform of PLATFORMS) {
+    for (const mode of MODES) {
+      const values = valuesFor(base, files, platform, mode);
+      const size = (name) => (values.has(name) ? resolveToken(values, name).token?.value?.value : undefined);
+      const texts = checkChipLines(values, "").map((text) => text.trimStart()).filter((text) => !shared.includes(text));
+      for (const name of ["layout.gutter-medium", "layout.gutter-expanded"]) {
+        if (size(name) < size("space.gap")) texts.push(`${name} (${size(name)}) is smaller than space.gap (${size("space.gap")}) (spec.md 4.4, D-179)`);
+      }
+      // Half of what the touch area is larger than the icon; from expanded up the gutter is the side margin (D-183).
+      const least = (size("space.touch") - size("icon.size")) / 2;
+      for (const name of ["space.margin", "layout.gutter-expanded"]) {
+        if (size(name) < least) texts.push(`${name} (${size(name)}) is under ${least}, the least side margin: with less, a back arrow's touch area leaves the screen (spec.md 7.5, D-184)`);
+      }
+      for (const text of texts) faults.set(text, [...(faults.get(text) ?? []), `${platform} in ${modeName(mode)}`]);
+    }
+  }
+  return [...problems, ...[...faults].map(([text, where]) => `${where.join(", ")}: ${text}`)];
+}
+
+const checkValuesInPacks = (inPacks) =>
+  inPacks.map(([pack, name]) => `${pack} pack: ${name}: a pack's own platform and density values come with the first pack that needs them, by a change request (spec.md 4.1; plan/iterations/16-spacing-density-grid.md, decision 5)`);
+
+// 16. A pack's density.json (iteration 16; D-170 to D-172; spec.md 4.1): exactly {"mode": "<value>"}, read with
+// pack.json's model; the value one of the four modes, written out even when it is Default.
+export function checkDensity(name, packJson, text) {
+  const at = `${name} pack: ${DENSITY_FILE}`;
+  const model = modelOf(packJson);
+  if (model === "house-of-brands") return text === null ? [] : [`${at} in a house-of-brands pack, whose brands each start from Default (spec.md 4.1, D-172)`];
+  if (!SHOWS_MARK.includes(model)) return [];
+  if (text === null) return [`${name} pack: no ${DENSITY_FILE}; a branded-house or endorsed pack names its density mode there, Default too (spec.md 4.1, D-170)`];
+  const { value, problem } = parseOneKey(text, at, "mode", '{"mode": "<value>"}', "D-170");
+  if (problem) return [problem];
+  if (value === undefined) return [`${at} has no mode (D-170)`];
+  if (!MODES.includes(value)) return [`${at}'s mode ${JSON.stringify(value)} is not one of the four (${MODES.join(", ")}; spec.md 4.1, D-170)`];
+  return [];
+}
+
+// { finance: "default" }: each pack's density mode, for the generators (scripts/token-layers.mjs). A house-of-brands pack
+// is in Default (D-172), and so is a pack with no model, which check 8 refuses. A file check 16 refuses stops the
+// generator with the check's words: it never falls back to Default unseen.
+export function readModes(dir) {
+  return Object.fromEntries(Object.entries(readPacks(dir)).map(([name, { packJson }]) => {
+    const at = join(dir, name, DENSITY_FILE);
+    const text = existsSync(at) ? readFileSync(at, "utf8") : null;
+    const [problem] = checkDensity(name, packJson, text);
+    if (problem) throw new Error(problem);
+    return [name, SHOWS_MARK.includes(modelOf(packJson)) ? JSON.parse(text).mode : "default"];
+  }));
+}
+
+// packFiles: readPackFiles()'s result. A pack it does not name is read as having none of the files, so a branded-house
+// or endorsed pack is refused for each (checks 10 and 11, iteration 13 step 7; check 16); leaving it out never passes one.
+// valueFiles: readValueFiles()'s result; left out, each platform and density file counts as missing (check 15).
+export function checkAll({ light, dark, base }, packs = {}, packFiles = {}, valueFiles = { platforms: {}, density: {}, inPacks: [] }) {
   const core = { light, dark, base };
-  const filesOf = (name) => packFiles[name] ?? { locks: null, endorsement: null };
+  const filesOf = (name) => ({ locks: null, endorsement: null, density: null, ...packFiles[name] });
   return [
     ...checkSameTokens(light, dark),
     ...checkColors(light, "light"),
@@ -515,20 +780,27 @@ export function checkAll({ light, dark, base }, packs = {}, packFiles = {}) {
     ...checkReferences(base, "base"),
     ...checkCardShadow(light, "light"),
     ...checkCardShadow(dark, "dark"),
+    ...checkSpacing(base),
+    ...checkChipLines(base),
     ...Object.entries(packs).flatMap(([name, pack]) => checkPack(core, pack, name)),
     ...checkCoreRefersToNoPack(core, Object.keys(packs)),
     ...checkDeprecations(core, packs),
+    ...checkLeftOut(core, packs),
     ...Object.entries(packs).flatMap(([name, pack]) => checkPackModel(name, pack.packJson)),
     ...Object.keys(packs).flatMap(checkPackName),
     ...Object.entries(packs).flatMap(([name, pack]) => checkLocks(name, pack.packJson, filesOf(name).locks, light)),
     ...Object.entries(packs).flatMap(([name, pack]) => checkEndorsement(name, pack.packJson, filesOf(name).endorsement)),
+    ...Object.entries(packs).flatMap(([name, pack]) => checkDensity(name, pack.packJson, filesOf(name).density)),
+    ...checkValueFiles(base, valueFiles),
+    ...checkValuesInPacks(valueFiles.inPacks),
   ];
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "tokens");
-  const problems = checkAll(readTokens(dir), readPacks(dir), readPackFiles(dir));
+  const problems = checkAll(readTokens(dir), readPacks(dir), readPackFiles(dir), readValueFiles(dir));
   for (const problem of problems) console.log(`token-check: ${problem}`);
   if (problems.length > 0) process.exit(1);
+  for (const item of listedTwice()) console.log(`token-check: known: ${item}`);
   console.log("token-check: ok");
 }

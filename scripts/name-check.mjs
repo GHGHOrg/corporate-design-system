@@ -6,7 +6,10 @@
 //
 // Collections, as Figma will hold them (D-55 point 4): the core's light and dark files (two modes) and its base file;
 // each pack folder (tokens/<pack>/ with the same three files) likewise; any other folder of .tokens.json files
-// (tokens/scripts/, tokens/motion/) is one collection whose files are its modes.
+// (tokens/scripts/, tokens/motion/) is one collection whose files are its modes. Rule 5 leaves out tokens/platforms/ and
+// tokens/density/ (iteration 16; D-169), whose files hold a value only where it differs from the core base's: they are
+// modes of that collection, and the script that feeds Figma fills in the common values (plan/open-items.md OI-8).
+// scripts/token-check.mjs holds each of their names to the shared file and its type.
 //
 // As a command: node scripts/name-check.mjs [tokens folder] [known file]
 // prints each problem and exits 1 if there is any, else prints the known items, then "name-check: ok", and exits 0.
@@ -23,7 +26,9 @@ const read = (path) => collect(JSON.parse(readFileSync(path, "utf8")));
 export const SEGMENT = /^([a-z]+|[0-9]+)(-([a-z]+|[0-9]+))*$/;
 export const normalise = (name) => name.toLowerCase().replace(/[.\/\-_\s]+/g, ".");
 
-// The collections in a tokens folder: { label, modes: { modeName: Map } }.
+const ONLY_DIFFERING = ["platforms", "density"];
+
+// The collections in a tokens folder: { label, modes: { modeName: Map } }, with onlyDiffering where rule 5 does not hold.
 export function readCollections(dir) {
   const layer = (folder, label) => {
     const out = [];
@@ -41,7 +46,7 @@ export function readCollections(dir) {
       continue;
     }
     const files = readdirSync(sub).filter((f) => f.endsWith(".tokens.json")).sort();
-    if (files.length > 0) collections.push({ label: name, modes: Object.fromEntries(files.map((f) => [f.replace(/\.tokens\.json$/, ""), read(join(sub, f))])) });
+    if (files.length > 0) collections.push({ label: name, modes: Object.fromEntries(files.map((f) => [f.replace(/\.tokens\.json$/, ""), read(join(sub, f))])), ...(ONLY_DIFFERING.includes(name) ? { onlyDiffering: true } : {}) });
   }
   return collections;
 }
@@ -70,8 +75,9 @@ export function checkUnique(collection) {
   return problems;
 }
 
-// Rule 5: every mode holds the same names, each of the same type.
+// Rule 5: every mode holds the same names, each of the same type; not where files hold only what differs.
 export function checkModes(collection) {
+  if (collection.onlyDiffering) return [];
   const entries = Object.entries(collection.modes);
   if (entries.length < 2) return [];
   const [firstName, first] = entries[0];

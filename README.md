@@ -27,7 +27,7 @@ This page is for anyone who applies the system to an app, new or existing. You d
 | --- | --- | --- |
 | Colors | Grey surfaces with navy bars, and gold for the one main action on a screen. Four status colors: red for errors, amber for warnings, green for something done, blue for information. The finance pack keeps navy surfaces, and makes errors bronze, done violet and information steel blue. A light theme and a dark theme, each complete. The app follows the device's light or dark setting. | [spec 4.2](spec/spec.md#42-color-roles) |
 | Fonts | Asap for text and figures, Asap Condensed for small, dense parts, and one font for each script Asap doesn't cover (see [Languages and their fonts](#languages-and-their-fonts)). | [spec 4.3](spec/spec.md#43-type), [spec 6](spec/spec.md#6-fonts) |
-| Shape and spacing | One corner rounding for cards and buttons, tight spacing so more fits, and window widths for phone, tablet and desktop layouts. | [spec 4.4](spec/spec.md#44-shape-spacing-and-sizes) |
+| Shape and spacing | One corner rounding for cards and buttons, one spacing scale of 16 steps, four density modes for tighter or roomier screens, and a grid with standard layouts for phone, tablet and desktop windows. | [spec 4.4](spec/spec.md#44-shape-spacing-and-sizes) |
 | Focus, hover and pressed | One focus ring for keyboard users, a hover layer for mouse users, a pressed layer for touch. | [spec 4.5](spec/spec.md#45-elevation-and-states) |
 | Motion | How long things take to move and how they ease, in sets an industry can choose from (planned). | [spec 4.6](spec/spec.md#46-motion) |
 | Icons | Line icons, from Lucide first, and from Material Symbols or Fluent only where Lucide has none. Each icon has one meaning. | [spec 5](spec/spec.md#5-icons), [spec 5.1](spec/spec.md#51-icon-framework) |
@@ -54,7 +54,7 @@ The tables below say everything the picture shows.
 | Layer | What it holds | Where it is | Who decides |
 | --- | --- | --- | --- |
 | Core | What every app takes: the color roles, fonts, icons, sizes, components and rules on this page, the four status colors among them. | [tokens/](tokens/) (the three files at its top), [icons/](icons/), [fonts/](fonts/) | The council |
-| Industry pack | What one industry needs and others don't, such as gain and loss figures for finance; its brand model; the core colors it changes and the ones it locks; where its products show the endorsement mark. An app takes only its own industry's pack. | `tokens/<pack>/` and `icons/<pack>/`; today [tokens/finance/](tokens/finance/) and [icons/finance/](icons/finance/) | Its pack owner, within what the council approves |
+| Industry pack | What one industry needs and others don't, such as gain and loss figures for finance; its brand model and its density mode; the core colors it changes and the ones it locks; where its products show the endorsement mark. An app takes only its own industry's pack. | `tokens/<pack>/` and `icons/<pack>/`; today [tokens/finance/](tokens/finance/) and [icons/finance/](icons/finance/) | Its pack owner, within what the council approves |
 | Brand (planned) | One brand's own colors and choices, within what its pack's brand model allows. No brand exists yet. | Inside its pack (planned) | Its brand steward |
 
 A pack's folder follows one pattern, so a second pack looks like the first:
@@ -67,6 +67,7 @@ A pack's folder follows one pattern, so a second pack looks like the first:
 | `palette.tokens.json` | The core colors it changes for its industry, each as a whole ramp of 15 steps (optional) | Errors bronze, done violet, information steel blue, since green and red mean gain and loss there; its surfaces navy, where the core's are grey |
 | `locks.json` | The core colors its brands may not change (branded-house and endorsed packs) | The four status colors |
 | `endorsement.json` | Where its products show the endorsement mark, and in which forms (branded-house and endorsed packs) | The About screen: the words with the symbol, the words only, or the symbol only |
+| `density.json` | Its density mode: how tight or roomy its apps are, on the web and on phones alike (branded-house and endorsed packs) | Default |
 | `icons/<pack>/` | Its own icons, each with its meaning | Pie chart, briefcase, wallet |
 
 Each pack names one brand model, which says how alike its brands look:
@@ -87,7 +88,7 @@ Each pack names one brand model, which says how alike its brands look:
 | The council: one member per industry, who is its pack owner, and the core team's lead, who chairs it | Every core change, each industry's brand model, the core minimum and each pack's locked extras, where the endorsement mark appears, the enterprise's colors |
 | The owner of this repository | Approves each stage of a change, merges it and makes the release's tag. Until the council first met, on 2026-12-25, approved for it, each recorded in [decisions.md](decisions.md) |
 | The core team | Makes and checks every change; the only team that edits this repository |
-| Pack owners | Propose their pack's brand model and locked extras; decide its values outside what is locked |
+| Pack owners | Propose their pack's brand model and locked extras; decide its density mode, and its values outside what is locked |
 | Brand stewards | Approve their brand's values within its model, once the checks pass |
 | The group brand team | Supplies the endorsement mark's artwork and phrases, and proposes the enterprise's colors; decides nothing inside the system |
 
@@ -99,7 +100,7 @@ The system works the same on every platform; only the units differ ([spec 4.1](s
 
 - **Android phones and tablets:** sizes are read as dp, and text sizes as sp, so text follows the reader's font size setting.
 - **The web, on any screen:** sizes are CSS px; text sizes and line heights are rem (16 px is 1 rem), so text follows the browser's setting too.
-- **Narrow and wide screens:** a phone held upright gets the bottom bar; a wider window gets the same tabs in a side rail, with content centred and capped in width. The breakpoints are the same on Android and the web ([spec 4.4](spec/spec.md#44-shape-spacing-and-sizes), [spec 7.7](spec/spec.md#77-navigation)).
+- **Narrow and wide screens:** a phone held upright gets the bottom bar; any other window gets the same tabs in a side rail. From 840 wide, content takes 90% of the space beside the rail, centred, in one to four columns. The web and Android each have their own breakpoints and content widths. They are equal today, and one may change later without the other ([spec 4.4](spec/spec.md#44-shape-spacing-and-sizes), [spec 7.7](spec/spec.md#77-navigation)).
 - **Mouse and keyboard:** everything can be reached and used by keyboard, with a visible focus ring, and shows a light hover layer under the mouse ([spec 4.5](spec/spec.md#45-elevation-and-states)).
 
 Another platform, such as an iPhone app or a desktop app that isn't a web page, needs its units added to the spec first: ask for a change (see [Asking for a change](#asking-for-a-change)).
@@ -110,28 +111,29 @@ Each release from v1.4.0 carries ready-made files for a web app, next to the fon
 
 - **The values as CSS:** `corp-core.css`, and `corp-finance.css` for the finance pack. Every color, size and text setting is a CSS variable named `--corp-` plus the token's name (`--corp-color-page`, `--corp-finance-color-gain`), light and dark. A page follows the reader's light or dark setting; `data-corp-theme="light"` or `"dark"` on any element fixes the theme for it and everything inside. The font families come from the font sheets below, not from these files.
 - **The values as JSON, for code:** `corp-core-light.json`, `corp-core-dark.json` and `corp-core-base.json`, and the finance pack's three. Each reads `{"tokens": {"color.page": {"value": "rgba(241, 243, 245, 1)"}, …}}`.
-- **On the finance pack** (from v1.6.0): use `corp-core-finance.css` and `corp-core-finance-light.json`, `-dark.json` and `-base.json` in place of `corp-core.css` and its three, never beside them. They are the core's values as the finance pack sees them, under the same names: the surfaces, dividers and secondary text stay navy, and errors, done and information take the pack's colors; everything else equals the core's. An app that reads the core's own files instead gets grey surfaces and red errors. `corp-finance.css` and its files are used as before.
+- **On the finance pack** (from v1.6.0): use `corp-core-finance.css` and `corp-core-finance-light.json`, `-dark.json` and `-base.json` in place of `corp-core.css` and its three, never beside them. They are the core's values as the finance pack sees them, under the same names: the surfaces, dividers and secondary text stay navy, and errors, done and information take the pack's colors. Their spacing follows the pack's density mode, which is Default, as in the core; everything else equals the core's. An app that reads the core's own files instead gets grey surfaces and red errors. `corp-finance.css` and its files are used as before.
 - **The fonts:** always link `corp-core-fonts-asap-latin.css`, and the sheet of each other script the app carries (`corp-core-fonts-asap-greek.css`, `-cyrillic`, `-japanese`, `-simplified-chinese`, `-tamil`). A font downloads only when a page shows a character in its range: its script's letters, or a joining mark it holds that no earlier font has.
 - **Line heights for Japanese, Chinese and Tamil:** link `corp-core-type-japanese.css` (and the others) for the scripts the app carries.
 - **Tag languages:** set `lang` on the page, and on any element whose language you know, user content too. Chinese needs `zh-Hans`, `zh-SG` or `zh-CN` to be drawn in Chinese forms rather than Japanese. Both that and the line heights follow the tag of the element that carries the text style, or a container around it: a tag on a span inside styled text changes neither.
 - **Apply a text style's size and line height together**, for example `font: var(--corp-type-body-weight) var(--corp-type-body-size)/var(--corp-type-body-line-height) var(--corp-type-body-family)`.
 - **The icons as SVG** (from v1.5.0): `corp-core-icon-<name>.svg`, and `corp-finance-icon-<name>.svg` for the finance pack, named by the icon's meaning (`corp-core-icon-date.svg`, `corp-core-icon-move-up.svg`), each exactly the icon's file, so it takes the text color (`currentColor`). Settings, ellipsis and plus are not among them: they are on their way to being each app's own, so until then take them from [icons/](icons/) of the version you use ([spec 5](spec/spec.md#5-icons)).
-- **Known gaps** ([spec 2](spec/spec.md#2-concerns-and-conflicts-read-first), C11): condensed Tamil is drawn at normal width; untagged Japanese, Chinese or Tamil text gets Latin line heights; a Japanese name written with a variation selector may show that character in the computer's own font; Safari has not yet been tested (the browser proofs of v1.4.0, v1.5.0, v1.6.0, v1.7.0 and v1.8.0 ran in Chrome and Firefox only).
+- **Names on their way out** (from v1.9.0) stay in the files with their old value until v2.0.0, marked at the name: a comment after the value in the CSS, a `deprecated` field in the JSON. The mark names what to use instead, or where to look when nothing has an equal value. Today there are three: `band.side`, `layout.max-width` and `layout.max-width-wide`. Older ones were never in these files ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
+- **Known gaps** ([spec 2](spec/spec.md#2-concerns-and-conflicts-read-first), C11): condensed Tamil is drawn at normal width; untagged Japanese, Chinese or Tamil text gets Latin line heights; a Japanese name written with a variation selector may show that character in the computer's own font; Safari has not yet been tested (the browser proofs of v1.4.0, v1.5.0, v1.6.0, v1.7.0, v1.8.0 and v1.9.0 ran in Chrome and Firefox only).
 
 ## Using it on Android
 
 From v1.5.0, each release has a ready-made zip per layer: `corp-core-android.zip`, and `corp-finance-android.zip` for the finance pack ([spec 4.7](spec/spec.md#47-outputs-and-versions), [spec 5](spec/spec.md#5-icons)). Copy the zip's `res/` folder into the app's resources; `LICENSE-lucide.txt` sits beside it in the zip.
 
 - **Names:** `corp_` plus the token's name with dots and hyphens as underscores: `R.color.corp_color_link`, `R.dimen.corp_space_touch`, `R.color.corp_finance_color_gain`. Icons are `R.drawable.corp_ic_<meaning>` (`corp_ic_date`), and the finance pack's `corp_finance_ic_<meaning>`.
-- **On the finance pack** (from v1.6.0): copy `corp-core-finance-android.zip`'s `res/` in place of `corp-core-android.zip`'s, never beside it: it holds the same files and names, its colors as the finance pack sees them. `corp-finance-android.zip` is used as before.
+- **On the finance pack** (from v1.6.0): copy `corp-core-finance-android.zip`'s `res/` in place of `corp-core-android.zip`'s, never beside it: it holds the same files and names, its colors as the finance pack sees them and its spacing in the pack's density mode, today Default. `corp-finance-android.zip` is used as before.
 - **Colors** switch with the system's dark setting (`values-night`). Read them with `colorResource()` in Compose, or `getColor(id, theme)`.
 - **Sizes** are dp; read them with `dimensionResource()` or `getDimension()`.
 - **Text:** each style has `…_size` and `…_line_height` in sp, and `…_weight` as an integer (`integerResource()`, `getInteger()`); apply a style's size and line height together. In Compose, read an sp size as `TextUnit` with `with(LocalDensity.current) { resources.getDimension(id).toSp() }`: `getDimension()` applies the font scale and `toSp()` takes it out again, so the scale is not applied twice ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
-- **The five plain numbers** (`icon.stroke`, the two opacities, `chart.donut-label-threshold` and the finance pack's gap) are floats: read them with `ResourcesCompat.getFloat()`, never `getDimension()` or `dimensionResource()`.
+- **The six plain numbers** (`icon.stroke`, `layout.content-share`, the two opacities, `chart.donut-label-threshold` and the finance pack's gap) are floats: read them with `ResourcesCompat.getFloat()`, never `getDimension()` or `dimensionResource()`.
 - **Not in the zip, read from the token files of the version you use:** each text style's font (four styles use Asap Condensed: `column-head`, `day-head`, `one-day`, `tab`; the rest Asap), until a later version brings Android fonts; and the card shadow, `shadow.card`, in the two theme files. The app ships the fonts itself: Asap from [fonts/](fonts/) and each script's font from the release. Tabular digits (every style but `day-head`) and the tab's 700 when selected are in the token files' descriptions only.
 - **Japanese, Chinese and Tamil line heights** follow the app's language setting, not a single piece of text. Simplified Chinese applies from Android 7.0; Traditional Chinese gets none, as on the web; plain `zh` gets the Simplified ones on Android, unlike the web.
 - **Icons:** the core's icons and the finance pack's three as vector drawables, tinted by the icon colors; chevron-left and chevron-right mirror in right-to-left. Settings, ellipsis and plus are not included: until they become each app's own, take them from [icons/](icons/) of the version you use and convert them yourself.
-- Names on their way out are not in the zip: an app still on one moves to its new name first ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
+- **Names on their way out:** the three marked since v1.9.0 stay in the zip until v2.0.0, each with a comment on the line before it. The 22 older ones are not in the zip: an app still on one moves to its new name first ([spec 4.7](spec/spec.md#47-outputs-and-versions)).
 
 ## Languages and their fonts
 
@@ -184,7 +186,7 @@ The system doesn't decide these, so each app records its own choices:
 ## Applying it to an app
 
 1. **Pick a version.** Each release has a version number, such as v1.1.0. The app uses one version and keeps it until it chooses to move up (see [Versions](#versions)).
-2. **Hand the developers the token files** in [tokens/](tokens/): every color, size and text setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)), plus the files in [tokens/scripts/](tokens/scripts/) for each script the app uses. The developers turn them into the app's theme. For the web, ready-made files are on each release from v1.4.0 (see [Using it on the web](#using-it-on-the-web)); for Android and the icons, from v1.5.0 (see [Using it on Android](#using-it-on-android)). If the app's build turns the token files into code, it must skip or handle tokens and groups it doesn't use: v1.6.0 adds `color.hue.*` and `color.palette.*` (see [Versions](#versions)).
+2. **Hand the developers the token files** in [tokens/](tokens/): every color, size and text setting as exact values ([spec 4.1](spec/spec.md#41-files-and-format)), plus the files in [tokens/scripts/](tokens/scripts/) for each script the app uses. From v1.9.0 an app that reads the token files itself also reads its platform's file in [tokens/platforms/](tokens/platforms/), its pack's `density.json`, and that mode's file in [tokens/density/](tokens/density/) (see [Versions](#versions)). The developers turn them into the app's theme. For the web, ready-made files are on each release from v1.4.0 (see [Using it on the web](#using-it-on-the-web)); for Android and the icons, from v1.5.0 (see [Using it on Android](#using-it-on-android)). If the app's build turns the token files into code, it must skip or handle tokens and groups it doesn't use: v1.6.0 adds `color.hue.*` and `color.palette.*` (see [Versions](#versions)).
 3. **Include the fonts and icons, with their licences**: Asap, the script fonts for the app's languages, and the icons (see [Licences](#licences)).
 4. **Build screens from the components** in [spec 7](spec/spec.md#7-components), and make the app's own choices listed above.
 5. **Run the checks below** on each platform the app ships on.
@@ -207,13 +209,15 @@ On each platform the app ships on, in both themes:
 | [spec/spec.md](spec/spec.md) | The full description: every rule, color role, text style and component. |
 | [tokens/](tokens/) | The exact values: hues, slots and the color roles that point to them. This is the source of truth: if anything else disagrees, these files win. |
 | [tokens/scripts/](tokens/scripts/) | The text settings for each script: font stacks and line heights. |
+| [tokens/platforms/](tokens/platforms/) | The sizes the web or mobile has of its own. None yet: both use the shared ones. |
+| [tokens/density/](tokens/density/) | The spacing of Compact, Comfortable and Sparse mode where it differs from Default's, which the main files hold. |
 | [fonts/](fonts/) | Asap's files and licence. |
 | [fonts/scripts/](fonts/scripts/) | One folder per script: the list of its font files and their licence. The files themselves are on each release. |
-| [tokens/finance/](tokens/finance/), [icons/finance/](icons/finance/) | The finance pack's colors, sizes and icons; its brand model (pack.json), the core colors it changes (palette.tokens.json) and locks (locks.json), and where it shows the endorsement mark (endorsement.json). |
+| [tokens/finance/](tokens/finance/), [icons/finance/](icons/finance/) | The finance pack's colors, sizes and icons; its brand model (pack.json), its density mode (density.json), the core colors it changes (palette.tokens.json) and locks (locks.json), and where it shows the endorsement mark (endorsement.json). |
 | [icons/](icons/) | The icons, their licence, the list of icons, and each icon's meaning and checks. |
 | [catalog/](catalog/) | The component drawing. |
 | [decisions.md](decisions.md) | Why each choice was made, numbered D-01 onward. The spec cites these numbers. |
-| [scripts/](scripts/) | The automatic checks run on every change (the token files and packs, the fonts, the icons, contrast, colors told apart by people with color blindness, names and the component drawing), and the generators that make the web and Android files (each pack's core copies among them) and the icons on each release, and the hue steps. |
+| [scripts/](scripts/) | The automatic checks run on every change (the token files and packs, the spacing and density modes, the fonts, the icons, contrast, colors told apart by people with color blindness, names and the component drawing), and the generators that make the web and Android files (each pack's core copies among them) and the icons on each release, and the hue steps. |
 
 ## Versions
 
@@ -228,6 +232,8 @@ A new version is released only through this repository. The version number tells
 An app sees a change only when it moves up to the new version. Anything to be removed is first marked as on its way out for at least one middle-number release, so an app can move across before it goes. Each release has notes saying what changed and what an app must do. A release is published only after its files have been built again on a fresh machine and compared with it; once published, it cannot change, and a fault is fixed by the next release.
 
 A middle-number release may add tokens and groups anywhere in the token files ([spec 4.7](spec/spec.md#47-outputs-and-versions)). An app whose build generates code from them must skip or handle those it doesn't use. If the app is on the finance pack, its build must also apply [tokens/finance/palette.tokens.json](tokens/finance/palette.tokens.json) to the core's colors, or the app gets the core's grey surfaces and red errors. ATS needs both, in its own change request, before it moves up to v1.6.0 or later. An app that takes the ready-made files has nothing to fix in its build, but changed colors still reach it: check its screens.
+
+From v1.9.0, an app that reads the token files itself puts its sizes together in this order: the shared file, its density mode's file, its platform's file, then the platform's file for that mode, where there is one. The last one that holds a value wins ([spec 4.1](spec/spec.md#41-files-and-format)). An app that skips these files still builds, but it shows Default and the shared sizes, and nothing warns it. Today that makes no difference, since finance's mode is Default and no platform has a size of its own. ATS reads them from the change request that raises its pin. The ready-made files already hold the right values.
 
 ### Color names from v2.0.0
 
