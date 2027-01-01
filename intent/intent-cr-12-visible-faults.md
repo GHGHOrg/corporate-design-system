@@ -1,6 +1,6 @@
 # intent-cr-12-visible-faults.md: four visible faults in states and focus, settled before motion and charts
 
-Status: accepted by the owner 2027-01-02 (CLAUDE.md section 1, rule 2) at SHA-256 9b056ff786ad994743277baaa75ba9129543d03f78ec8c225e3ab5dbe836a7aa (CRLF working copy), after a staged check (CLAUDE.md section 5). Answered by the owner in Plan, 2027-01-02: open question 1 (OI-32 and OI-34 go as section 6 recommends). Corrected in Design, 2027-01-02 (the owner's answer to open question 6): outcomes 1, 3 and 5 widened, outcome 9 added, and the limit in section 6.
+Status: accepted by the owner 2027-01-02 (CLAUDE.md section 1, rule 2) at SHA-256 9b056ff786ad994743277baaa75ba9129543d03f78ec8c225e3ab5dbe836a7aa (CRLF working copy), after a staged check (CLAUDE.md section 5). Answered by the owner in Plan, 2027-01-02: open question 1 (OI-32 and OI-34 go as section 6 recommends). Corrected in Design, 2027-01-02 (the owner's answer to open question 6): outcomes 1, 3 and 5 widened, outcome 9 added, and the limit in section 6. Open question 2 answered 2027-01-02, recorded by D-216.
 Source: the owner's brief of 2027-01-01, which places this change request before OI-7; plan/open-items.md OI-29, OI-30, OI-31, OI-32 (point 5) and OI-33, and OI-34; plan/iterations/16-spacing-density-grid.md section 11 (v1.9.0's notes, Known gaps) and section 12; intent/intent.md section 3 and section 4 (Accessibility, Who contributes); spec.md section 3 rules 4 to 7, 4.1, 4.2, 4.4, 4.5, 7.1, 7.3 to 7.6, 7.8; decisions.md D-07, D-17, D-18, D-30, D-54, D-63, D-102, D-103, D-131, D-136, D-139, D-149, D-161, D-184, D-202, D-214, D-215; CLAUDE.md sections 4 and 8.
 
 ## 1. Problem
@@ -126,7 +126,7 @@ The EU, North America, Singapore and Japan (intent.md section 4). Nothing here i
 Asked one at a time, each at its stage. None is chosen here. The ways listed can be combined, and Design may add others.
 
 1. **Do OI-32 point 5, the rest of OI-32, and OI-34 go as section 6 recommends?** Answered 2027-01-02 (the owner): yes, as section 6 recommends, its exceptions included. Plan.
-2. **OI-29: how do a press and a hover show on a selected filter chip and a picked day?** Design.
+2. **OI-29: how do a press and a hover show on every control in outcome 1?** Until question 6 was answered, this named only a selected filter chip and a picked day; the ways below are from then. Answered 2027-01-02 (the owner's A; decisions.md D-216, awaiting the council's approval): a rule. On a filled control or a dark surface both layers take the surface's own text colour, at today's strengths, and on a selected tab in light they lie under the pill. On the summary card in dark the layer stays open until question 5 is answered. Design.
    - **A rule:** as on the filled current row (D-214), both layers take `on-chip-on`, at their own alphas. By measurement the press then changes the fill by 1.35 in light and 1.21 in dark, the hover by 1.15 and 1.12, and the text keeps at least 7.80. Or the same colour at other alphas.
    - **A colour:** tokens of their own for these states on a selected control.
    - **A size:** for example, an outline that appears while the control is pressed.
