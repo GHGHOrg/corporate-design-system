@@ -1,6 +1,6 @@
 # intent-cr-12-visible-faults.md: four visible faults in states and focus, settled before motion and charts
 
-Status: accepted by the owner 2027-01-02 (CLAUDE.md section 1, rule 2) at SHA-256 9b056ff786ad994743277baaa75ba9129543d03f78ec8c225e3ab5dbe836a7aa (CRLF working copy), after a staged check (CLAUDE.md section 5). Answered by the owner in Plan, 2027-01-02: open question 1 (OI-32 and OI-34 go as section 6 recommends).
+Status: accepted by the owner 2027-01-02 (CLAUDE.md section 1, rule 2) at SHA-256 9b056ff786ad994743277baaa75ba9129543d03f78ec8c225e3ab5dbe836a7aa (CRLF working copy), after a staged check (CLAUDE.md section 5). Answered by the owner in Plan, 2027-01-02: open question 1 (OI-32 and OI-34 go as section 6 recommends). Corrected in Design, 2027-01-02 (the owner's answer to open question 6): outcomes 1, 3 and 5 widened, outcome 9 added, and the limit in section 6.
 Source: the owner's brief of 2027-01-01, which places this change request before OI-7; plan/open-items.md OI-29, OI-30, OI-31, OI-32 (point 5) and OI-33, and OI-34; plan/iterations/16-spacing-density-grid.md section 11 (v1.9.0's notes, Known gaps) and section 12; intent/intent.md section 3 and section 4 (Accessibility, Who contributes); spec.md section 3 rules 4 to 7, 4.1, 4.2, 4.4, 4.5, 7.1, 7.3 to 7.6, 7.8; decisions.md D-07, D-17, D-18, D-30, D-54, D-63, D-102, D-103, D-131, D-136, D-139, D-149, D-161, D-184, D-202, D-214, D-215; CLAUDE.md sections 4 and 8.
 
 ## 1. Problem
@@ -34,16 +34,21 @@ v1.9.0 has four known faults that a person can see. Each concerns a control whil
 - **OI-31, by calculation, not seen on a device.** The icon's 48 touch area ends at the screen's edge, since `space.margin` is 12. The ring needs 4 outside that area: `focus.ring-offset` 2 and `focus.ring-width` 2. Until v1.8.0 `band.side` (4) left exactly that room; D-184 moved the icons outwards. In Comfortable (16) and Sparse (24) the ring fits, and so it does from 840 wide up. Where it is cut, in Compact and Default mode:
   - **On a phone held upright:** at the start of the band where there is a back arrow, and at its end where there is an icon.
   - **In a medium window:** only at the end away from the rail, where there is an icon and two columns fill the width (in Default from 676 wide at normal text size). A single column there takes 90% of the space and leaves room.
+- **Found in Design, 2027-01-02, beyond the four items** (measured and calculated, not seen on a device; "under a layer" means under a hover or a press):
+  - **The layers hardly show on other controls.** In light, a press and a hover change nothing at all (1.00) on the title band's icons and on the tabs of the bar and the rail, whose surface has the layer's own colour, and only 1.05 and 1.02 on the summary card's outline button. In dark they change the filled main button by 1.06 and 1.04.
+  - **The ring is cut at other places.** The band's outermost icon at the end away from the rail, in a window under 600 wide and under 480 tall, in Compact and Default mode; and, depending on the shape the ring follows, the tabs of the bar and the rail, and the date picker's days in a window under 344 wide.
+  - **Other colours fall below their minimum under a layer:** `link` in light; the label of a refused field, in `error`, in both themes; `field-line` on dark `float`; the labels, gains and losses on the dark summary card, if the card can be pressed; and the three status icons, if an app puts them in a control.
 
 ## 2. Outcome
-1. **A press and a hover show on a selected filter chip and on a picked day** (OI-29), in both themes, about as clearly as on a normal row, and their text keeps 4.5 to 1.
+1. **A press and a hover show on every control** (OI-29, widened by open question 6), in both themes, about as clearly as on a normal row, and the control's text and icons keep their contrast: a selected filter chip, a picked day, the filled main button, the title band's icons, the tabs of the bar and the rail, and the outline button on the summary card.
 2. **Gains and losses keep 4.5 to 1 on a pressed row** (OI-30), in both themes, with Android's alpha too. The sign still tells them apart (the finance pack rule).
-3. **The focus ring of the title band's outermost icons shows on all its sides** (OI-31), in every density mode and every window, at both ends of the band, and mirrored.
+3. **The focus ring shows on all its sides on every control that reaches the screen's edge** (OI-31, widened by open question 6), in every density mode and every window, and mirrored: the title band's outermost icons, at both ends; the tabs of the bar and the rail; and the date picker's days. spec.md says which shape the ring follows, the drawn one or the touch area.
 4. **The outline button's text on the summary card keeps 4.5 to 1** (OI-33) at rest, under a hover and under a press, in both themes, with Android's alpha too.
-5. **The checks hold what was settled.** scripts/contrast-pairs.json gains the pairs for outcomes 1, 2 and 4, among them the outline button's line and text at rest (OI-32 point 5). The pairs that fail today are seen to fail first. For OI-29 a pair is not enough: on `chip-on` it tests only the text, which passes today. So a test also holds how far the press and the hover change the fill of a selected chip and a picked day, as the D-214 test in scripts/contrast-check.test.mjs does for the filled current row. It is seen to fail first, with today's layers. If Design settles the ring by a size, a check holds that size, with a made-up broken file that fails.
+5. **The checks hold what was settled.** scripts/contrast-pairs.json gains the pairs for outcomes 1, 2, 4 and 9, among them the outline button's line and text at rest (OI-32 point 5). The pairs that fail today are seen to fail first. For OI-29 a pair is not enough: on `chip-on` it tests only the text, which passes today. So a test also holds how far the press and the hover change the fill or surface of each control in outcome 1, as the D-214 test in scripts/contrast-check.test.mjs does for the filled current row. It is seen to fail first, with today's layers. If Design settles the ring by a size, a check holds that size, with a made-up broken file that fails.
 6. **Each fix is seen before it is accepted:** rendered in light and dark, in the core and in the finance pack's core copy, and the ring also with the keyboard.
 7. **Nothing else changes by accident.** Every changed value is listed, with today's and the new one. Every other release output stays byte for byte v1.9.0's.
 8. **The documents and the catalog brought level:** spec.md, decisions.md, the catalog, README.md where it shows a changed value, and plan/open-items.md after acceptance.
+9. **No other text, outline or icon falls below rule 6's minimum under a layer** (open question 6), in both themes, with Android's alpha too: text links; the label of a refused field; a field's outline in a dialog; and the labels, gains and losses on the summary card, where the card can be pressed. For the status icons of the notice banner, the warning line and the done heading, spec.md says whether they may lie under a layer at all.
 
 **The version each way of settling leads to** (CLAUDE.md section 4; plan/open-items.md, "New tag?"):
 
@@ -54,6 +59,7 @@ v1.9.0 has four known faults that a person can see. Each concerns a control whil
 | 3 (OI-31) | No release of its own | MINOR: a side margin, a ring size or a new token |
 | 4 (OI-33) | No release of its own | MINOR: a colour |
 | 5 (the pairs and checks) | No release of its own | Does not apply |
+| 9 (the other colours) | No release of its own | Does not apply: a colour goes to its own open item (section 6) |
 
 One changed value makes the whole change request one MINOR release, expected v1.10.0, which then carries the rules too. If all four are settled by rules, there is no tag, and the rules reach the apps with the next one, which OI-7 is expected to bring. Nothing is renamed or removed in either case, so no way leads to MAJOR.
 
@@ -101,6 +107,8 @@ The EU, North America, Singapore and Japan (intent.md section 4). Nothing here i
 
 ## 6. Not in scope
 - **OI-32, points 1 to 4, and OI-34** (the reasons and the exceptions are below; the owner's answer to open question 1, 2027-01-02).
+- **A new or changed colour for any case beyond the four original faults** (OI-29, OI-30, OI-31 and OI-33 as accepted). Such a case is settled here by a rule; if it needs a colour, it becomes its own open item (the owner's limit, 2027-01-02).
+- The chart message and the faded data colours under a layer: they stay with OI-7, which builds the charts.
 - OI-28, several density modes per pack; OI-7, motion and charts, which follows this change.
 - New components, a new focus design, and a redrawn title band.
 - The work in ATS or the web app.
@@ -134,7 +142,7 @@ Asked one at a time, each at its stage. None is chosen here. The ways listed can
    - **A rule:** on the summary card, a hover and a press show in another way, for example with a layer that darkens instead of lightens.
    - **A colour:** a lighter text. On Android under a press, `action-4` gives 4.53, `action-3` 5.39, and white, which light already uses, 6.70. The line may follow or stay. Or a darker `summary` in dark, which changes the whole card (D-07).
    - **A size:** rule 6 allows 3 to 1 for large text, so a large enough label would pass; that is larger than any button's text today.
-6. **How far does each answer reach?** Measuring for this draft showed three cases that no open item holds. The same answer may settle them, or each may become an open item of its own. Design, before questions 2 to 5 are closed.
+6. **How far does each answer reach?** Measuring for this draft showed three cases that no open item holds. The same answer may settle them, or each may become an open item of its own. Answered 2027-01-02 (the owner's A): every case, as outcomes 1, 3 and 9 now say, with the limit in section 6. The facts are in section 1. Chosen over the layers and the rings only, and over the four original faults only. Design.
    - The filled main button in dark has the fill colour of a selected chip, so a press changes it by only 1.06 and a hover by 1.04 (OI-29's fault).
    - `link` in light falls to 4.13 under a hover and 3.72 under a press on a card, on Android, and `error` text falls below 4.5 on some surfaces too, in both themes (OI-30's fault). Whether either ever lies under such a layer is not checked.
    - Other controls that reach the screen's edge, such as the bottom bar's tabs and the date picker's days on a narrow phone, may have their ring cut off too (OI-31's fault). Not calculated.
