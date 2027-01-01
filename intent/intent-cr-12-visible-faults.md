@@ -1,6 +1,6 @@
 # intent-cr-12-visible-faults.md: four visible faults in states and focus, settled before motion and charts
 
-Status: accepted by the owner 2027-01-02 (CLAUDE.md section 1, rule 2) at SHA-256 9b056ff786ad994743277baaa75ba9129543d03f78ec8c225e3ab5dbe836a7aa (CRLF working copy), after a staged check (CLAUDE.md section 5). Answered by the owner in Plan, 2027-01-02: open question 1 (OI-32 and OI-34 go as section 6 recommends). Corrected in Design, 2027-01-02 (the owner's answer to open question 6): outcomes 1, 3 and 5 widened, outcome 9 added, and the limit in section 6. Open question 2 answered 2027-01-02, recorded by D-216; open question 3 answered 2027-01-02, recorded by D-217; open question 4 answered 2027-01-02, recorded by D-218; open question 5 answered 2027-01-02, recorded by D-219; the rest of outcome 9 answered 2027-01-02, recorded by D-220 and, for the pale current row, by D-221; open question 7 answered 2027-01-02, recorded in D-217.
+Status: accepted by the owner 2027-01-02 (CLAUDE.md section 1, rule 2) at SHA-256 9b056ff786ad994743277baaa75ba9129543d03f78ec8c225e3ab5dbe836a7aa (CRLF working copy), after a staged check (CLAUDE.md section 5). Answered by the owner in Plan, 2027-01-02: open question 1 (OI-32 and OI-34 go as section 6 recommends). Corrected in Design, 2027-01-02 (the owner's answer to open question 6): outcomes 1, 3 and 5 widened, outcome 9 added, and the limit in section 6. Open question 2 answered 2027-01-02, recorded by D-216; open question 3 answered 2027-01-02, recorded by D-217; open question 4 answered 2027-01-02, recorded by D-218; open question 5 answered 2027-01-02, recorded by D-219; the rest of outcome 9 answered 2027-01-02, recorded by D-220 and, for the pale current row, by D-221; open question 7 answered 2027-01-02, recorded in D-217; open question 8 answered 2027-01-02, recorded by D-222.
 Source: the owner's brief of 2027-01-01, which places this change request before OI-7; plan/open-items.md OI-29, OI-30, OI-31, OI-32 (point 5) and OI-33, and OI-34; plan/iterations/16-spacing-density-grid.md section 11 (v1.9.0's notes, Known gaps) and section 12; intent/intent.md section 3 and section 4 (Accessibility, Who contributes); spec.md section 3 rules 4 to 7, 4.1, 4.2, 4.4, 4.5, 7.1, 7.3 to 7.6, 7.8; decisions.md D-07, D-17, D-18, D-30, D-54, D-63, D-102, D-103, D-131, D-136, D-139, D-149, D-161, D-184, D-202, D-214, D-215; CLAUDE.md sections 4 and 8.
 
 ## 1. Problem
@@ -46,22 +46,22 @@ v1.9.0 has four known faults that a person can see. Each concerns a control whil
 4. **The outline button's text on the summary card keeps 4.5 to 1** (OI-33) at rest, under a hover and under a press, in both themes, with Android's alpha too.
 5. **The checks hold what was settled.** scripts/contrast-pairs.json gains the pairs for outcomes 1, 2, 4 and 9, among them the outline button's line and text at rest (OI-32 point 5). The pairs that fail today are seen to fail first. For OI-29 a pair is not enough: on `chip-on` it tests only the text, which passes today. So a test also holds how far the press and the hover change the fill or surface of each control in outcome 1, as the D-214 test in scripts/contrast-check.test.mjs does for the filled current row. It is seen to fail first, with today's layers. If Design settles the ring by a size, a check holds that size, with a made-up broken file that fails.
 6. **Each fix is seen before it is accepted:** rendered in light and dark, in the core and in the finance pack's core copy, and the ring also with the keyboard.
-7. **Nothing else changes by accident.** Every changed value is listed, with today's and the new one. Every other release output stays byte for byte v1.9.0's.
+7. **Nothing else changes by accident.** No released value changes (D-216 to D-221), so every release output stays byte for byte v1.9.0's (D-222). If one changes after all, open question 8 is open again.
 8. **The documents and the catalog brought level:** spec.md, decisions.md, the catalog, README.md where it shows a changed value, and plan/open-items.md after acceptance.
 9. **No other text, outline or icon falls below rule 6's minimum under a layer** (open question 6), in both themes, with Android's alpha too: text links; the label of a refused field; a field's outline in a dialog; and the labels, gains and losses on the summary card, where the card can be pressed. For the status icons of the notice banner, the warning line and the done heading, spec.md says whether they may lie under a layer at all. Answered by D-219 (the summary card), D-220 (the rest) and D-221 (a status icon on the pale current row); see open question 6.
 
 **The version each way of settling leads to** (CLAUDE.md section 4; plan/open-items.md, "New tag?"):
 
-| Outcome | If only a rule changes | If a released value changes |
-|---|---|---|
-| 1 (OI-29) | No release of its own | MINOR |
-| 2 (OI-30) | No release of its own | MINOR: a colour |
-| 3 (OI-31) | No release of its own | MINOR: a side margin, a ring size or a new token |
-| 4 (OI-33) | No release of its own | MINOR: a colour |
-| 5 (the pairs and checks) | No release of its own | Does not apply |
-| 9 (the other colours) | No release of its own | Does not apply: a colour goes to its own open item (section 6) |
+| Outcome | If only a rule changes | If a released value changes | Settled in Design |
+|---|---|---|---|
+| 1 (OI-29) | No release of its own | MINOR | A rule: D-216 |
+| 2 (OI-30) | No release of its own | MINOR: a colour | A rule: D-217 |
+| 3 (OI-31) | No release of its own | MINOR: a side margin, a ring size or a new token | A rule: D-218 |
+| 4 (OI-33) | No release of its own | MINOR: a colour | A rule: D-219 |
+| 5 (the pairs and checks) | No release of its own | Does not apply | In Build |
+| 9 (the other colours) | No release of its own | Does not apply: a colour goes to its own open item (section 6) | Rules: D-219, D-220, D-221 |
 
-One changed value makes the whole change request one MINOR release, expected v1.10.0, which then carries the rules too. If all four are settled by rules, there is no tag, and the rules reach the apps with the next one, which OI-7 is expected to bring. Nothing is renamed or removed in either case, so no way leads to MAJOR.
+Rules settled all of them, so by the version rules no release is needed. **There is one all the same: a PATCH, v1.9.1, before OI-7** (open question 8; decisions.md D-222), an exception to "no tag of its own" for this change only. It carries the rules, the catalog and the checks. OI-7's tokens are not merged before its tag, since a PATCH changes no release output. A changed value would make the whole change request a MINOR release instead, and would open question 8 again. Nothing is renamed or removed, so no way leads to MAJOR.
 
 ## 3. Users
 - **People who use the apps:** anyone who presses a chip, a day or a row; people with low vision, who need the contrast; and people who use a keyboard, on the web or with a tablet, who need the whole ring.
@@ -147,4 +147,4 @@ Asked one at a time, each at its stage. None is chosen here. The ways listed can
    - `link` in light falls to 4.13 under a hover and 3.72 under a press on a card, on Android, and `error` text falls below 4.5 on some surfaces too, in both themes (OI-30's fault). Whether either ever lies under such a layer is not checked.
    - Other controls that reach the screen's edge, such as the bottom bar's tabs and the date picker's days on a narrow phone, may have their ring cut off too (OI-31's fault). Not calculated.
 7. **Who approves a rule for gains and losses in the core's rules for rows:** the council alone, as for D-215, or the finance pack's owner as well? To be answered before spec.md is approved. Answered 2027-01-02 (the owner's A; recorded in decisions.md D-217): the council alone, as for D-215. The rule changes no finance value, and finance's owner takes part as finance's council member. Design.
-8. **If rules alone settle everything, is there still a release?** By the version rules none is needed, and the fixes wait for the next tag. The owner may prefer a PATCH, so that an app can pin them sooner. Design, once questions 2 to 5 are answered.
+8. **If rules alone settle everything, is there still a release?** By the version rules none is needed, and the fixes wait for the next tag. The owner may prefer a PATCH, so that an app can pin them sooner. Answered 2027-01-02 (the owner's B; decisions.md D-222): yes, a PATCH, v1.9.1, before OI-7. Every release output stays byte for byte v1.9.0's, OI-7's tokens are not merged before the tag, and a changed output opens this question again. Design.
