@@ -1,6 +1,6 @@
 # plan/iterations/16-spacing-density-grid.md
 
-Stage: Test. Status: **Approved** by the owner 2026-12-30 at SHA-256 627e6125349740009de807d69e8f4df43d67b11dc0d3217e3125924e7531c968 (CRLF working copy), after a staged check (CLAUDE.md section 1, rule 4); section 10's decisions 1 to 8 answered the same day. Agent: Claude Code.
+Stage: Deploy. Status: **Approved** by the owner 2026-12-30 at SHA-256 627e6125349740009de807d69e8f4df43d67b11dc0d3217e3125924e7531c968 (CRLF working copy), after a staged check (CLAUDE.md section 1, rule 4); section 10's decisions 1 to 8 answered the same day. Agent: Claude Code.
 Source: intent/intent-cr-11-spacing-density-grid.md and spec/spec.md, approved by the owner 2026-12-30 at the end of Design, after a staged check. SHA-256 (CRLF working copies), the approved version, then as committed in 66822f2: spec.md 10ae4353c24f72973e3c9bf6ba1f75058a146e5826f30cc919e8bd85a914c493, then the same; intent-cr-11 cba98bccd2040f021de127d00f47dc0a9270b993170a73c7491e0549191daba4, then the same. decisions.md D-162 to D-213, approved by the council 2026-12-28 (D-162) and 2026-12-30 (the rest); decisions.md D-01 to D-213; plan/open-items.md OI-14 and OI-22. Branch iter-16-spacing-density-grid from main at 2e11637.
 
 ## 1. Outcome
@@ -288,7 +288,9 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 - 2027-01-01: the catalog's line rewritten so the value no longer passes through `make()`'s arguments (b3d85ab, the owner's choice). The page's structure is identical before and after in Chrome at 360, 800 and 1400 px (Claude Code, headless); 356 of 356 tests pass and all nine checks print "ok". Pushed on the owner's word. #34's checks on b3d85ab all pass; CodeQL has no open alert, and alert 6 is marked fixed. The rehearsal (Release run 53007582410): "92 files rebuilt", "MINOR after v1.8.0", "ok". Both runs' throwaway drafts are deleted.
 - 2027-01-01: the rehearsal's 92 files against v1.8.0's published ones: the same names, 86 identical by SHA-256, six different, as planned. Those six hold only the 22 added names, the 3 changed values and the 3 marks; in each Android zip only `res/values/corp_core.xml` differs. The six copied over v1.8.0's in proof/release-files/ with the owner's yes, asked first; all 92 there then equal the rehearsal's.
 - 2027-01-01, **the browser proof**, by the owner on Windows, in Chrome 159.0.8154.113 and Firefox 162.0.2, each in light and dark: cases 1 to 11 pass, the card's padding is 12px on all four sides, and exactly six fonts load, all with status 200. The console: no errors in Chrome; in Firefox one error, the `favicon.ico` 404 (proof/ has none). With the sheets in reverse order, in dark, case 11 stays light at 26px (Chrome only). Safari not run.
-- 2027-01-01, **the Android proof** (decision 7), by the owner: the rehearsal's core zip in a throwaway app, all 23 resource files equal, BUILD SUCCESSFUL. Read on the screen (a screenshot): `corp_space_0` 0 dp, `corp_layout_content_share` 0.9 as a float, the 16 steps, the other five added sizes, the three changed values and the three deprecated sizes, each as in the file. The comment above `corp_band_side` seen in the project's file. The Android Gradle Plugin's version, compileSdk and the device: versions not recorded. Neither finance zip built: finance names Default (decision 7). Step 16 is done.
+- 2027-01-01, **the Android proof** (decision 7), by the owner: the rehearsal's core zip in a throwaway app, all 23 resource files equal, BUILD SUCCESSFUL. Read on the screen (a screenshot): `corp_space_0` 0 dp, `corp_layout_content_share` 0.9 as a float, the 16 steps, the other five added sizes, the three changed values and the three deprecated sizes, each as in the file. The comment above `corp_band_side` seen in the project's file. Android Gradle Plugin 9.4.1, compileSdk 37; the device an emulator, Pixel 9 Pro XL, Android 17.0, x86_64. Neither finance zip built: finance names Default (decision 7). Step 16 is done.
+- 2027-01-01: step 16's record is committed, 56e11d0, and pushed on the owner's word. #34's checks on it all pass, with no open CodeQL alert. The rehearsal (Release run 53025823596): "92 files rebuilt", "MINOR after v1.8.0", "ok"; its throwaway draft is deleted. Its files were not downloaded: since b3d85ab only this file and README.md have changed, which are in no release file. #34's text was brought level the same day, with the owner's yes.
+- 2027-01-01, step 17, Deploy: the review, section 12. The owner's A: findings 1, 2 and 6 fixed in the same commit, findings 3 and 4 recorded as OI-34, finding 5 the owner's confirmation before publishing.
 
 **Release notes for v1.9.0**, the draft (step 14; the parts in square brackets are filled in at steps 16 and 17):
 
@@ -302,7 +304,7 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 > | --- | --- | --- | --- |
 > | `space.inset` | 10 | 12 | Cards and rows have 2 more padding on each side. A long text may wrap a line earlier. |
 > | `layout.column-min-width` | 360 | 270 | Two content columns fit in narrower windows, from about 676 wide at normal text size. |
-> | `layout.column-max-width` | 516 | 528 | A column, and a dialog, may be a little wider. |
+> | `layout.column-max-width` | 516 | 528 | A dialog may be a little wider. Content columns can be much wider: this size now limits them only in the reader's narrow setting (below). |
 >
 > **ATS Asset System: in the change request that raises its pin**
 >
@@ -316,6 +318,7 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 > These rules are in the spec, and no size in the files does them for you.
 >
 > - **Wider windows:** from 840 wide, content takes 90% of the space beside the rail (`layout.content-share`); from 600 wide, a single column does so too. The space between columns is 16 from 600 wide and 24 from 840, and from 840 the side margin is at least 24 (`layout.gutter-medium`, `layout.gutter-expanded`).
+> - **A narrow setting:** let the reader switch wide content to narrow, where each column is at most 528 wide at normal text size (`layout.column-max-width`). Remember the choice, and show the setting only where it clearly changes the width.
 > - **Narrow controls:** filter chips, text buttons, small buttons and tabs inside a screen are at least 48 wide. Lines of chips are 16 apart (`chip.row-gap`). Medium buttons have a touch area of 48. The dense date picker's rows are 48 apart, and the box that marks a day grows with the text.
 > - **Touch areas stay 48:** every control has a touch area of at least 48 each way, on the web and with a mouse too. Exceptions: a link inside running text, and the days of the date picker in a window under 336 wide, which are narrower but still 48 tall.
 > - **Icon-only bar or rail, in light:** the selected tab has a line under its icon and no pill.
@@ -336,7 +339,7 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 >
 > Tell assistive technology which row is current:
 >
-> - **On the web**, `aria-current="true"` on that row. A list moved through with arrow keys is a `listbox`, or a list that can take the focus itself; one whose rows are links or buttons is moved through with Tab.
+> - **On the web**, `aria-current="true"` on that row; in a `listbox`, `aria-selected="true"` on the option whose details are shown, instead. A list moved through with arrow keys is a `listbox`, or a list that can take the focus itself; one whose rows are links or buttons is moved through with Tab.
 > - **On Android**, one selected row in a selectable group. What TalkBack says there is not known yet, so try it.
 >
 > **The finance pack's density mode is Default**
@@ -375,4 +378,10 @@ Asked one at a time, and all answered 2026-12-30. Decision 3 also needs the coun
 > See decisions.md D-162 to D-215, and spec.md 4.1, 4.4, 4.7 and 7.
 
 ## 12. Findings
-None yet; the review is step 17's.
+The review at step 17 (Deploy), 2027-01-01, by Claude Code, which built the change, against intent-cr-11's eight outcomes, spec.md and this file, on 56e11d0, the whole branch from 2e11637 (31 commits, each signed). Outcomes 1 to 7 are built and checked; outcome 8, the release, is the owner's. The release condition is met: the council approved D-214 and D-215 on 2026-12-31, and finance named Default the same day. The files section 5 lists as unchanged are unchanged. 356 of 356 tests pass and all nine checks print "ok". Read in full: the changes to the scripts and to spec.md. Only skimmed: most of the new tests and the longer decision texts. The catalog's drawings were not looked at again. No High finding; one Medium, since fixed.
+1. **Medium:** the draft release notes left out the reader's narrow setting (D-195, D-197; spec.md 4.4), which every app must offer, and said a column "may be a little wider", though `layout.column-max-width` now limits columns only in that setting: two columns in a window 1599 wide are 664 each by default, where 516 was the limit before (D-198). **Fixed in Deploy** (2027-01-01, the owner's A and wording): the table's line, and a new point after "Wider windows".
+2. **Low:** for the current row on the web, the notes asked for `aria-current="true"` and then named a `listbox`, where it does not take the place of `aria-selected` (section 6, look-up 2). **Fixed in Deploy** (2027-01-01, the owner's A and wording).
+3. **Low:** token-check's check 15 accepts four kinds of wrong value in a platform's file, tried with made-up files: a dense field taller than the standard one (against D-211), breakpoints out of order, a smallest column wider than the widest, and a negative size. No platform file holds a value today, so no released value is affected. **Recorded as OI-34.**
+4. **Info:** `space.margin`'s description in base.tokens.json, "Screen side margin.", leaves out that from expanded up the side margin is `layout.gutter-expanded` (D-183). No output carries descriptions. **Recorded as OI-34.**
+5. **Info:** the notes' points for ATS rest on the advisor's reading of 2026-12-27 (main 4d81745), and ATS's build has not been tried with the new names, such as `space.025`. The owner confirms before publishing that its generator has not changed since.
+6. **Info:** section 11 lacked the last run on 56e11d0 and the Android versions. **Added in Deploy** (2027-01-01).
