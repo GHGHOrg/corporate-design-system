@@ -1,0 +1,122 @@
+# plan/iterations/17-visible-faults.md
+
+Stage: Build. Status: **Approved** by the owner 2027-01-02 at SHA-256 5f2c35204bb385e18532be7bec98744c7b57954e1408d19e98f422e5f425d8ff (CRLF working copy), after a staged check (CLAUDE.md section 1, rule 4); section 10's decisions 1 to 5 answered the same day. Agent: Claude Code.
+Source: intent/intent-cr-12-visible-faults.md and spec/spec.md, accepted by the owner 2027-01-02 at the end of Design, after a staged check. SHA-256 (CRLF working copies), the accepted version, then as committed in 5e44b92: spec.md 6831eadc09d514e4f484009e6656381d8eb50d0e63131f4a61dc8b7913ee8963, then the same; intent-cr-12 4b4cd72f3883bd94f2a8ca357ffef649268df3b17134867dee51d6893345ab3c, then the same. decisions.md D-216 to D-221, approved by the council 2027-01-02, and D-222, the owner's; plan/open-items.md OI-29, OI-30, OI-31, OI-33 and OI-32 (point 5). Branch iter-17-visible-faults from main at e20af91.
+
+## 1. Outcome
+intent-cr-12's nine outcomes as rules, in one PATCH, v1.9.1. No token, value or name changes, and every release file stays byte for byte v1.9.0's.
+
+## 2. Refs
+intent-cr-12 sections 2, 5 and 6; spec.md 4.2, 4.5, 7.1, 7.2, 7.4 to 7.8; D-216 to D-222, D-131, D-214, D-215; OI-7, OI-29 to OI-34; iteration 16's plan.
+
+## 3. Out of scope
+intent-cr-12 section 6: new colours, charts (OI-7), OI-32 points 1 to 4, OI-34, and the work in ATS or the web app.
+
+## 4. Design decisions
+As spec.md states them. Tried in memory on 5e44b92, nothing written:
+- **Today's colours under today's layers:** 132 measurements per copy; 36 fail in the core and 35 in finance's copy. They are gains and losses, links, the refused label's `error`, `field-line`, the three status icons, and the summary card's button text, labels, gains and losses in dark.
+- **How much each surface changes, hover/press** (core; finance's copy differs only on the dark band, 1.17/1.32 today and 1.15/1.29 with the rule):
+
+  | Surface | Light, today | Light, rule | Dark, today | Dark, rule |
+  |---|---|---|---|---|
+  | `chip-on` | 1.01/1.02 | 1.15/1.35 | 1.04/1.06 | 1.12/1.21 |
+  | `main-action` | 1.09/1.19 | 1.09/1.19 | 1.04/1.06 | 1.12/1.21 |
+  | `band` | 1.00/1.00 | 1.14/1.32 | 1.18/1.34 | 1.16/1.30 |
+  | `bar` | 1.00/1.00 | 1.14/1.32 | 1.13/1.27 | 1.12/1.24 |
+  | `summary` | 1.02/1.05 | 1.16/1.34 | 1.17/1.31 | 1.12/1.21 |
+
+- **Found: not every case can be seen to fail first.** The main button in light has the same figures today and with the rule. The dark band, bar and summary card change slightly more today than with the rule, so they fail only against the exact figure, not because today's layer is too weak. The step's report names them.
+- **Found:** scripts/contrast-check.mjs cannot state D-219's rule. A layer takes a token's alpha once, and two layers of 0.1 give 0.19, not 0.2 (decision 1).
+- **Found:** a pull request's rehearsal counts as MINOR (scripts/rebuild-check.mjs), so it guards names and does not compare every file with v1.9.0's. Only the real tag does. Step 7 therefore compares them by hand, before the merge.
+- **Found:** the catalog holds the core's colours and finance's own, not finance's copy of the core (decision 3). Its rings are drawn; most of its controls cannot take the focus (decision 4).
+
+## 5. Files
+- New: this file.
+- Changed: scripts/contrast-check.mjs, scripts/contrast-pairs.json, scripts/contrast-check.test.mjs; catalog/component-catalog.html; scripts/catalog-check.mjs and its test (decision 3); plan/open-items.md; CLAUDE.md sections 3, 4 and 8; README.md only where step 6's search finds a sentence that is no longer true; decisions.md only for an amendment of D-48 (decision 5).
+- Unchanged: tokens/, icons/, fonts/, every generator, .github/, proof/web-outputs.html, intent/intent.md. spec.md too, unless a finding needs it; that is asked first.
+
+## 6. Order of work
+Each step: git status, the work, checks, report, stop; one signed commit with the owner's yes. At every step `git diff --stat v1.9.0 -- tokens icons fonts .github` shows nothing.
+1. **This file.** The commit body records the acceptance of spec.md and intent-cr-12 and the approval of this plan, both SHA-256s of each.
+2. **contrast-check learns a layer's strength** (D-219). Tests first, shown failing: a layer at twice a token's alpha; a strength that is zero, negative or not a number is refused, and so is a layer that reaches 1; D-131's rounding on the doubled alpha. Every result of today's pairs stays the same.
+3. **The pairs, and the test on how much each surface changes.** First with today's colours and layers, with the real failing output in the report; then with the rules. Today's figures stay in the test as the "before", as D-215's do.
+
+   | Rule | Pairs (light and dark; both copies; Android's alpha) |
+   |---|---|
+   | D-216 | text and icons on `chip-on`, `main-action`, `band`, `bar` and light `summary`, under hover and press; the light pill's name at rest, since the layer lies under it |
+   | D-217 | gains and losses under a hover, `text` under a press, on `card`, `page`, `float` |
+   | D-218 | `focus` under both layers on ordinary and pale rows; `focus-inverse` on band, bar and summary under theirs, and on `bar-pill` in light at 3, with no layer, since with five tabs the ring's sides lie on the pill (8.81); `on-chip-on` on the filled row |
+   | D-219 | on `summary`: the button's line (3) and text (4.5) at rest (**OI-32 point 5**), and with labels, gains and losses under hover and press |
+   | D-220 | `text` under both layers on `card`, `page`, `float`; the focused outline; a refused field's outline and mark at 3 |
+   | D-221 | `text` on the pale row at rest, hovered and pressed, on `page` and `float` too (`card` exists since D-215) |
+
+   The change test holds the exact figures of section 4's rule columns (decision 2). Made-up broken files fail with their messages.
+4. **The catalog's components, in the core.** In light and dark, each at rest, hovered, pressed and focused where it applies: chip, picked day, main button, band icons, bar and rail tabs (the layer under the pill), the summary card and its button; gains and losses on a row; link, field, refused field, focused field under a layer, status icons in a control; the pale row's status icon. The ring by D-218: icon, tab, day, row, menu item, filled row, beside the indicator, tabs inside a screen, and at the screen's edge at 320 and 360. The sentences and comments D-214 to D-221 made untrue are corrected. The owner looks before the commit.
+5. **Finance's copy, and the keyboard.** The same rules in finance's copy of the core (decision 3). A small part of the catalog whose controls take the real focus. **The owner tries it with a real keyboard** (decision 4): every ring whole, on all sides, at 320, 360 and a wide window, in light and dark; browser and version recorded. Then the commit.
+6. **Documents,** each wording shown first: plan/open-items.md, CLAUDE.md, the release notes (below). Then the last search for "question 5", "later change", OI-29 to OI-33 and the old ring rule, and spec.md's changed sections read against the files.
+7. **Test.** The owner pushes the branch and opens the pull request, as a draft (CLAUDE.md section 5); Claude Code drafts its title and text. All checks, CodeQL and the rehearsal. **The byte proof:** every rehearsal file against v1.9.0's published ones by SHA-256: 92 names, 92 equal. Downloads and any overwriting in proof/release-files/ are asked first. If one file differs, stop: question 8 is open again (D-222).
+8. **Deploy.** Review against the intent, spec.md and this file, findings by severity. The owner merges, tags v1.9.1, and publishes only after `rebuild` passes ("PATCH after v1.9.0", every file compared). Then the immutable check, and the merge record.
+
+**The order with OI-7** (D-222). Its intent and Design may go on. Nothing of it that changes tokens/ or an output is merged before v1.9.1 is published. If it were, no PATCH could be made from main. ATS's order is its own; it can go from v1.8.0 straight to v1.9.1.
+
+**plan/open-items.md.**
+
+At step 6, before the release:
+- OI-7: its two chart cases (the chart message and the faded data colours under a layer), and "nothing that changes tokens/ or an output is merged before v1.9.1 is published".
+- "New tag?": D-222's one exception named.
+
+With the merge record, after the release:
+- OI-29, OI-30, OI-31 and OI-33: done, v1.9.1, with their decisions.
+- OI-32: point 5 done; points 1 to 4 stay open.
+- OI-7: the line on v1.9.1 goes.
+- OI-28 and OI-34: unchanged.
+
+**Release notes for v1.9.1, draft.**
+> **v1.9.1: presses, pointers and the focus ring show everywhere**
+>
+> No file changes: all 92 are the same as v1.9.0's. This release brings rules, which an app has to build itself. Until then it looks as before.
+>
+> **ATS Asset System: what to build**, for each part it uses
+> 1. **Press and hover on colored controls:** on a selected chip, a picked day, the main button, the title band, the bottom bar, the side rail and the summary card in light, use the control's or surface's own text color at the usual strengths (press 0.1; hover 0.05 in light, 0.06 in dark). On a selected tab in light, draw it under the pill.
+> 2. **Summary card in dark:** darken instead, with the bar's color at 0.12 (hover) and 0.2 (press).
+> 3. **Gains and losses:** in the normal text color while their row is pressed. The sign stays.
+> 4. **Links, a refused field's label, a field's outline, a status icon in a control:** in the normal text color while hovered or pressed. A refused field's outline, mark and message, and a focused field's outline, keep their color.
+> 5. **Status icons on a current row with the pale fill:** always in the normal text color.
+> 6. **Focus ring:** around the shape people see, 2 outside it. Where there is no room, that side moves inwards; it is never cut. On rows and menu items it lies inside; on a filled current row 2 in from the edge, in the row's text color. On a current row with the indicator it stops 2 beside the indicator. Tabs inside a screen keep 4 free below them for it.
+>
+> **Coming from v1.8.0?** You can skip v1.9.0, but everything in its notes applies too, its four points for ATS first.
+>
+> **Known gaps:** tried in a browser and with a keyboard on a PC, not in an app, on a phone with a keyboard, or with a screen reader.
+
+The known gaps are corrected to what was really tried. ATS's code is not read for this plan, so which parts it uses is not checked.
+
+## 7. Stubs
+None.
+
+## 8. Risks
+1. A release file changes after all: the diff at every step, step 7's comparison, and the tag's own.
+2. OI-7 is merged first: the order above, and the note in its row.
+3. A check is loosened while it learns strengths: today's results must stay equal, and each refusal has its own test.
+4. The pairs pass while an app draws something else: no check sees an app, so the notes give the rules in plain words.
+5. The ring's shape is held by no check, only drawn: the owner's look with a keyboard.
+6. The catalog's finance copy drifts: decision 3's checked block.
+7. Not tried on a phone or with a screen reader: the notes say so.
+
+## 9. Proof
+All tests (356 today) and nine checks after each step. The failing output of steps 2 and 3 in their reports. Renderings of steps 4 and 5 in both themes and both copies. The keyboard record. 92 of 92 files equal by SHA-256. `rebuild` at the tag, then `.immutable` true. Links, CR/LF and `git diff --check` clean.
+
+## 10. Decisions needed from you
+Asked one at a time after the staged check. None changes what an app gets, and none makes a real difference in run time.
+1. **How the check states "twice the alpha"** (Build). **A (leaning):** a strength on the layer, `"times": 2`, which follows the token. B: the number 0.2 written in the pair, which goes stale if `press` changes. Answered 2027-01-02 (the owner's A): a strength that follows the token.
+2. **What the change test holds** (Build). **A (leaning):** the exact figures, as D-214's test does; any change is seen. B: a minimum per theme; fewer numbers, but it passes today's layers on the dark band and bar. Answered 2027-01-02 (the owner's A): the exact figures.
+3. **How the catalog shows finance's copy** (Build). **A (leaning):** one more marked block with the copy's colours, held level by catalog-check, as the density modes are; more lines in the catalog and its check. B: pictures outside the repository; no upkeep, but nobody can look at them later. Answered 2027-01-02 (the owner's A): a marked block, held level by catalog-check.
+4. **Who tries the keyboard, and where** (Build). **A (leaning):** the owner, on the PC, in Chrome and Firefox, and a look at the catalog on a phone. B: also a keyboard on an Android device; it covers the browser there, not an app. Answered 2027-01-02 (the owner's A): the owner on the PC, in Chrome and Firefox, and a look at the catalog on a phone.
+5. **CLAUDE.md section 4's PATCH list** (Deploy). **A (leaning):** add "checks that leave every release output byte-identical", as an amendment of D-48; OI-34 meets the same gap later. B: leave it, and rely on D-222, which holds for this change only. Answered 2027-01-02 (the owner's A): the list gains it, as an amendment of D-48, the wording shown first (step 6).
+
+## 11. Status and notes
+2027-01-02: drafted after Design ended (5e44b92).
+
+2027-01-02: approved by the owner after a staged check; then section 10's five decisions asked one at a time and answered, A in each.
+
+## 12. Findings
+None yet; the review is step 8's.
