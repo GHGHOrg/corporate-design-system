@@ -237,6 +237,39 @@ test("D-131: a pair that passes on a layer, but not once the layer's alpha is ro
   assert.deepEqual(checkPairs(themes, layered("press", { min: rounded })).problems, []);
 });
 
+// Iteration 17, step 2 (D-219; spec.md 4.5): a layer may take a token's alpha a number of times over, its strength.
+test("a layer may take its alpha twice, as a press on the dark summary card does (D-219), and is measured so", () => {
+  const themes = { light: theme({ card: hex("#767676"), text: hex("#FFFFFF"), press: hex("#000000", 0.1) }) };
+  const grey = [0x76 / 255, 0x76 / 255, 0x76 / 255];
+  const { problems, results } = checkPairs(themes, layered({ colour: "text", alpha: "press", times: 2 }));
+  const fill = blend([1, 1, 1], grey, 0.2);
+  assert.equal(results[0].ratio, ratio([1, 1, 1], fill));
+  assert.equal(results[0].change, ratio(fill, grey), "how far the layer changes the fill");
+  assert.deepEqual(problems, [`light text on text at 2 times press's alpha over card: ${ratio([1, 1, 1], fill).toFixed(2)}:1, needs 4.5:1 (test)`]);
+});
+
+test("a strength that is no number above 0, and one that makes the layer opaque, are refused", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#000000"), press: hex("#000000", 0.1) }) };
+  const one = (times) => checkPairs(themes, layered({ colour: "text", alpha: "press", times })).problems;
+  const refused = (times) => [`light text on text at ${times} times press's alpha over card: a layer's times must be a number above 0, not ${JSON.stringify(times)}`];
+  for (const times of [0, -2, "2", null]) assert.deepEqual(one(times), refused(times));
+  assert.deepEqual(one(10), ["light text on text at 10 times press's alpha over card: 10 times press's alpha is 1 or more, so it is a surface and no layer"]);
+  assert.deepEqual(one(2), []);
+});
+
+test("D-131: a strength is rounded to 8 bits once, after it is applied, as Android holds the layer's alpha", () => {
+  // 0.05 × 255 = 12.75, 13 in 8 bits; twice 0.05 is 0.1, 25.5, which rounds up to 26, as 2 × 13 does; 3 × 0.05 is 38.25, 38 and not 39.
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#666666"), hover: hex("#000000", 0.05) }) };
+  const text = [0x66 / 255, 0x66 / 255, 0x66 / 255];
+  const layer = { colour: "hover", alpha: "hover", times: 2 };
+  const exact = ratio(text, blend([0, 0, 0], [1, 1, 1], 0.1)), rounded = ratio(text, blend([0, 0, 0], [1, 1, 1], 26 / 255));
+  assert.deepEqual(checkPairs(themes, layered(layer, { min: exact })).problems, [`light text on hover at 2 times hover's alpha over card: ${rounded.toFixed(2)}:1 with 2 times hover's alpha 0.1 rounded to Android's 26/255 (#1A), needs ${exact}:1 (D-131)`]);
+  // 38 is lighter than the exact 38.25, so it passes at the exact ratio; 39, the single alpha rounded first, would fail.
+  const three = ratio(text, blend([0, 0, 0], [1, 1, 1], 0.05 * 3));
+  assert.ok(ratio(text, blend([0, 0, 0], [1, 1, 1], 39 / 255)) < three);
+  assert.deepEqual(checkPairs(themes, layered({ ...layer, times: 3 }, { min: three })).problems, []);
+});
+
 // Step 12a (D-215; spec.md 7.4): a pale current row that is hovered or pressed has a second layer over its first.
 test("a pair on two layers is measured on the surface with both, the first undermost, and fails below its minimum, naming both", () => {
   const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#666666"), press: hex("#000000", 0.1), hover: hex("#FF0000", 0.2) }) };
