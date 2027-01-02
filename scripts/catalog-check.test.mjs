@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { cssName, readLayers, tokenBlock, checkTokens, checkIcons, checkFonts, checkLayers, checkScripts, checkVars, checkOwnNames, readModeValues, checkModes, checkAll } from "./catalog-check.mjs";
+import { cssName, readLayers, tokenBlock, checkTokens, checkIcons, checkFonts, checkLayers, checkScripts, checkVars, checkOwnNames, readModeValues, checkModes, readCopyValues, checkCopies, checkAll } from "./catalog-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -162,6 +162,40 @@ test("a mode block that is there twice, is no mode's, sets a name twice or holds
 test("a mode's block may hold --corp- names, as the token block does; another style block may not", () => {
   assert.deepEqual(checkOwnNames(page() + modes()), []);
   assert.deepEqual(checkOwnNames(page() + modeBlock("dense", { "--corp-space-gap": "8px" })), ["--corp-space-gap: the catalog's own variables are named --catalog-… (D-109)"]);
+});
+
+// Iteration 17, step 5 (plan/iterations/17-visible-faults.md, decision 3): one marked block per pack whose copy of the
+// core differs, <style id="catalog-copy-finance">, each compared with the copy the outputs are made from.
+const COPY_BLOCK = { light: new Map([["--corp-color-page", "#F1F3F5"], ["--corp-color-text", "#0A1A36"]]), dark: new Map([["--corp-color-page", "#1A1B1B"], ["--corp-color-text", "#E6ECF5"]]) };
+const copyBlock = ({ light = "--corp-color-page: #EBF0F8;", dark = "--corp-color-page: #0A1A36;", id = "finance", more = "" } = {}) => `<style id="catalog-copy-${id}">/* x */ .panel:not(.dark)[data-copy="${id}"] { ${light} } .panel.dark[data-copy="${id}"] { ${dark} }${more}</style>`;
+
+test("a pack's copy gives the colours the catalog draws that differ from the core's, per theme", () => {
+  const values = readCopyValues(root, COPY_BLOCK);
+  assert.deepEqual(Object.keys(values), ["finance"]);
+  assert.deepEqual(values.finance, { light: new Map([["--corp-color-page", "#EBF0F8"]]), dark: new Map([["--corp-color-page", "#0A1A36"]]) });
+});
+
+test("the real catalog holds finance's copy, and a right block passes", () => {
+  const html = readFileSync(catalog, "utf8");
+  assert.deepEqual(checkCopies(html, readCopyValues(root, tokenBlock(html))), []);
+  assert.deepEqual(checkCopies(copyBlock(), readCopyValues(root, COPY_BLOCK)), []);
+});
+
+test("a missing copy block, a wrong value, a missing name, one that is the core's own, one set twice and another rule are each refused", () => {
+  const values = readCopyValues(root, COPY_BLOCK);
+  assert.deepEqual(checkCopies("", values), ['no <style id="catalog-copy-finance"> block: the drawings take the finance pack\'s copy of the core from it']);
+  assert.deepEqual(checkCopies(copyBlock() + copyBlock(), values), ['2 <style id="catalog-copy-finance"> blocks; one per pack']);
+  assert.deepEqual(checkCopies(copyBlock({ light: "--corp-color-page: #F1F3F5;" }), values), ["finance copy block: light --corp-color-page is #F1F3F5, the copy has #EBF0F8"]);
+  assert.deepEqual(checkCopies(copyBlock({ dark: "" }), values), ["finance copy block: no dark --corp-color-page; the copy has #0A1A36, not the core's"]);
+  assert.deepEqual(checkCopies(copyBlock({ light: "--corp-color-page: #EBF0F8; --corp-color-text: #0A1A36;" }), values), ["finance copy block: light --corp-color-text does not belong there; it holds only the colours the catalog draws that differ from the core's"]);
+  assert.deepEqual(checkCopies(copyBlock({ light: "--corp-color-page: #EBF0F8; --corp-color-page: #EBF0F8;" }), values), ["finance copy block: light --corp-color-page is set twice"]);
+  assert.deepEqual(checkCopies(copyBlock({ more: " .card { padding: 0; }" }), values), ['finance copy block: it is two rules, .panel:not(.dark)[data-copy="finance"] { … } and .panel.dark[data-copy="finance"] { … }, and nothing else']);
+  assert.deepEqual(checkCopies(copyBlock() + copyBlock({ id: "health" }), values), ['<style id="catalog-copy-health">: health is no pack whose copy of the core differs; they are finance']);
+});
+
+test("a pack's copy block may hold --corp- names; a block of no pack may not", () => {
+  assert.deepEqual(checkOwnNames(page() + copyBlock(), ["finance"]), []);
+  assert.deepEqual(checkOwnNames(page() + copyBlock({ id: "health" }), ["finance"]), ["--corp-color-page: the catalog's own variables are named --catalog-… (D-109)"]);
 });
 
 test("the command exits 1 on a broken catalog, 0 on the real one", () => {

@@ -7,8 +7,11 @@
 // - Density modes (iteration 16, step 13; its plan's decision 4; D-168, D-169): one <style id="catalog-mode-<mode>"> per
 //   mode, exactly [data-mode="<mode>"] { … } with that mode's five values as the density files give them, so the drawings
 //   of the modes and the grid take them from there and cannot drift.
-// - Variables (iteration 11, D-109): every var(--…) names a variable the catalog declares; outside the token block
-//   and the mode blocks the catalog's own variables are named --catalog-….
+// - Copies (iteration 17, step 5; its plan's decision 3; D-138): one <style id="catalog-copy-<pack>"> per pack whose copy of
+//   the core differs, two rules, .panel:not(.dark)[data-copy="<pack>"] and .panel.dark[data-copy="<pack>"], holding exactly
+//   the colours of the token block that differ in the copy, as the outputs resolve them.
+// - Variables (iteration 11, D-109): every var(--…) names a variable the catalog declares; outside the token block,
+//   the mode blocks and the copy blocks the catalog's own variables are named --catalog-….
 // - Icons: its <script id="catalog-icons" type="application/json"> maps "lucide/<name>" (icons/lucide/) and
 //   "<pack>/lucide/<name>" (icons/<pack>/lucide/) to markup equal to the file's own, byte for byte once whitespace
 //   is set aside.
@@ -25,6 +28,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readTokens, readPacks, readValueFiles, valuesFor, resolveToken, MODES, DENSITY_TOKENS, modeName } from "./token-check.mjs";
+import { readCopies, resolveValue } from "./token-layers.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -155,6 +159,60 @@ export function checkModes(html, values) {
   return problems;
 }
 
+// What each pack's copy of the core gives in place of the core's own colour, { finance: { light: Map(CSS name -> written
+// value), dark }, … }: only the colours the token block declares, only those that differ, only packs with one (D-138).
+export function readCopyValues(root, block) {
+  const values = {};
+  for (const copy of readCopies(join(root, "tokens"))) {
+    const own = { light: new Map(), dark: new Map() };
+    for (const theme of ["light", "dark"]) {
+      for (const [name, { type }] of copy[theme]) {
+        const prop = cssName(name);
+        if (!block?.[theme].has(prop)) continue;
+        const value = written({ type, value: resolveValue(copy.scope[theme], name) });
+        if (!same(block[theme].get(prop), value)) own[theme].set(prop, value);
+      }
+    }
+    if (own.light.size + own.dark.size > 0) values[copy.pack] = own;
+  }
+  return values;
+}
+
+export function checkCopies(html, values) {
+  const problems = [];
+  const blocks = [...html.matchAll(/<style id="catalog-copy-([^"]*)">([\s\S]*?)<\/style>/g)].map((m) => ({ pack: m[1], css: m[2].replace(/\/\*[\s\S]*?\*\//g, "").trim() }));
+  for (const { pack } of blocks) if (!Object.hasOwn(values, pack)) problems.push(`<style id="catalog-copy-${pack}">: ${pack} is no pack whose copy of the core differs; they are ${Object.keys(values).join(", ")}`);
+  for (const [pack, themes] of Object.entries(values)) {
+    const own = blocks.filter((b) => b.pack === pack);
+    if (own.length !== 1) {
+      problems.push(own.length === 0 ? `no <style id="catalog-copy-${pack}"> block: the drawings take the ${pack} pack's copy of the core from it` : `${own.length} <style id="catalog-copy-${pack}"> blocks; one per pack`);
+      continue;
+    }
+    const at = `${pack} copy block`;
+    const selectors = { light: `.panel:not(.dark)[data-copy="${pack}"]`, dark: `.panel.dark[data-copy="${pack}"]` };
+    const rules = own[0].css.split("}").map((r) => r.trim());
+    const starts = (rule, theme) => rule.startsWith(`${selectors[theme]} {`);
+    if (rules.length !== 3 || rules[2] !== "" || !starts(rules[0], "light") || !starts(rules[1], "dark")) {
+      problems.push(`${at}: it is two rules, ${selectors.light} { … } and ${selectors.dark} { … }, and nothing else`);
+      continue;
+    }
+    for (const [i, theme] of ["light", "dark"].entries()) {
+      const seen = new Set();
+      for (const decl of rules[i].slice(selectors[theme].length + 2).split(";").map((d) => d.trim()).filter(Boolean)) {
+        const colon = decl.indexOf(":");
+        const prop = decl.slice(0, colon < 0 ? undefined : colon).trim();
+        const value = colon < 0 ? "" : decl.slice(colon + 1).trim();
+        if (!themes[theme].has(prop)) problems.push(`${at}: ${theme} ${prop} does not belong there; it holds only the colours the catalog draws that differ from the core's`);
+        else if (seen.has(prop)) problems.push(`${at}: ${theme} ${prop} is set twice`);
+        else if (!same(value, themes[theme].get(prop))) problems.push(`${at}: ${theme} ${prop} is ${value}, the copy has ${themes[theme].get(prop)}`);
+        seen.add(prop);
+      }
+      for (const [prop, value] of themes[theme]) if (!seen.has(prop)) problems.push(`${at}: no ${theme} ${prop}; the copy has ${value}, not the core's`);
+    }
+  }
+  return problems;
+}
+
 // An SVG's inner markup with whitespace set aside, so a file and its copy in the catalog compare equal.
 const inner = (svg) => {
   const start = svg.indexOf(">", svg.indexOf("<svg"));
@@ -212,9 +270,9 @@ export function checkVars(html) {
   return [...used].filter((name) => !defined.has(name)).map((name) => `var(${name}) names no variable the catalog defines`);
 }
 
-// Outside the token block and the mode blocks, every custom property the catalog declares is its own and named --catalog-… (D-109).
-export function checkOwnNames(html) {
-  const rest = html.replace(/<style id="catalog-tokens">[\s\S]*?<\/style>/, "").replace(/<style id="catalog-mode-([^"]*)">[\s\S]*?<\/style>/g, (block, mode) => (MODES.includes(mode) ? "" : block));
+// Outside the token block, the mode blocks and the copy blocks of `packs`, every custom property the catalog declares is its own and named --catalog-… (D-109).
+export function checkOwnNames(html, packs = []) {
+  const rest = html.replace(/<style id="catalog-tokens">[\s\S]*?<\/style>/, "").replace(/<style id="catalog-mode-([^"]*)">[\s\S]*?<\/style>/g, (block, mode) => (MODES.includes(mode) ? "" : block)).replace(/<style id="catalog-copy-([^"]*)">[\s\S]*?<\/style>/g, (block, pack) => (packs.includes(pack) ? "" : block));
   const declared = new Set([...rest.matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)].map((m) => m[1]));
   return [...declared].filter((name) => !name.startsWith("--catalog-")).map((name) => `${name}: the catalog's own variables are named --catalog-… (D-109)`);
 }
@@ -225,7 +283,9 @@ export function checkLayers(html) {
 
 export function checkAll(catalogPath, root) {
   const html = readFileSync(catalogPath, "utf8");
-  return [...checkTokens(tokenBlock(html), readLayers(root)), ...checkModes(html, readModeValues(root)), ...checkIcons(html, root), ...checkFonts(html, root), ...checkLayers(html), ...checkScripts(html), ...checkVars(html), ...checkOwnNames(html)];
+  const block = tokenBlock(html);
+  const copies = readCopyValues(root, block);
+  return [...checkTokens(block, readLayers(root)), ...checkModes(html, readModeValues(root)), ...checkCopies(html, copies), ...checkIcons(html, root), ...checkFonts(html, root), ...checkLayers(html), ...checkScripts(html), ...checkVars(html), ...checkOwnNames(html, Object.keys(copies))];
 }
 
 if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {

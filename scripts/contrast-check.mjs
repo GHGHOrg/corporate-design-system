@@ -9,7 +9,8 @@
 // passes exactly but not once rounded fails. Since iteration 14, every pair is measured again on each pack's core copy
 // (D-138). Since iteration 16 a pair may lie on a translucent layer over its background, such as a pressed row's
 // (D-202, D-214), or on several, the first undermost (D-215: the pale current row under a hover or a press): they are
-// blended first, and each layer's alpha is rounded in the second measurement too.
+// blended first, and each layer's alpha is rounded in the second measurement too. Since iteration 17 a layer may take
+// its alpha a number of times over, its `times` (D-219: twice, on the dark summary card).
 // Built-in modules only, no packages.
 //
 // As a command: node scripts/contrast-check.mjs [tokens folder] [pairs file]
@@ -52,16 +53,21 @@ export function colourOf(tokens, name) {
 }
 
 // A pair's layer in one theme: "press", a translucent colour token, or { colour, alpha }, one token's colour at another's
-// alpha (D-214: on-chip-on at press's). Returns { components, alpha, from }, from the token the alpha is of, or an error.
+// alpha (D-214: on-chip-on at press's), with `times` that alpha so many times over (D-219: bar at twice press's).
+// Returns { components, alpha, from }, from saying whose alpha it is, or an error.
 function layerOf(tokens, layer) {
-  const from = typeof layer === "string" ? layer : layer.alpha;
+  const token = typeof layer === "string" ? layer : layer.alpha;
   const colour = colourOf(tokens, typeof layer === "string" ? layer : layer.colour);
-  const own = colourOf(tokens, from);
+  const own = colourOf(tokens, token);
   if (colour.error || own.error) return { error: colour.error ?? own.error };
-  if (own.alpha >= 1) return { error: `${from} is not translucent, so it is a surface and no layer` };
-  return { components: colour.components, alpha: own.alpha, from };
+  if (own.alpha >= 1) return { error: `${token} is not translucent, so it is a surface and no layer` };
+  if (layer.times === undefined) return { components: colour.components, alpha: own.alpha, from: `${token}'s` };
+  if (!Number.isFinite(layer.times) || layer.times <= 0) return { error: `a layer's times must be a number above 0, not ${JSON.stringify(layer.times)}` };
+  const from = `${layer.times} times ${token}'s`;
+  if (own.alpha * layer.times >= 1) return { error: `${from} alpha is 1 or more, so it is a surface and no layer` };
+  return { components: colour.components, alpha: own.alpha * layer.times, from };
 }
-const layerName = (layer) => (typeof layer === "string" ? layer : `${layer.colour} at ${layer.alpha}'s alpha`);
+const layerName = (layer) => (typeof layer === "string" ? layer : `${layer.colour} at ${layer.times === undefined ? "" : `${layer.times} times `}${layer.alpha}'s alpha`);
 // A pair's layers from the undermost up: none, one, or a list.
 const layersOf = (t) => (t.layer === undefined ? [] : list(t.layer));
 
@@ -111,7 +117,7 @@ export function checkPairs(themes, pairs) {
     results.push({ ...t, ratio: value, ...(layers.length > 0 ? { change: ratio(under(exact), under(exact, layers.slice(0, -1))) } : {}) });
     if (value >= t.min) {
       // D-131: on Android the colour's own alpha is held in 8 bits, round(alpha × 255); measured again with it.
-      const held = [...(fg.alpha < 1 ? [["its", fg.alpha]] : []), ...new Map(layers.map((layer) => [`${layer.from}'s`, layer.alpha]))];
+      const held = [...(fg.alpha < 1 ? [["its", fg.alpha]] : []), ...new Map(layers.map((layer) => [layer.from, layer.alpha]))];
       if (held.length === 0) continue;
       const rounded = measure(inBits);
       if (rounded >= t.min) continue;

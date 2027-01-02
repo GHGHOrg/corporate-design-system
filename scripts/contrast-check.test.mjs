@@ -165,7 +165,7 @@ test("each pack's core copy is measured too: every pair as the core's but those 
   const { results, copies } = checkAll(tokensDir, pairsPath);
   assert.deepEqual(copies.map((c) => c.pack), ["finance"]);
   assert.equal(copies[0].results.length, results.length);
-  assert.equal(results.length, 177, "150 before iteration 16, 27 with it");
+  assert.equal(results.length, 370, "150 before iteration 16, 27 with it, 193 with iteration 17");
   const repointed = { light: ["error", "status-success", "status-info", "page", "card", "float", "text-secondary"], dark: ["error", "status-success", "page", "card", "float", "band", "text-secondary"] };
   copies[0].results.forEach((r, i) => {
     const label = `${r.theme} ${r.fg} on ${r.bg}`;
@@ -235,6 +235,39 @@ test("D-131: a pair that passes on a layer, but not once the layer's alpha is ro
   assert.ok(rounded < exact);
   assert.deepEqual(checkPairs(themes, layered("press", { min: exact })).problems, [`light text on press over card: ${rounded.toFixed(2)}:1 with press's alpha 0.1 rounded to Android's 26/255 (#1A), needs ${exact}:1 (D-131)`]);
   assert.deepEqual(checkPairs(themes, layered("press", { min: rounded })).problems, []);
+});
+
+// Iteration 17, step 2 (D-219; spec.md 4.5): a layer may take a token's alpha a number of times over, its strength.
+test("a layer may take its alpha twice, as a press on the dark summary card does (D-219), and is measured so", () => {
+  const themes = { light: theme({ card: hex("#767676"), text: hex("#FFFFFF"), press: hex("#000000", 0.1) }) };
+  const grey = [0x76 / 255, 0x76 / 255, 0x76 / 255];
+  const { problems, results } = checkPairs(themes, layered({ colour: "text", alpha: "press", times: 2 }));
+  const fill = blend([1, 1, 1], grey, 0.2);
+  assert.equal(results[0].ratio, ratio([1, 1, 1], fill));
+  assert.equal(results[0].change, ratio(fill, grey), "how far the layer changes the fill");
+  assert.deepEqual(problems, [`light text on text at 2 times press's alpha over card: ${ratio([1, 1, 1], fill).toFixed(2)}:1, needs 4.5:1 (test)`]);
+});
+
+test("a strength that is no number above 0, and one that makes the layer opaque, are refused", () => {
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#000000"), press: hex("#000000", 0.1) }) };
+  const one = (times) => checkPairs(themes, layered({ colour: "text", alpha: "press", times })).problems;
+  const refused = (times) => [`light text on text at ${times} times press's alpha over card: a layer's times must be a number above 0, not ${JSON.stringify(times)}`];
+  for (const times of [0, -2, "2", null]) assert.deepEqual(one(times), refused(times));
+  assert.deepEqual(one(10), ["light text on text at 10 times press's alpha over card: 10 times press's alpha is 1 or more, so it is a surface and no layer"]);
+  assert.deepEqual(one(2), []);
+});
+
+test("D-131: a strength is rounded to 8 bits once, after it is applied, as Android holds the layer's alpha", () => {
+  // 0.05 × 255 = 12.75, 13 in 8 bits; twice 0.05 is 0.1, 25.5, which rounds up to 26, as 2 × 13 does; 3 × 0.05 is 38.25, 38 and not 39.
+  const themes = { light: theme({ card: hex("#FFFFFF"), text: hex("#666666"), hover: hex("#000000", 0.05) }) };
+  const text = [0x66 / 255, 0x66 / 255, 0x66 / 255];
+  const layer = { colour: "hover", alpha: "hover", times: 2 };
+  const exact = ratio(text, blend([0, 0, 0], [1, 1, 1], 0.1)), rounded = ratio(text, blend([0, 0, 0], [1, 1, 1], 26 / 255));
+  assert.deepEqual(checkPairs(themes, layered(layer, { min: exact })).problems, [`light text on hover at 2 times hover's alpha over card: ${rounded.toFixed(2)}:1 with 2 times hover's alpha 0.1 rounded to Android's 26/255 (#1A), needs ${exact}:1 (D-131)`]);
+  // 38 is lighter than the exact 38.25, so it passes at the exact ratio; 39, the single alpha rounded first, would fail.
+  const three = ratio(text, blend([0, 0, 0], [1, 1, 1], 0.05 * 3));
+  assert.ok(ratio(text, blend([0, 0, 0], [1, 1, 1], 39 / 255)) < three);
+  assert.deepEqual(checkPairs(themes, layered({ ...layer, times: 3 }, { min: three })).problems, []);
 });
 
 // Step 12a (D-215; spec.md 7.4): a pale current row that is hovered or pressed has a second layer over its first.
@@ -326,6 +359,78 @@ test("iteration 16's pairs are measured in the core and the finance copy: the ic
   // D-202 records 9.59 and 5.77, and 4.72 and 5.99: it measured the fill as a screen shows it, each component in 8 bits.
   assert.deepEqual(both.map((t) => shown(results, t, "button-text", "card", "press")), ["9.56", "5.74"], "D-202: the indicator on the pale fill");
   assert.deepEqual(both.map((t) => shown(results, t, "text-secondary", "card", "press")), ["4.71", "5.96"], "D-202: the second line on the pale fill");
+});
+
+// Iteration 17, step 3 (D-216, D-219; spec.md 4.5): how much a hover and a press change each coloured control or dark
+// surface, exactly, so that a change in either direction is seen (plan/iterations/17-visible-faults.md, decision 2).
+// `before` is what the press and hover layers alone gave until then, kept as the reason for the rule.
+const OWN = { "chip-on": "on-chip-on", "main-action": "on-main-action", band: "on-band", bar: "on-band", summary: "on-summary" };
+const ruleLayer = (t, bg, alpha) => (t === "dark" && bg === "summary" ? { colour: "bar", alpha, times: 2 } : { colour: OWN[bg], alpha });
+const changed = (set, t, bg, layerFor) => ["hover", "press"].map((alpha) => {
+  const found = set.find((r) => r.theme === t && r.bg === bg && JSON.stringify(r.layer) === JSON.stringify(layerFor(t, bg, alpha)));
+  return found?.change.toFixed(2) ?? "no pair";
+}).join(" / ");
+const surfaces = (set, layerFor) => Object.fromEntries(["light", "dark"].map((t) => [t, Object.fromEntries(Object.keys(OWN).map((bg) => [bg, changed(set, t, bg, layerFor)]))]));
+const CHANGES = {
+  light: { "chip-on": "1.15 / 1.35", "main-action": "1.09 / 1.19", band: "1.14 / 1.32", bar: "1.14 / 1.32", summary: "1.16 / 1.34" },
+  dark: { "chip-on": "1.12 / 1.21", "main-action": "1.12 / 1.21", band: "1.16 / 1.30", bar: "1.12 / 1.24", summary: "1.12 / 1.21" },
+};
+
+test("iteration 17: a press and a hover change every coloured control and dark surface by exactly D-216's and D-219's figures, in the core and the finance copy", () => {
+  const { problems, results, copies } = checkAll(tokensDir, pairsPath);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(surfaces(results, ruleLayer), CHANGES);
+  assert.deepEqual(surfaces(copies[0].results, ruleLayer), { ...CHANGES, dark: { ...CHANGES.dark, band: "1.15 / 1.29" } });
+});
+
+// A made-up pairs file on the real tokens, measured in the core and the finance copy.
+const measured = (pairs) => {
+  const dir = mkdtempSync(join(tmpdir(), "contrast-"));
+  try {
+    writeFileSync(join(dir, "pairs.json"), JSON.stringify({ pairs }));
+    return checkAll(tokensDir, join(dir, "pairs.json"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+test("iteration 17: with the press and hover layers as they were, the surfaces changed by other figures, in light by nothing on the band and the bar", () => {
+  const pairs = Object.entries(OWN).flatMap(([bg, fg]) => ["hover", "press"].map((layer) => ({ fg, bg, layer, themes: ["light", "dark"], min: 3, source: "before D-216" })));
+  const before = {
+    light: { "chip-on": "1.01 / 1.02", "main-action": "1.09 / 1.19", band: "1.00 / 1.00", bar: "1.00 / 1.00", summary: "1.02 / 1.05" },
+    dark: { "chip-on": "1.04 / 1.06", "main-action": "1.04 / 1.06", band: "1.18 / 1.34", bar: "1.13 / 1.27", summary: "1.17 / 1.31" },
+  };
+  const { results, copies } = measured(pairs);
+  const plain = (t, bg, alpha) => alpha;
+  assert.deepEqual(surfaces(results, plain), before);
+  assert.deepEqual(surfaces(copies[0].results, plain), { ...before, dark: { ...before.dark, band: "1.17 / 1.32" } });
+});
+
+test("iteration 17: in their own colours, gains and losses, links, a refused label, a field's outline, the status icons and the dark summary card's text fell below their minimum (D-217 to D-221)", () => {
+  const all = ["card", "page", "float"], themes = ["light", "dark"], icons = ["status-info", "status-warning", "status-success"];
+  const onSummary = ["button-on-summary-text", "on-summary-muted", "finance.color.gain-on-summary", "finance.color.loss-on-summary"];
+  const pair = (fg, bg, layer, min) => ({ fg, bg, layer, themes, min, source: "before" });
+  const { results } = measured(["hover", "press"].flatMap((layer) => [
+    pair(["finance.color.gain", "finance.color.loss", "link", "error"], all, layer, 4.5), pair(["field-line", ...icons], all, layer, 3), pair(onSummary, "summary", layer, 4.5), pair(icons, all, ["press", layer], 3),
+  ]));
+  const failing = (t, layer) => [...new Set(results.filter((r) => r.theme === t && JSON.stringify(r.layer) === JSON.stringify(layer) && r.ratio < r.min).map((r) => r.fg))].sort();
+  assert.deepEqual(failing("light", "hover"), ["link", "status-info", "status-success"]);
+  assert.deepEqual(failing("light", "press"), ["error", "finance.color.gain", "finance.color.loss", "link", "status-info", "status-success", "status-warning"]);
+  assert.deepEqual(failing("dark", "hover"), ["button-on-summary-text", "error", "field-line", "on-summary-muted", "status-warning"]);
+  assert.deepEqual(failing("dark", "press"), ["button-on-summary-text", "error", "field-line", "finance.color.gain-on-summary", "finance.color.loss-on-summary", "on-summary-muted", "status-success", "status-warning"]);
+  assert.deepEqual(failing("light", ["press", "hover"]), ["status-info", "status-success", "status-warning"]);
+  assert.deepEqual(failing("dark", ["press", "press"]), ["status-info", "status-success", "status-warning"]);
+});
+
+test("iteration 17's pairs hold the lowest figures its decisions record, in the core and the finance copy", () => {
+  const { results, copies } = checkAll(tokensDir, pairsPath);
+  const lowest = (test) => Math.min(...[results, copies[0].results].flat().filter(test).map((r) => r.ratio)).toFixed(2);
+  const on = (bg, t, fg) => (r) => r.bg === bg && r.theme === t && r.fg === fg;
+  assert.deepEqual([results, copies[0].results].map((set) => set.find((r) => r.fg === "focus-inverse" && r.bg === "bar-pill").ratio.toFixed(2)), ["8.81", "8.81"], "D-218: the ring on the pill");
+  assert.equal(lowest((r) => on("summary", "dark", "button-on-summary-text")(r) && r.layer === undefined), "4.81", "OI-32 point 5, at rest");
+  assert.equal(lowest((r) => on("summary", "dark", "button-on-summary-line")(r) && r.layer === undefined), "4.81", "OI-32 point 5, at rest");
+  assert.equal(lowest((r) => on("summary", "dark", "button-on-summary-text")(r) && r.layer?.alpha === "hover"), "5.40", "D-219, hover");
+  assert.equal(lowest((r) => on("summary", "dark", "button-on-summary-text")(r) && r.layer?.alpha === "press"), "5.83", "D-219, press");
 });
 
 test("every pair in the file names a source and a minimum of 3 or 4.5", () => {
