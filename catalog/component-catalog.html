@@ -288,11 +288,35 @@ header, section { display: flex; flex-direction: column; gap: 10px; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row-of { display: flex; flex-wrap: wrap; gap: var(--corp-space-gap); align-items: center; }
 .stack { display: flex; flex-direction: column; gap: 4px; }
-.pressed { box-shadow: inset 0 0 0 999px var(--corp-color-press); }
-.hovered { box-shadow: inset 0 0 0 999px var(--corp-color-hover); }
+/* The press and the hover (4.5; D-214, D-216, D-219): on page, card and float the two tokens themselves; on a filled control
+   or a dark surface its own text colour, and on the summary card in dark the bar's colour at twice the alpha. The script
+   reads each alpha from its token. The layer lies over the control's fill and under its text. */
+.panel { --catalog-press-alpha: 0; --catalog-hover-alpha: 0; --catalog-press: var(--corp-color-press); --catalog-hover: var(--corp-color-hover); --catalog-ring: var(--corp-color-focus); --catalog-ring-inset: 0px; }
+.chip.on, .d.sel, .cur.fill { --catalog-press: rgb(from var(--corp-color-on-chip-on) r g b / var(--catalog-press-alpha)); --catalog-hover: rgb(from var(--corp-color-on-chip-on) r g b / var(--catalog-hover-alpha)); }
+.btn.filled { --catalog-press: rgb(from var(--corp-color-on-main-action) r g b / var(--catalog-press-alpha)); --catalog-hover: rgb(from var(--corp-color-on-main-action) r g b / var(--catalog-hover-alpha)); }
+.band, .bar, .rail { --catalog-press: rgb(from var(--corp-color-on-band) r g b / var(--catalog-press-alpha)); --catalog-hover: rgb(from var(--corp-color-on-band) r g b / var(--catalog-hover-alpha)); }
+.summary { --catalog-press: rgb(from var(--corp-color-on-summary) r g b / var(--catalog-press-alpha)); --catalog-hover: rgb(from var(--corp-color-on-summary) r g b / var(--catalog-hover-alpha)); }
+.panel.dark .summary { --catalog-press: rgb(from var(--corp-color-bar) r g b / calc(2 * var(--catalog-press-alpha))); --catalog-hover: rgb(from var(--corp-color-bar) r g b / calc(2 * var(--catalog-hover-alpha))); }
+.panel .pressed { --catalog-layer: var(--catalog-press); } .panel .hovered:not(.pressed) { --catalog-layer: var(--catalog-hover); }
+.panel .pressed, .panel .hovered { background-image: linear-gradient(var(--catalog-layer), var(--catalog-layer)); background-origin: border-box; }
+/* What takes text under a layer (D-220, a closed list): a link, a refused field's label, a field's normal outline, and a
+   status icon in a control; and a gain or a loss while its row is pressed (D-217). */
+.panel .lnk:is(.hovered, .pressed), .panel .field.err:is(.hovered, .pressed) .fl, .panel :is(.hovered, .pressed) .st, .panel .r.pressed :is(.gain, .loss) { color: var(--corp-color-text); }
+.panel .field:is(.hovered, .pressed):not(.focus, .err) { border-color: var(--corp-color-text); }
+.st.info { color: var(--corp-color-status-info); } .st.warning { color: var(--corp-color-status-warning); } .st.success { color: var(--corp-color-status-success); }
 .dis { opacity: var(--corp-opacity-disabled); }
-.ring { outline: var(--corp-focus-ring-width) solid var(--corp-color-focus); outline-offset: var(--corp-focus-ring-offset); }
-.ring-inv { outline: var(--corp-focus-ring-width) solid var(--corp-color-focus-inverse); outline-offset: var(--corp-focus-ring-offset); }
+/* The focus ring (4.5, D-218): around the drawn shape, never cut. .band, .summary, .bar and .rail give it focus-inverse. An
+   icon button's ring goes around its icon, its own corners at radius.default. A row's and a menu item's lies inside, its
+   outer edge on the item's. A tab's and a day's is drawn by ::after, its four sides set by the script, which knows the room. */
+.band, .summary, .bar, .rail { --catalog-ring: var(--corp-color-focus-inverse); }
+.ring { outline: var(--corp-focus-ring-width) solid var(--catalog-ring); outline-offset: var(--corp-focus-ring-offset); }
+.ib.ring, .tab.ring, .d.ring, .tabs .ring, .cur.line.ring { outline: none; }
+.ib.ring svg { outline: var(--corp-focus-ring-width) solid var(--catalog-ring); outline-offset: var(--corp-focus-ring-offset); border-radius: calc(var(--corp-radius-default) - var(--corp-focus-ring-offset) - var(--corp-focus-ring-width)); }
+.r.ring, .layer.menu .ring, .layer.choice .ring { outline-offset: calc(-1 * var(--corp-focus-ring-width)); }
+.tab, .d, .tabs span { position: relative; }
+.tab.ring::after, .d.ring::after, .tabs .ring::before, .cur.line.ring::after { content: ""; position: absolute; border: var(--corp-focus-ring-width) solid var(--catalog-ring); border-radius: calc(var(--corp-radius-default) + var(--corp-focus-ring-offset) + var(--corp-focus-ring-width)); pointer-events: none; }
+.tab.ring::after, .d.ring::after { inset: var(--catalog-ring-inset); }
+.bar.io .tab.ring::after, .rail.io .tab.ring::after { border-radius: var(--corp-radius-default); }
 svg.ic { width: var(--corp-icon-size); height: var(--corp-icon-size); display: block; flex: none; }
 /* An element that holds an icon centres it; a box sized for its icon (a field's mark) makes the icon fill it. */
 [data-icon] { display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -306,7 +330,7 @@ svg.sm { width: var(--corp-icon-size-small); height: var(--corp-icon-size-small)
 
 /* Buttons (7.1): their heights are the smallest, and each is at least a touch wide (D-177) */
 .btn { min-height: var(--corp-button-medium-height); min-width: var(--corp-space-touch); max-width: 100%; text-align: center; padding: 0 var(--corp-button-medium-padding); border-radius: var(--corp-radius-default); display: inline-flex; align-items: center; justify-content: center; gap: var(--corp-chip-check-gap); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); border: var(--corp-button-outline) solid transparent; }
-.btn.filled { background: var(--corp-color-main-action); color: var(--corp-color-on-main-action); }
+.btn.filled { background-color: var(--corp-color-main-action); color: var(--corp-color-on-main-action); }
 .btn.out { border-color: var(--corp-color-button-line); color: var(--corp-color-button-text); }
 .btn.text { color: var(--corp-color-button-text); padding: 0 var(--corp-button-text-padding); }
 .btn.s { min-height: var(--corp-button-small-height); padding: 0 var(--corp-button-small-padding); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); }
@@ -314,13 +338,15 @@ svg.sm { width: var(--corp-icon-size-small); height: var(--corp-icon-size-small)
 .btn.wide { width: 100%; }
 .free { outline: 1px dashed var(--corp-color-text-secondary); outline-offset: var(--corp-button-small-free-space); }
 .ib { width: var(--corp-space-touch); height: var(--corp-space-touch); display: inline-flex; align-items: center; justify-content: center; color: var(--corp-color-icon-action); border-radius: var(--corp-radius-default); }
-a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underline-offset: 2px; }
+.lnk { color: var(--corp-color-link); text-decoration: underline; text-underline-offset: 2px; }
 
 /* Fields (7.2). field.height is the smallest height: half the label's line stays free above and below the value (D-213). */
 .field { position: relative; min-height: var(--corp-field-height); border: var(--corp-field-outline) solid var(--corp-color-field-line); border-radius: var(--corp-radius-default); display: flex; align-items: center; gap: var(--corp-space-gap); padding: calc(8px * var(--catalog-text)) var(--corp-field-padding); font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); }
 .field:has(.fl) { margin-top: calc(8px * var(--catalog-text)); }
 .field .fl { position: absolute; top: calc(-8px * var(--catalog-text) - var(--corp-field-outline)); left: 8px; white-space: nowrap; padding: 0 4px; background: var(--corp-color-page); font: 400 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-sans); color: var(--corp-color-text-secondary); }
 .card .field .fl { background: var(--corp-color-card); } .layer .field .fl { background: var(--corp-color-float); }
+/* Under a press or a hover the layer reaches the label's lower half, which lies in the field. */
+.panel .field:not(.above):is(.hovered, .pressed) .fl { background-image: linear-gradient(transparent 50%, var(--catalog-layer) 50%); }
 /* A label too long for the outline stands above the field; the script gives the field the room. */
 .field.above .fl { top: auto; bottom: 100%; left: 0; right: 0; padding: 0 var(--corp-field-padding) var(--corp-space-100); background: none; white-space: normal; }
 .field .v { flex: 1; } .field .ph { color: var(--corp-color-text-secondary); flex: 1; }
@@ -358,7 +384,7 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 /* Each chip at least a touch wide; lines of chips chip.row-gap apart, so their touch areas never overlap (D-177). */
 .chips { display: flex; flex-wrap: wrap; gap: var(--corp-chip-row-gap) var(--corp-chip-item-gap); padding: calc((var(--corp-space-touch) - var(--corp-chip-height)) / 2) 0; }
 .chip { min-height: var(--corp-chip-height); min-width: var(--corp-space-touch); max-width: 100%; justify-content: center; padding: 5px var(--corp-chip-padding); border-radius: var(--corp-radius-default); display: inline-flex; align-items: center; gap: var(--corp-chip-check-gap); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); border: var(--corp-button-outline) solid var(--corp-color-button-line); color: var(--corp-color-button-text); }
-.chip.on { background: var(--corp-color-chip-on); color: var(--corp-color-on-chip-on); border-color: var(--corp-color-chip-on); }
+.chip.on { background-color: var(--corp-color-chip-on); color: var(--corp-color-on-chip-on); border-color: transparent; }
 .chip svg { width: var(--corp-chip-check-size); height: var(--corp-chip-check-size); }
 
 /* Rows (7.4) */
@@ -369,14 +395,14 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 .r.dense, .kv { flex-wrap: wrap; row-gap: 0; } .r.dense .grow { flex: 1 1 auto; } .r.dense .num, .kv span:last-child { margin-inline-start: auto; }
 .card > .r:first-child { border-start-start-radius: var(--corp-radius-default); border-start-end-radius: var(--corp-radius-default); } .card > .r:last-child { border-end-start-radius: var(--corp-radius-default); border-end-end-radius: var(--corp-radius-default); }
 /* The current row (D-202), three ways; ::before is the indicator. On the filled row the press and the hover are
-   on-chip-on at each layer's own alpha (D-214), which the script reads from the two tokens. The focus ring lies outside
-   the row, over the next row and the card, so never on the fill. */
-.panel { --catalog-press-alpha: 0; --catalog-hover-alpha: 0; }
-.cur { position: relative; overflow: clip; } .t-name { display: block; font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); } .cur .t-name { font-weight: 700; } .cur.ring { z-index: 1; }
+   on-chip-on at each layer's own alpha (D-214). The focus ring lies inside the row (D-218): on the filled row
+   focus.ring-offset in from its edge, in on-chip-on; beside the indicator it stops focus.ring-offset from it. */
+.cur { position: relative; overflow: clip; } .t-name { display: block; font: 400 calc(16px * var(--catalog-text))/calc(24px * var(--catalog-text)) var(--catalog-sans); } .cur .t-name, .cur > .grow { font-weight: 700; }
 .cur.line::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--corp-row-indicator-width); background: var(--corp-color-button-text); }
-.cur.pale { background: var(--corp-color-press); } .cur.pale, .cur.pale .sec, .cur.pale .gain, .cur.pale .loss { color: var(--corp-color-text); }
-.cur.fill { background: var(--corp-color-chip-on); } .cur.fill, .cur.fill .sec, .cur.fill .chev { color: var(--corp-color-on-chip-on); }
-.cur.fill.pressed, .cur.fill.hovered { box-shadow: none; } .cur.fill.pressed::after, .cur.fill.hovered::after { content: ""; position: absolute; inset: 0; background: var(--corp-color-on-chip-on); opacity: var(--catalog-press-alpha); } .cur.fill.hovered::after { opacity: var(--catalog-hover-alpha); }
+.cur.line.ring::after { inset: 0 0 0 calc(var(--corp-row-indicator-width) + var(--corp-focus-ring-offset)); border-radius: inherit; }
+.cur.pale { background-color: var(--corp-color-press); } .cur.pale, .cur.pale .sec, .cur.pale .st, .cur.pale .gain, .cur.pale .loss { color: var(--corp-color-text); }
+.cur.fill { --catalog-ring: var(--corp-color-on-chip-on); background-color: var(--corp-color-chip-on); } .panel .cur.fill :is(.sec, .chev, .st, .gain, .loss), .cur.fill { color: var(--corp-color-on-chip-on); }
+.cur.fill.ring { outline-offset: calc(-1 * (var(--corp-focus-ring-offset) + var(--corp-focus-ring-width))); }
 .r.ro { min-height: var(--corp-row-dense-read-height); }
 .r .chev { color: var(--corp-color-icon-chevron); }
 .div { height: 1px; background: var(--corp-color-divider); margin: 0 var(--corp-space-inset); }
@@ -394,7 +420,7 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 .band .ib:first-child { margin-inline-start: calc((var(--corp-icon-size) - var(--corp-space-touch)) / 2); } .band .ib:last-child { margin-inline-end: calc((var(--corp-icon-size) - var(--corp-space-touch)) / 2); } .ib { flex: none; }
 .panel.dark .band { background: var(--corp-color-page); }
 .band .ib { color: var(--corp-color-icon-band); }
-.summary { background: var(--corp-color-summary); color: var(--corp-color-on-summary); border-radius: var(--corp-radius-default); box-shadow: var(--corp-shadow-card); padding: var(--corp-space-inset); display: flex; flex-direction: column; gap: var(--corp-card-gap); }
+.summary { background-color: var(--corp-color-summary); color: var(--corp-color-on-summary); border-radius: var(--corp-radius-default); box-shadow: var(--corp-shadow-card); padding: var(--corp-space-inset); display: flex; flex-direction: column; gap: var(--corp-card-gap); }
 .summary .k { font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); color: var(--corp-color-on-summary-muted); }
 /* The figure takes the largest size that fits; where none does, it breaks at a thousands separator (D-208). */
 .figure.broken { white-space: normal; }
@@ -437,18 +463,22 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 .dp-head { display: flex; align-items: center; justify-content: space-between; min-height: var(--corp-space-touch); }
 .dp-head .ib { color: var(--corp-color-icon-action); }
 .dp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, var(--corp-space-touch))); grid-template-rows: auto; grid-auto-rows: var(--corp-space-touch); justify-content: center; justify-items: center; align-items: center; }
-.dp-grid .wd { font: 500 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-cond); color: var(--corp-color-text-secondary); }
+.dp-grid.days { grid-template-rows: none; } .dp-grid .wd { font: 500 calc(12px * var(--catalog-text))/calc(16px * var(--catalog-text)) var(--catalog-cond); color: var(--corp-color-text-secondary); }
 .dp-grid .d { min-width: var(--corp-picker-cell); min-height: var(--corp-picker-cell); border-radius: var(--corp-radius-default); display: flex; align-items: center; justify-content: center; font: 400 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-sans); font-variant-numeric: tabular-nums; }
 .dp-grid .d.today { border: 1px solid var(--corp-color-button-line); }
-.dp-grid .d.sel { background: var(--corp-color-chip-on); color: var(--corp-color-on-chip-on); font-weight: 500; }
+.dp-grid .d.sel { background-color: var(--corp-color-chip-on); color: var(--corp-color-on-chip-on); font-weight: 500; }
 .dp.dense { padding: var(--corp-picker-dense-padding) 0; margin-top: var(--corp-picker-dense-top); gap: 2px; } .dp.dense .dp-head { padding-inline: var(--corp-picker-dense-padding); }
 .dp.dense .d { min-width: var(--corp-picker-dense-cell); min-height: var(--corp-picker-dense-cell); }
+/* Two phones held upright, for what lies at the screen's edge: the real widths, the bar from edge to edge. */
+.phones { display: flex; align-items: flex-start; gap: var(--corp-space-margin); }
+.phone { flex: none; background: var(--corp-color-page); outline: 1px dashed var(--corp-color-divider); display: flex; flex-direction: column; gap: var(--corp-space-gap); padding: 0 var(--corp-space-margin); } .phone .layer, .phone .bar { margin-inline: calc(-1 * var(--corp-space-margin)); border-radius: 0; } .phone .dp { margin-block: 0; align-self: stretch; } .phone .bar { padding: 0; }
+.dp.edge { align-self: stretch; margin: 0 calc(-1 * var(--corp-space-margin)); border-radius: 0; }
 .dp.beside { flex: none; width: calc(7 * var(--corp-space-touch) + 2 * var(--corp-picker-padding)); margin: var(--corp-space-margin); }
 
 /* Navigation (7.7) */
 .bar { display: flex; background: var(--corp-color-bar); border-radius: var(--corp-radius-default); padding: 0 4px; }
 .tab { flex: 1; min-width: var(--corp-space-touch); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--corp-bar-icon-gap); color: var(--corp-color-bar-label); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); }
-.tab.on { color: var(--corp-color-bar-selected); font-weight: 700; }
+.tab { border-radius: var(--corp-radius-default); } .tab.on { color: var(--corp-color-bar-selected); font-weight: 700; } /* The press and the hover cover the tab and lie under its pill (D-216). */
 .bar.text .tab { min-height: var(--corp-bar-text-only-height); } .bar.it .tab { min-height: var(--corp-bar-height); padding-block: 4px; } .bar.io .tab { min-height: var(--corp-bar-icon-only-height); }
 .pill { display: flex; flex-direction: column; align-items: center; gap: var(--corp-bar-icon-gap); padding: var(--corp-bar-pill-padding-top) var(--corp-bar-pill-padding-side) var(--corp-bar-pill-padding-bottom); border-radius: var(--corp-radius-default); min-width: min(100%, var(--corp-bar-pill-min-width)); }
 .tab.on .pill { background: var(--corp-color-bar-pill); }
@@ -458,9 +488,12 @@ a.lnk { color: var(--corp-color-link); text-decoration: underline; text-underlin
 .bar.io .tab, .rail.io .tab { gap: 0; } .bar.io .tab.on .line, .rail.io .tab.on .line { background: var(--corp-color-bar-selected); }
 .screen { display: flex; gap: 0; min-height: 300px; border-radius: var(--corp-radius-default); overflow: hidden; border: 1px dashed var(--corp-color-divider); }
 .rail { min-width: var(--corp-rail-width); background: var(--corp-color-bar); padding-top: var(--corp-space-margin); display: flex; flex-direction: column; gap: var(--corp-rail-item-gap); flex: none; }
-.rail .tab { flex: none; min-height: var(--corp-bar-height); } .rail.io .tab { min-height: var(--corp-bar-icon-only-height); }
+.rail .tab { flex: none; min-height: var(--corp-bar-height); } .rail:not(.io) .tab { padding-block: 4px; } .rail.io .tab { min-height: var(--corp-bar-icon-only-height); }
 .content { flex: 1; padding: var(--corp-space-margin); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--corp-layout-column-min-width) * var(--catalog-text)), 1fr)); gap: var(--corp-space-gap) var(--corp-layout-gutter-medium); align-content: start; }
-.tabs { display: flex; border-bottom: 1px solid var(--corp-color-divider); }
+/* Below the tabs the ring's room, 4 today, stays free (D-218). A tab's ring lies outside it above and below; its sides, where
+   the next tab begins, lie on its own edges. */
+.tabs { display: flex; border-bottom: 1px solid var(--corp-color-divider); margin-bottom: calc(var(--corp-focus-ring-offset) + var(--corp-focus-ring-width)); }
+.tabs .ring::before { inset: calc(-1 * (var(--corp-focus-ring-offset) + var(--corp-focus-ring-width))) 0; }
 .tabs span { flex: 1; min-width: var(--corp-space-touch); min-height: var(--corp-space-touch); display: flex; align-items: center; justify-content: center; position: relative; color: var(--corp-color-text-secondary); font: 500 calc(14px * var(--catalog-text))/calc(20px * var(--catalog-text)) var(--catalog-cond); }
 .tabs span.on { color: var(--corp-color-button-text); font-weight: 700; }
 .tabs span.on::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: var(--corp-tab-indicator-width); height: var(--corp-tab-indicator-height); border-radius: 3px 3px 0 0; background: var(--corp-color-button-text); }
@@ -520,19 +553,20 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
 <h2 class="layer-head" data-layer="core">The core</h2>
 
 <template id="t-buttons">
-  <div class="stack"><span class="lbl">Filled, the one main action: rest, hover, pressed, keyboard focus, disabled</span>
+  <div class="stack"><span class="lbl">Filled, the one main action: rest, hover, pressed, keyboard focus, disabled. The press and the hover in on-main-action</span>
     <div class="row-of"><span class="btn filled">Save</span><span class="btn filled hovered">Save</span><span class="btn filled pressed">Save</span><span class="btn filled ring">Save</span><span class="btn filled dis">Save</span></div></div>
   <div class="stack"><span class="lbl">Outline, every other action</span>
     <div class="row-of"><span class="btn out">Edit</span><span class="btn out hovered">Edit</span><span class="btn out pressed">Edit</span><span class="btn out ring">Edit</span><span class="btn out dis">Edit</span></div></div>
   <div class="stack"><span class="lbl">Text, low emphasis</span>
-    <div class="row-of"><span class="btn text">Cancel</span><span class="btn text hovered">Cancel</span><span class="btn text pressed">Cancel</span><span class="btn text dis">Cancel</span></div></div>
+    <div class="row-of"><span class="btn text">Cancel</span><span class="btn text hovered">Cancel</span><span class="btn text pressed">Cancel</span><span class="btn text ring">Cancel</span><span class="btn text dis">Cancel</span></div></div>
   <div class="stack"><span class="lbl">Sizes: large 48, medium 40 (the default), small 32 with its free space (dashed); a short label's button is still a touch wide</span>
     <div class="row-of"><span class="btn filled l">Save</span><span class="btn out">Edit</span></div>
     <div class="row-of" style="padding:var(--corp-button-small-free-space) 0"><span class="btn out s free">Add</span></div>
     <span class="btn filled l wide">Continue</span></div>
-  <div class="stack"><span class="lbl">Icon button: a touch-sized square, the icon in the action colour; rest, pressed, disabled</span>
-    <div class="row-of"><span class="ib" data-icon="lucide/arrow-up"></span><span class="ib pressed" data-icon="lucide/arrow-down"></span><span class="ib dis" data-icon="lucide/arrow-up"></span></div></div>
-  <div class="stack"><span class="lbl">A text link, always underlined as well</span><span class="t-body">Read the <a class="lnk" href="#" onclick="return false">terms of use</a> first.</span></div>
+  <div class="stack"><span class="lbl">Icon button: a touch-sized square, the icon in the action colour; rest, hover, pressed, keyboard focus, disabled. The layers fill the square; the ring goes around the icon</span>
+    <div class="row-of"><span class="ib" data-icon="lucide/arrow-up"></span><span class="ib hovered" data-icon="lucide/arrow-up"></span><span class="ib pressed" data-icon="lucide/arrow-down"></span><span class="ib ring" data-icon="lucide/arrow-up"></span><span class="ib dis" data-icon="lucide/arrow-up"></span></div></div>
+  <div class="stack"><span class="lbl">A text link, always underlined as well</span><span class="t-body">Read the <a class="lnk" href="#" onclick="return false">terms of use</a> first.</span>
+    <span class="row-of t-body"><span class="lnk">At rest</span><span class="lnk hovered">Hover</span><span class="lnk pressed">Pressed</span><span class="lnk ring">Keyboard focus</span></span><span class="lbl">Under a hover and a press a link takes text, still underlined</span></div>
 </template>
 
 <template id="t-fields">
@@ -540,6 +574,12 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
   <div class="stack"><div class="field"><span class="fl">Name</span><span class="v">Sample text</span></div><div class="note">A note line under the field</div></div>
   <div class="stack"><div class="field focus"><span class="fl">Name</span><span class="v">Sample te</span></div><span class="lbl">Focused: the field's own thicker outline</span></div>
   <div class="stack"><div class="field err"><span class="fl">Quantity</span><span class="v num">0</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div><div class="msg">The app's message for this field</div><span class="lbl">Refused: the error red; bronze in the finance pack</span></div>
+  <div class="stack"><div class="field hovered"><span class="fl">Name</span><span class="v">Sample text</span></div></div>
+  <div class="stack"><div class="field pressed"><span class="fl">Name</span><span class="v">Sample text</span></div><span class="lbl">Hover, then pressed: the outline takes text</span></div>
+  <div class="stack"><div class="field focus hovered"><span class="fl">Name</span><span class="v">Sample text</span></div></div>
+  <div class="stack"><div class="field focus pressed"><span class="fl">Name</span><span class="v">Sample text</span></div><span class="lbl">Focused, under a hover, then pressed: the outline stays in focus</span></div>
+  <div class="stack"><div class="field err hovered"><span class="fl">Quantity</span><span class="v">0</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div></div>
+  <div class="stack"><div class="field err pressed"><span class="fl">Quantity</span><span class="v">0</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div><div class="msg">The app's message for this field</div><span class="lbl">Refused, under a hover, then pressed: the label takes text; the outline, the mark and the message keep the error colour</span></div>
   <div class="stack dis"><div class="field"><span class="fl">Start date</span><span class="v num">2027-03-08</span><span class="trail" data-icon="lucide/calendar"></span></div><span class="lbl">Disabled date field</span></div>
   <div class="stack"><div class="field"><span class="fl">Quantity</span><span class="v num">12</span></div><div class="note">Original: <span class="num">10</span></div><span class="lbl">Original value, as the note line, only where it differs</span></div>
   <div class="stack"><div class="derived num">Per item: 4.25</div><span class="lbl">Derived value: a plain line, never a field</span></div>
@@ -596,6 +636,9 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     <div class="rad dis"><span class="o"></span><span class="grow">Disabled option</span></div>
   </div>
   <div class="chips"><span class="chip on" data-icon="lucide/check" data-label="All"></span><span class="chip">Open</span><span class="chip">Closed</span><span class="chip dis">Archived</span><span class="chip">A</span><span class="chip">B</span><span class="chip">Waiting for an answer</span></div>
+  <div class="chips"><span class="chip on" data-icon="lucide/check" data-label="Rest"></span><span class="chip on hovered" data-icon="lucide/check" data-label="Hover"></span><span class="chip on pressed" data-icon="lucide/check" data-label="Pressed"></span><span class="chip on ring" data-icon="lucide/check" data-label="Focus"></span></div>
+  <div class="chips"><span class="chip">Rest</span><span class="chip hovered">Hover</span><span class="chip pressed">Pressed</span><span class="chip ring">Focus</span></div>
+  <span class="lbl">Each state, selected and not. On a selected chip the press and the hover are in on-chip-on</span>
   <span class="lbl">Filter chips: selected with a check (check to label: chip.check-gap), chips apart by chip.item-gap and lines of chips by chip.row-gap; a short label's chip is still a touch wide. One at a time works the same way</span>
 </template>
 
@@ -606,6 +649,8 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     <div class="r hovered"><span class="t-body grow">The same row, hover</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
     <div class="r pressed"><span class="t-body grow">The same row, pressed</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r ring"><span class="t-body grow">The same row, keyboard focus: the ring lies inside it</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
     <div class="r"><span class="t-body grow">A row that opens in place</span><span class="chev" data-icon="lucide/chevron-down" data-size="sm"></span></div>
   </div>
@@ -619,6 +664,14 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     <div class="kv"><span>Another label</span><span>Another value</span></div>
     <div class="kv tot"><span>Result</span><span>Total</span></div>
   </div></div>
+  <div class="card">
+    <div class="r"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="t-body grow">At rest</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r hovered"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="t-body grow">Hover</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="div"></div>
+    <div class="r pressed"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="t-body grow">Pressed</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+  </div>
+  <span class="lbl">Status icons in a control, here a row: under a hover and a press they take text, and their shape stays</span>
   <span class="t-label">Settings</span>
   <div class="card"><div class="r"><span class="grow"><span class="t-body" style="display:block">A setting</span><span class="t-small sec">Its current value</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div></div>
   <div class="card">
@@ -667,35 +720,41 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     <div class="div"></div>
     <div class="r"><span class="grow"><span class="t-name">Eighth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
   </div>
-  <span class="lbl">Pale fill and indicator: the fill of a pressed row, with the indicator; all its text in text, in every state</span>
+  <span class="lbl">Pale fill and indicator: the fill of a pressed row, with the indicator; all its text, and a status icon, in text, in every state. The rows at rest keep the icon's colour</span>
   <div class="card">
-    <div class="r cur line pale"><span class="grow"><b class="t-name">First item</b><span class="t-small sec">current</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="r cur line pale"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="grow"><b class="t-name">First item</b><span class="t-small sec">current</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r"><span class="grow"><span class="t-name">Second item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="r"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="grow"><span class="t-name">Second item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r cur line pale hovered"><span class="grow"><b class="t-name">Third item</b><span class="t-small sec">current, hover</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="r cur line pale hovered"><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="grow"><b class="t-name">Third item</b><span class="t-small sec">current, hover</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r"><span class="grow"><span class="t-name">Fourth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="r"><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="grow"><span class="t-name">Fourth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r cur line pale pressed"><span class="grow"><b class="t-name">Fifth item</b><span class="t-small sec">current, pressed</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="r cur line pale pressed"><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow"><b class="t-name">Fifth item</b><span class="t-small sec">current, pressed</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r"><span class="grow"><span class="t-name">Sixth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="r"><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow"><span class="t-name">Sixth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r cur line pale ring"><span class="grow"><b class="t-name">Seventh item</b><span class="t-small sec">current, keyboard focus</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="r cur line pale ring"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="grow"><b class="t-name">Seventh item</b><span class="t-small sec">current, keyboard focus</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
     <div class="div"></div>
-    <div class="r"><span class="grow"><span class="t-name">Eighth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
+    <div class="r"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="grow"><span class="t-name">Eighth item</span><span class="t-small sec">at rest</span></span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div>
   </div>
 </template>
 
 <template id="t-surfaces">
-  <div class="band"><span class="t-title grow">Screen title</span><span class="ib ring-inv" data-icon="lucide/info"></span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div>
+  <div class="band"><span class="t-title grow">Screen title</span><span class="ib ring" data-icon="lucide/info"></span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div>
   <div class="card"><div class="pad t-body">Content</div></div>
-  <span class="lbl">Title band: the title starts at the content's edge and the last icon ends at it; icon buttons a touch-sized square, one with keyboard focus (focus-inverse). In dark, no band shows.</span>
+  <span class="lbl">Title band: the title starts at the content's edge and the last icon ends at it; icon buttons a touch-sized square, one with keyboard focus (focus-inverse, around the icon). In dark, no band shows.</span>
+  <div class="band"><span class="t-title grow">States</span><span class="ib" data-icon="lucide/info"></span><span class="ib hovered" data-icon="lucide/info"></span><span class="ib pressed" data-icon="lucide/info"></span><span class="ib ring" data-icon="lucide/info"></span></div>
+  <span class="lbl">Band icons: rest, hover, pressed, keyboard focus; the press and the hover in on-band</span>
   <div class="band"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-title grow">Screen title</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div>
   <div class="card"><div class="pad t-body">Content</div></div>
   <span class="lbl">With a back arrow, the arrow's icon starts at the content's edge and the title follows its touch area</span>
-  <div class="summary"><span class="k">Headline figure</span><span class="t-big num figure">12,480</span><span class="t-one">A short line under the figure</span><span class="btn out s ring-inv">Details</span></div>
+  <div class="summary"><span class="k">Headline figure</span><span class="t-big num figure">12,480</span><span class="t-one">A short line under the figure</span><span class="btn out s ring">Details</span></div>
   <span class="lbl">Summary card: the one large figure; an outline button on it, focused</span>
+  <div class="summary"><span class="k">Its button's states</span><span class="row-of"><span class="btn out s">Rest</span><span class="btn out s hovered">Hover</span><span class="btn out s pressed">Pressed</span><span class="btn out s ring">Focus</span></span></div>
+  <div class="summary hovered"><span class="k">The whole card pressable: hover</span><span class="t-big num">12,480</span></div>
+  <div class="summary pressed"><span class="k">The whole card pressable: pressed</span><span class="t-big num">12,480</span></div>
+  <span class="lbl">On the summary card the press and the hover are in on-summary in light; in dark they darken, in the bar's colour at twice the strength</span>
   <div class="summary" data-text="1.5"><span class="k">Spent this year</span><span class="t-big num figure">$123,456,789.01</span></div>
   <span class="lbl" data-figure-label>Text at 150%</span>
   <div class="summary" data-text="2"><span class="k">Spent this year</span><span class="t-big num figure">$12,345,678.90</span></div>
@@ -719,8 +778,8 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     <div class="layer dialog"><span class="t-title">Dialog title</span><div class="field"><span class="fl">Name</span><span class="v">Sample</span></div><div class="acts"><span class="btn text">Cancel</span><span class="btn filled">Save</span></div></div></div>
   <span class="lbl">Dialog: inside the window, over the scrim, on float</span>
   <div class="stage"><div class="behind"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
-    <div class="layer menu"><div>First action</div><div class="hovered">Second action</div><div class="dis">Third action</div></div></div>
-  <span class="lbl">Menu: next to its control; items touch-sized; one hovered, one disabled</span>
+    <div class="layer menu"><div>First action</div><div class="hovered">Second action</div><div class="pressed">Third action</div><div class="ring">Fourth action</div><div class="dis">Fifth action</div></div></div>
+  <span class="lbl">Menu: next to its control; items touch-sized; one hovered, one pressed, one with keyboard focus (the ring inside the item), one disabled</span>
   <div class="stage under"><div class="behind"><div class="field"><span class="fl">Group</span><span class="v">Group A</span><span class="trail" data-icon="lucide/chevron-up"></span></div></div>
     <div class="layer choice"><div><span data-icon="lucide/check" data-size="sm"></span>Group A</div><div>Group B</div><div>Group C</div></div></div>
   <span class="lbl">Choice layer: a pick field's list, at most layer.choice-max-width wide</span>
@@ -733,6 +792,9 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     <div class="layer dp dense"><div class="dp-head"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-label" style="color:inherit;flex:1;text-align:center">March 2027</span><span class="ib" data-icon="lucide/chevron-right"></span><span class="ib" data-icon="lucide/x" data-size="sm"></span></div>
       <div class="dp-grid"><span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span><span class="wd">S</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d today">8</span><span class="d">9</span><span class="d sel">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div></div></div>
   <span class="lbl">Date picker, dense: its days a touch apart each way too; a tap on a day picks it and closes; the scrim or close cancels</span>
+  <div class="layer dp edge"><div class="dp-grid days"><span class="d">1</span><span class="d hovered">2</span><span class="d pressed">3</span><span class="d ring">4</span><span></span><span></span><span></span><span class="d sel">8</span><span class="d sel hovered">9</span><span class="d sel pressed">10</span><span class="d sel ring">11</span></div></div>
+  <div class="layer dp dense edge"><div class="dp-grid days"><span class="d">1</span><span class="d hovered">2</span><span class="d pressed">3</span><span class="d ring">4</span><span></span><span></span><span></span><span class="d sel">8</span><span class="d sel hovered">9</span><span class="d sel pressed">10</span><span class="d sel ring">11</span></div></div>
+  <span class="lbl">Days in both sizes: rest, hover, pressed, keyboard focus; under them the same for a picked day, its press and hover in on-chip-on. The ring goes around the day's box and stays inside its touch area</span>
 </template>
 
 <template id="t-wide">
@@ -743,12 +805,27 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
   <div class="screen" data-mode="default"><nav class="rail">
       <span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span>
       <span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span>
-      <span class="tab"><span class="pill ring-inv"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav>
+      <span class="tab ring"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav>
     <div class="content"><div class="card ghost"></div><div class="card ghost"></div><div class="card ghost"></div><div class="card ghost"></div></div></div>
-  <span class="lbl">The side rail, everywhere but a phone held upright: the bar's own tab, stacked; one tab with keyboard focus (focus-inverse). Content beside it in columns.</span>
+  <span class="lbl">The side rail, everywhere but a phone held upright: the bar's own tab, stacked; one tab with keyboard focus (focus-inverse, around the pill and the room for its line). Content beside it in columns.</span>
   <div class="screen" data-mode="default"><nav class="rail io"><span class="tab on" role="img" aria-label="Today"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab" role="img" aria-label="Locked"><span data-icon="lucide/lock"></span><span class="line"></span></span><span class="tab" role="img" aria-label="More"><span data-icon="lucide/ellipsis"></span><span class="line"></span></span></nav>
     <div class="content"><div class="card ghost"></div><div class="card ghost"></div></div></div>
   <span class="lbl">The rail with icons only, one of the three ways where the tabs do not all fit: the line in both themes, no pill</span>
+  <div class="row-of" data-mode="default"><nav class="rail"><span class="tab"><span class="pill"><span data-icon="lucide/calendar"></span><span>Rest</span></span><span class="line"></span></span><span class="tab hovered"><span class="pill"><span data-icon="lucide/calendar"></span><span>Hover</span></span><span class="line"></span></span><span class="tab pressed"><span class="pill"><span data-icon="lucide/calendar"></span><span>Press</span></span><span class="line"></span></span><span class="tab ring"><span class="pill"><span data-icon="lucide/calendar"></span><span>Focus</span></span><span class="line"></span></span></nav><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Rest</span></span><span class="line"></span></span><span class="tab on hovered"><span class="pill"><span data-icon="lucide/calendar"></span><span>Hover</span></span><span class="line"></span></span><span class="tab on pressed"><span class="pill"><span data-icon="lucide/calendar"></span><span>Press</span></span><span class="line"></span></span><span class="tab on ring"><span class="pill"><span data-icon="lucide/calendar"></span><span>Focus</span></span><span class="line"></span></span></nav><nav class="rail io"><span class="tab" role="img" aria-label="Rest"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab hovered" role="img" aria-label="Hover"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab pressed" role="img" aria-label="Press"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab ring" role="img" aria-label="Focus"><span data-icon="lucide/calendar"></span><span class="line"></span></span></nav><nav class="rail io"><span class="tab on" role="img" aria-label="Rest"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab on hovered" role="img" aria-label="Hover"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab on pressed" role="img" aria-label="Press"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab on ring" role="img" aria-label="Focus"><span data-icon="lucide/calendar"></span><span class="line"></span></span></nav></div>
+  <span class="lbl">The rail's tabs, each at rest, hovered, pressed and with keyboard focus; then the same for a selected tab (in use one tab is selected). In light the press and the hover lie under the pill</span>
+</template>
+
+<template id="t-edge">
+  <div class="phones" data-mode="default"><div class="phone" data-width="360"><div class="band"><span class="ib ring" data-icon="lucide/chevron-left"></span><span class="t-title grow">360 wide</span><span class="ib ring" data-icon="lucide/ellipsis-vertical"></span></div>
+      <div class="card"><div class="r ring"><span class="t-body grow">A row</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r cur fill ring"><b class="t-body grow">A filled current row</b><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r cur line ring"><b class="t-body grow">A row with the indicator</b><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div></div>
+      <div class="tabs"><span class="on ring">First</span><span>Second</span><span class="ring">Third</span></div>
+      <div class="layer dp"><div class="dp-grid days"><span class="d ring">1</span><span class="d">2</span><span class="d">3</span><span class="d sel ring">4</span><span class="d">5</span><span class="d">6</span><span class="d today ring">7</span></div></div>
+      <div class="bar it"><span class="tab on ring"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/info"></span><span>About</span></span><span class="line"></span></span><span class="tab ring"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></div><div class="phone" data-width="320"><div class="band"><span class="ib ring" data-icon="lucide/chevron-left"></span><span class="t-title grow">320 wide</span><span class="ib ring" data-icon="lucide/ellipsis-vertical"></span></div>
+      <div class="card"><div class="r ring"><span class="t-body grow">A row</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r cur fill ring"><b class="t-body grow">A filled current row</b><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div><div class="div"></div><div class="r cur line ring"><b class="t-body grow">A row with the indicator</b><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></div></div>
+      <div class="tabs"><span class="on ring">First</span><span>Second</span><span class="ring">Third</span></div>
+      <div class="layer dp"><div class="dp-grid days"><span class="d ring">1</span><span class="d">2</span><span class="d">3</span><span class="d sel ring">4</span><span class="d">5</span><span class="d">6</span><span class="d today ring">7</span></div></div>
+      <div class="bar it"><span class="tab on ring"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/info"></span><span>About</span></span><span class="line"></span></span><span class="tab ring"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></div></div>
+  <span class="lbl">In use one control has the focus; here several do, to show each ring. Four tabs: at 320 the pill is as wide as its tab, so the ring's sides lie on the pill. The days at 320 are 45.7 apart, so their rings' sides move in</span>
 </template>
 
 <template id="t-nav">
@@ -758,8 +835,17 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
   <span class="lbl">Icon and text: in light the pill, in dark the line</span>
   <div class="bar io"><span class="tab on" role="img" aria-label="Today"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab" role="img" aria-label="Locked"><span data-icon="lucide/lock"></span><span class="line"></span></span><span class="tab" role="img" aria-label="More"><span data-icon="lucide/ellipsis"></span><span class="line"></span></span></div>
   <span class="lbl">Icon only: the line under the selected icon in both themes, no pill; names for assistive technology only</span>
+  <div class="bar text"><span class="tab"><span class="pill"><span>Rest</span></span></span><span class="tab hovered"><span class="pill"><span>Hover</span></span></span><span class="tab pressed"><span class="pill"><span>Press</span></span></span><span class="tab ring"><span class="pill"><span>Focus</span></span></span></div>
+  <div class="bar text"><span class="tab on"><span class="pill"><span>Rest</span></span></span><span class="tab on hovered"><span class="pill"><span>Hover</span></span></span><span class="tab on pressed"><span class="pill"><span>Press</span></span></span><span class="tab on ring"><span class="pill"><span>Focus</span></span></span></div>
+  <div class="bar it"><span class="tab"><span class="pill"><span data-icon="lucide/calendar"></span><span>Rest</span></span><span class="line"></span></span><span class="tab hovered"><span class="pill"><span data-icon="lucide/calendar"></span><span>Hover</span></span><span class="line"></span></span><span class="tab pressed"><span class="pill"><span data-icon="lucide/calendar"></span><span>Press</span></span><span class="line"></span></span><span class="tab ring"><span class="pill"><span data-icon="lucide/calendar"></span><span>Focus</span></span><span class="line"></span></span></div>
+  <div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Rest</span></span><span class="line"></span></span><span class="tab on hovered"><span class="pill"><span data-icon="lucide/calendar"></span><span>Hover</span></span><span class="line"></span></span><span class="tab on pressed"><span class="pill"><span data-icon="lucide/calendar"></span><span>Press</span></span><span class="line"></span></span><span class="tab on ring"><span class="pill"><span data-icon="lucide/calendar"></span><span>Focus</span></span><span class="line"></span></span></div>
+  <div class="bar io"><span class="tab" role="img" aria-label="Rest"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab hovered" role="img" aria-label="Hover"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab pressed" role="img" aria-label="Press"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab ring" role="img" aria-label="Focus"><span data-icon="lucide/calendar"></span><span class="line"></span></span></div>
+  <div class="bar io"><span class="tab on" role="img" aria-label="Rest"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab on hovered" role="img" aria-label="Hover"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab on pressed" role="img" aria-label="Press"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab on ring" role="img" aria-label="Focus"><span data-icon="lucide/calendar"></span><span class="line"></span></span></div>
+  <span class="lbl">Each variant's tabs at rest, hovered, pressed and with keyboard focus; then the same for a selected tab (in use one tab is selected). The press and the hover are in on-band, in light under the pill. The ring goes around the pill and the room for its line, or around the icon and its line</span>
   <div class="tabs"><span class="on">First</span><span>Second</span><span>Third</span></div>
   <span class="lbl">Tabs inside a screen: the selected tab's indicator</span>
+  <div class="tabs"><span class="on ring">First</span><span class="hovered">Second</span><span class="pressed">Third</span></div>
+  <span class="lbl">The selected tab with keyboard focus, one hovered, one pressed; 4 free below for the ring, so it never lies on the indicator</span>
   <div class="card"><table class="cmp"><thead><tr><td></td><th scope="col" class="t-col">Before</th><th scope="col" class="t-col">After</th></tr></thead>
     <tbody><tr><th scope="row" class="k">First</th><td>120</td><td>118</td></tr><tr><th scope="row" class="k">Second</th><td>64</td><td>70</td></tr></tbody></table></div>
   <span class="lbl" data-table-label>Comparison table</span>
@@ -876,15 +962,16 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
 
 <template id="w-details"><nav class="rail"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><div class="beside"><div class="band"><span class="ib" data-icon="lucide/chevron-left"></span><span class="t-title grow">Second item</span><span class="ib" data-icon="lucide/ellipsis-vertical"></span></div><div class="in"><div class="card"><div class="pad"><span class="t-head">Details</span><div class="kv"><span>Date</span><span>9 March</span></div><div class="kv"><span>Kind</span><span>Sample</span></div><div class="kv"><span>Amount</span><span>1,250.00</span></div><span class="t-body">Sample text that shows how long a line is at this width, and how many lines a part takes in one column or in several.</span></div></div></div></div><div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div></template>
 
-<section data-t="t-buttons" data-layer="core"><h2>Buttons, icon buttons and links</h2><p>One main action per screen is filled; every other action is an outline or text button (spec.md 7.1, rule 10). Hover is a lighter layer than pressed; the focus ring shows on keyboard focus only (4.5).</p></section>
-<section data-t="t-fields" data-layer="core"><h2>Fields</h2><p>Standard and dense, pick and date fields, an original value and a derived value (7.2).</p></section>
+<section data-t="t-buttons" data-layer="core"><h2>Buttons, icon buttons and links</h2><p>One main action per screen is filled; every other action is an outline or text button (spec.md 7.1, rule 10). Hover is a lighter layer than pressed; on a filled control and a dark surface both take its own text colour (4.5, D-216). The focus ring goes around the drawn shape and shows on keyboard focus only (4.5, D-218).</p></section>
+<section data-t="t-fields" data-layer="core"><h2>Fields</h2><p>Standard and dense, pick and date fields, an original value and a derived value (7.2). What takes text under a press or a hover is a closed list (4.5, D-220).</p></section>
 <section data-t="t-long" data-layer="core"><h2>Fields with large text and long values</h2><p>A field grows with the reader's text, and no value is cut or shrunk (7.2; D-212, D-213). How a field shows that part of its value is out of view is the app's choice; here its edge fades. Assistive technology is told the value once, from the field.</p></section>
 <section data-t="t-selection" data-layer="core"><h2>Selection controls</h2><p>Checkbox, radio button and filter chips (7.3). The checkbox's mark is the check icon, at checkbox.mark-size in both sizes (D-105).</p></section>
 <section data-t="t-rows" data-layer="core"><h2>Rows</h2><p>Standard and dense rows, label-and-value rows, a settings row, progress rows and an unavailable item (7.4, 4.5).</p></section>
-<section data-t="t-current" data-layer="core"><h2>The current row</h2><p>In a list beside its details, the row whose details are shown (7.4; D-202, D-214, D-215). The app picks one of the three ways and keeps to it. In use a list has one current row; here each way is drawn at rest, under a pointer, pressed and with keyboard focus. Assistive technology is told which row is current, on the web with <b>aria-current="true"</b>.</p></section>
+<section data-t="t-current" data-layer="core"><h2>The current row</h2><p>In a list beside its details, the row whose details are shown (7.4; D-202, D-214, D-215, D-218, D-221). The app picks one of the three ways and keeps to it. In use a list has one current row; here each way is drawn at rest, under a pointer, pressed and with keyboard focus. Assistive technology is told which row is current, on the web with <b>aria-current="true"</b>.</p></section>
 <section data-t="t-surfaces" data-layer="core"><h2>Surfaces and messages</h2><p>The title band, cards, the summary card, a notice, a warning line, a blocked card, nothing to enter, the done heading, a wizard step and a combined review (7.5).</p></section>
 <section data-t="t-layers" data-layer="core"><h2>Layers</h2><p>Every layer is drawn inside the window (rule 11): dialog, menu, choice layer and both date pickers (7.6).</p></section>
 <section data-t="t-wide" data-layer="core" data-wide><h2>Larger windows</h2><p>From medium up (breakpoint.medium), the date picker opens next to its field and the side rail replaces the bar (7.6, 7.7). How content uses the width is drawn from <a href="#tracks">Tracks</a> on.</p></section>
+<section data-t="t-edge" data-layer="core" data-wide="Two phones side by side"><h2>Keyboard focus at the screen's edge</h2><p>The ring goes around the shape the reader sees, focus.ring-offset outside it. Where the screen's edge or a neighbour leaves no room, that side moves in, and the ring is never cut (4.5, D-218).</p></section>
 <section data-t="t-nav" data-layer="core"><h2>Navigation and data display</h2><p>The bottom bar's three variants, tabs inside a screen, and the comparison table (7.7, 7.8).</p></section>
 <section data-t="t-endorse" data-layer="core"><h2>Endorsement slot</h2><p>The group's endorsement mark, shown by branded-house and endorsed products in the places their pack names, today the About screen (spec.md 4.1, 7.10). Every form in text; the words at least type.body, the symbol at least icon.size. The mark drawn here is a stand-in: the artwork and its words come from the group brand team (D-155).</p></section>
 
@@ -903,6 +990,9 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
 <template id="t-finance">
   <div class="summary"><span class="k">Headline value</span><span class="t-big num figure">$12,480.00</span><span class="t-one"><span class="gain num">+$285.00 (+2.33%)</span> today</span></div>
   <span class="lbl">Gains and losses on the summary card</span>
+  <div class="summary hovered"><span class="k">Hover</span><span class="t-one"><span class="gain num">+$285.00 (+2.33%)</span> today</span><span class="t-one"><span class="loss num">−$120.00 (−2.60%)</span> yesterday</span></div>
+  <div class="summary pressed"><span class="k">Pressed</span><span class="t-one"><span class="gain num">+$285.00 (+2.33%)</span> today</span><span class="t-one"><span class="loss num">−$120.00 (−2.60%)</span> yesterday</span></div>
+  <span class="lbl">A summary card that is pressable as a whole: they keep their colours</span>
   <div class="card">
     <div class="r dense"><span class="grow">Item A</span><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
     <div class="div"></div>
@@ -911,6 +1001,22 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     <div class="r dense"><span class="grow">Item C</span><span class="t-small sec">no price</span></div>
   </div>
   <span class="lbl">Gain and loss figures with their sign; a change line in condensed; a price state where there is no current value</span>
+  <div class="card">
+    <div class="r dense"><span class="grow">Rest</span><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
+    <div class="div"></div>
+    <div class="r dense"><span class="grow">Rest</span><span class="num">$8,500.00</span><span class="t-one loss num">−$120.00 (−2.60%)</span></div>
+    <div class="div"></div>
+    <div class="r dense hovered"><span class="grow">Hover</span><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
+    <div class="div"></div>
+    <div class="r dense hovered"><span class="grow">Hover</span><span class="num">$8,500.00</span><span class="t-one loss num">−$120.00 (−2.60%)</span></div>
+    <div class="div"></div>
+    <div class="r dense pressed"><span class="grow">Pressed</span><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
+    <div class="div"></div>
+    <div class="r dense pressed"><span class="grow">Pressed</span><span class="num">$8,500.00</span><span class="t-one loss num">−$120.00 (−2.60%)</span></div>
+    <div class="div"></div>
+    <div class="r dense cur line pressed"><span class="grow">Current, pressed</span><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
+  </div>
+  <span class="lbl">On an ordinary row, and on a current row marked by the indicator only: they keep their colours at rest and under a pointer, and take text while the row is pressed (D-217)</span>
   <div class="card">
     <div class="r dense cur line pale"><b class="grow">Item A</b><span class="num">$8,500.00</span><span class="t-one gain num">+$500.00 (+6.25%)</span></div>
     <div class="div"></div>
@@ -1020,7 +1126,7 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
         larger.className = "larger";
         larger.tabIndex = 0;
         larger.setAttribute("role", "region");
-        larger.setAttribute("aria-label", `A larger window, ${mode}; it may scroll sideways`);
+        larger.setAttribute("aria-label", `${s.dataset.wide || "A larger window"}, ${mode}; it may scroll sideways`);
         larger.append(panel);
         col.append(m, larger);
       } else col.append(m, panel);
@@ -1257,18 +1363,39 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     frame.setAttribute("aria-label", cap.textContent);
   };
 
+  // D-218: the room a tab's and a day's ring has on each side of the drawn shape, up to the edge of the touch area.
+  const fitRing = (el) => {
+    const style = getComputedStyle(el), px = (name) => parseFloat(style.getPropertyValue(`--corp-${name}`)), out = px("focus-ring-offset") + px("focus-ring-width"), box = el.getBoundingClientRect();
+    let sides;
+    if (el.classList.contains("tab")) {
+      // The pill, or the icon where no names show, each with its line.
+      const parts = [...el.children].map((c) => c.getBoundingClientRect());
+      const shape = { top: parts[0].top, bottom: parts.at(-1).bottom, left: Math.min(...parts.map((p) => p.left)), right: Math.max(...parts.map((p) => p.right)) };
+      sides = [shape.top - box.top, box.right - shape.right, box.bottom - shape.bottom, shape.left - box.left].map((room) => Math.max(0, room - out));
+    } else {
+      const touch = px("space-touch"), across = Math.min(touch, el.parentElement.clientWidth / 7);
+      const side = -Math.min(out, Math.max(0, (across - box.width) / 2)), ends = -Math.min(out, Math.max(0, (touch - box.height) / 2));
+      // An outlined day's box begins at its outline.
+      const line = parseFloat(style.borderTopWidth);
+      sides = [ends - line, side - line, ends - line, side - line];
+    }
+    el.style.setProperty("--catalog-ring-inset", sides.map((s) => `${s}px`).join(" "));
+  };
+
   const fit = () => {
     windows.forEach(drawWindow);
+    document.querySelectorAll(".panel:not(.win) :is(.tab, .d)").forEach(fitRing);
     document.querySelectorAll(".field").forEach(fitField);
     document.querySelectorAll(".figure").forEach(fitFigure);
     document.querySelectorAll(".card:has(> .cmp, > .one)").forEach(fitTable);
     windows.forEach(scaleWindow);
     for (const el of document.querySelectorAll("[data-size-of]")) el.textContent = String(parseFloat(getComputedStyle(el).getPropertyValue(el.dataset.sizeOf)));
   };
-  // D-214: the filled row's press and hover are on-chip-on at the alpha of the press and the hover token.
+  // D-214, D-216, D-219: on a fill or a dark surface the layers take another colour, at the alpha of the press and the hover token.
   for (const panel of document.querySelectorAll(".panel")) {
     for (const layer of ["press", "hover"]) panel.style.setProperty(`--catalog-${layer}-alpha`, getComputedStyle(panel).getPropertyValue(`--corp-color-${layer}`).match(/([\d.]+)\)\s*$/)[1]);
   }
+  for (const el of document.querySelectorAll(".phone")) el.style.width = `${el.dataset.width}px`;
   for (const el of document.querySelectorAll("[data-text]")) el.style.setProperty("--catalog-text", el.dataset.text);
   const root = document.documentElement, width = document.getElementById("width"), size = document.getElementById("text");
   const set = () => {
