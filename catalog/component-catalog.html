@@ -260,6 +260,32 @@
 <style id="catalog-mode-sparse">
 [data-mode="sparse"] { --corp-space-margin: 24px; --corp-space-gap: 20px; --corp-space-inset: 20px; --corp-layout-gutter-medium: 32px; --corp-layout-gutter-expanded: 48px; }
 </style>
+<style id="catalog-copy-finance">
+/* The finance pack's copy of the core (D-138, D-151, D-160): only the colours that differ from the core's above. A panel
+   marked data-copy="finance" takes them; scripts/catalog-check.mjs fails if one differs, is missing or does not belong. */
+.panel:not(.dark)[data-copy="finance"] {
+  --corp-color-page: #EBF0F8;
+  --corp-color-card: #DFE7F6;
+  --corp-color-float: #DFE7F6;
+  --corp-color-text-secondary: #295C85;
+  --corp-color-divider: #B0C4E8;
+  --corp-color-error: #7F5714;
+  --corp-color-status-success: #8B45FA;
+  --corp-color-status-info: #5185C7;
+  --corp-color-icon-chevron: #295C85;
+}
+.panel.dark[data-copy="finance"] {
+  --corp-color-page: #0A1A36;
+  --corp-color-card: #0E2B47;
+  --corp-color-float: #153D5A;
+  --corp-color-band: #0A1A36;
+  --corp-color-text-secondary: #B0C4E8;
+  --corp-color-divider: #1C4F6C;
+  --corp-color-error: #B7A182;
+  --corp-color-status-success: #6E7CFD;
+  --corp-color-icon-chevron: #B0C4E8;
+}
+</style>
 <style>
 /* Page chrome follows the viewer's theme; the panels carry the system's two themes side by side, 1 CSS px = 1 dp. */
 :root { color-scheme: light dark; --catalog-page-bg: light-dark(#F4F6FA, #070F1F); --catalog-page-ink: light-dark(#0A1A36, #E6ECF5); --catalog-page-muted: light-dark(#4B5D75, #9DB0C9); --catalog-page-line: light-dark(#CED8E6, #1E2F4A); --catalog-sans: "Asap", system-ui, sans-serif; --catalog-cond: "Asap Condensed", "Asap", system-ui, sans-serif; --catalog-width: 360px; --catalog-text: 1; }
@@ -474,6 +500,10 @@ svg.sm { width: var(--corp-icon-size-small); height: var(--corp-icon-size-small)
 .phone { flex: none; background: var(--corp-color-page); outline: 1px dashed var(--corp-color-divider); display: flex; flex-direction: column; gap: var(--corp-space-gap); padding: 0 var(--corp-space-margin); } .phone .layer, .phone .bar { margin-inline: calc(-1 * var(--corp-space-margin)); border-radius: 0; } .phone .dp { margin-block: 0; align-self: stretch; } .phone .bar { padding: 0; }
 .dp.edge { align-self: stretch; margin: 0 calc(-1 * var(--corp-space-margin)); border-radius: 0; }
 .dp.beside { flex: none; width: calc(7 * var(--corp-space-touch) + 2 * var(--corp-picker-padding)); margin: var(--corp-space-margin); }
+
+/* The part to try with a keyboard: real controls. The script gives .ring to the one the browser shows keyboard focus on
+   (:focus-visible), so the ring tried is the ring drawn everywhere else, and .hovered and .pressed to the one in use. */
+.live { cursor: pointer; } .live:not(.ring) { outline: none; } .field input { flex: 1; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; outline: none; }
 
 /* Navigation (7.7) */
 .bar { display: flex; background: var(--corp-color-bar); border-radius: var(--corp-radius-default); padding: 0 4px; }
@@ -983,9 +1013,34 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
 <section data-t="t-list" id="list" data-layer="core" data-windows><h2>A list beside its details</h2><p>The first standard layout (4.4; D-201 to D-205). The two stand side by side once each is at least layout.column-min-width wide; the list takes a third. The row whose details are shown is the current row (7.4), here with the pale fill and the indicator. In a smaller window the details are a screen of their own with a back arrow, and no row is marked.</p></section>
 <section data-t="t-overview" id="overview" data-layer="core" data-windows><h2>An overview with tiles</h2><p>The second standard layout (4.4; D-206, D-207): the summary card across the full width, small tiles under it, then the other parts in columns. By default four tiles stand in a line, else two, else one; three where that leaves fewer places empty and takes no more lines.</p></section>
 
+<template id="t-keys">
+  <div class="band"><span class="ib live" tabindex="0" role="button" aria-label="Back" data-icon="lucide/chevron-left"></span><span class="t-title grow">Screen title</span><span class="ib live" tabindex="0" role="button" aria-label="About" data-icon="lucide/info"></span><span class="ib live" tabindex="0" role="button" aria-label="More" data-icon="lucide/ellipsis-vertical"></span></div>
+  <div class="row-of"><span class="btn filled live" tabindex="0" role="button">Save</span><span class="btn out live" tabindex="0" role="button">Edit</span><span class="btn text live" tabindex="0" role="button">Cancel</span><span class="ib live" tabindex="0" role="button" aria-label="Up" data-icon="lucide/arrow-up"></span></div>
+  <span class="t-body">Read the <a class="lnk live" href="#" onclick="return false">terms of use</a> first.</span>
+  <label class="field"><span class="fl">Name</span><input value="Sample text" autocomplete="off"></label>
+  <div class="chips"><span class="chip on live" tabindex="0" role="button" data-icon="lucide/check" data-label="All"></span><span class="chip live" tabindex="0" role="button">Open</span><span class="chip live" tabindex="0" role="button">Closed</span></div>
+  <div class="summary"><span class="k">Headline figure</span><span class="t-big num">12,480</span><span class="btn out s live" tabindex="0" role="button" style="align-self:flex-start">Details</span></div>
+  <div class="card"><span class="r live" tabindex="0" role="button"><span class="t-body grow">A row</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r cur line live" tabindex="0" role="button"><span class="t-body grow">Current, with the indicator</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r live" tabindex="0" role="button"><span class="t-body grow">A row</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r cur fill live" tabindex="0" role="button"><span class="t-body grow">Current, filled</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r live" tabindex="0" role="button"><span class="t-body grow">A row</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r cur line pale live" tabindex="0" role="button"><span class="t-body grow">Current, pale fill</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span></div>
+  <div class="tabs"><span class="on live" tabindex="0" role="button">First</span><span class=" live" tabindex="0" role="button">Second</span><span class=" live" tabindex="0" role="button">Third</span></div>
+  <div class="layer menu" style="justify-self:auto;margin:0"><div class="live" tabindex="0" role="button">First action</div><div class="live" tabindex="0" role="button">Second action</div><div class="live" tabindex="0" role="button">Third action</div></div>
+  <div class="layer dp edge"><div class="dp-head"><span class="ib live" tabindex="0" role="button" aria-label="Previous month" data-icon="lucide/chevron-left"></span><span class="t-head">March 2027</span><span class="ib live" tabindex="0" role="button" aria-label="Next month" data-icon="lucide/chevron-right"></span></div><div class="dp-grid days"><span class="d today live" tabindex="0" role="button">8</span><span class="d live" tabindex="0" role="button">9</span><span class="d sel live" tabindex="0" role="button">10</span><span class="d live" tabindex="0" role="button">11</span><span class="d live" tabindex="0" role="button">12</span><span class="d live" tabindex="0" role="button">13</span><span class="d live" tabindex="0" role="button">14</span></div></div>
+  <div class="bar it"><span class="tab on live" tabindex="0" role="button"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button"><span class="pill"><span data-icon="lucide/info"></span><span>About</span></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></div>
+  <div class="bar io"><span class="tab on live" tabindex="0" role="button" aria-label="Today"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button" aria-label="Locked"><span data-icon="lucide/lock"></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button" aria-label="About"><span data-icon="lucide/info"></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button" aria-label="More"><span data-icon="lucide/ellipsis"></span><span class="line"></span></span></div>
+  <div class="bar text"><span class="tab on live" tabindex="0" role="button"><span class="pill"><span>Today</span></span></span><span class="tab live" tabindex="0" role="button"><span class="pill"><span>Locked</span></span></span><span class="tab live" tabindex="0" role="button"><span class="pill"><span>About</span></span></span><span class="tab live" tabindex="0" role="button"><span class="pill"><span>More</span></span></span></div>
+</template>
+
+<template id="t-keys-wide">
+  <div class="screen" data-mode="default"><nav class="rail" aria-label="The rail"><span class="tab on live" tabindex="0" role="button"><span class="pill"><span data-icon="lucide/calendar"></span><span>Today</span></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button"><span class="pill"><span data-icon="lucide/lock"></span><span>Locked</span></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button"><span class="pill"><span data-icon="lucide/info"></span><span>About</span></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button"><span class="pill"><span data-icon="lucide/ellipsis"></span><span>More</span></span><span class="line"></span></span></nav><nav class="rail io" aria-label="The rail, icons only"><span class="tab on live" tabindex="0" role="button" aria-label="Today"><span data-icon="lucide/calendar"></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button" aria-label="Locked"><span data-icon="lucide/lock"></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button" aria-label="About"><span data-icon="lucide/info"></span><span class="line"></span></span><span class="tab live" tabindex="0" role="button" aria-label="More"><span data-icon="lucide/ellipsis"></span><span class="line"></span></span></nav>
+    <div style="flex:1;padding:var(--corp-space-margin)"><div class="card"><span class="r live" tabindex="0" role="button"><span class="t-body grow">A row</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r cur line live" tabindex="0" role="button"><span class="t-body grow">Current, with the indicator</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r live" tabindex="0" role="button"><span class="t-body grow">A row</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r cur fill live" tabindex="0" role="button"><span class="t-body grow">Current, filled</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r live" tabindex="0" role="button"><span class="t-body grow">A row</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span><div class="div"></div><span class="r cur line pale live" tabindex="0" role="button"><span class="t-body grow">Current, pale fill</span><span class="chev" data-icon="lucide/chevron-right" data-size="sm"></span></span></div></div></div>
+  <div class="stage side" style="min-height:0"><div class="layer dp beside"><div class="dp-head"><span class="ib live" tabindex="0" role="button" aria-label="Previous month" data-icon="lucide/chevron-left"></span><span class="t-head">March 2027</span><span class="ib live" tabindex="0" role="button" aria-label="Next month" data-icon="lucide/chevron-right"></span></div><div class="dp-grid days"><span class="d today live" tabindex="0" role="button">8</span><span class="d live" tabindex="0" role="button">9</span><span class="d sel live" tabindex="0" role="button">10</span><span class="d live" tabindex="0" role="button">11</span><span class="d live" tabindex="0" role="button">12</span><span class="d live" tabindex="0" role="button">13</span><span class="d live" tabindex="0" role="button">14</span></div></div></div>
+</template>
+
+<section data-t="t-keys" data-layer="core"><h2>To try with a keyboard</h2><p>Press Tab and Shift+Tab to go through the controls; they do nothing when used. The ring must be whole on every side, and show on exactly one control. With a mouse no ring shows, only the hover and the press. The panels follow the Panel width and Text size at the top of this page (4.5, D-218).</p></section>
+<section data-t="t-keys-wide" data-layer="core" data-wide><h2>To try with a keyboard, in a larger window</h2><p>The side rail with names and with icons only, rows, and the picker beside its field (4.5, D-218).</p></section>
+
 <!-- ======================= The finance pack: apps that take it ======================= -->
 <h2 class="layer-head" data-layer="finance">The finance pack</h2>
-<p>Only apps that take the finance pack draw these (tokens/finance/, icons/finance/; D-52, D-102). Green and red mean gain and loss only, always with the sign (the finance pack rule). The surfaces here are the core's grey ones; a finance app keeps navy surfaces, which it takes from the finance pack's copy of the core (D-160). This part can be lifted out when packs get their own catalogs.</p>
+<p>Only apps that take the finance pack draw these (tokens/finance/, icons/finance/; D-52, D-102). Green and red mean gain and loss only, always with the sign (the finance pack rule). The first section here is drawn on the core's grey surfaces; the two after it on the navy ones a finance app keeps, which it takes from the finance pack's copy of the core (D-160). This part can be lifted out when packs get their own catalogs.</p>
 
 <template id="t-finance">
   <div class="summary"><span class="k">Headline value</span><span class="t-big num figure">$12,480.00</span><span class="t-one"><span class="gain num">+$285.00 (+2.33%)</span> today</span></div>
@@ -1037,7 +1092,29 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
   <div class="bar it"><span class="tab on"><span class="pill"><span data-icon="finance/lucide/chart-pie"></span><span>Total</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="finance/lucide/briefcase"></span><span>Funds</span></span><span class="line"></span></span><span class="tab"><span class="pill"><span data-icon="finance/lucide/wallet"></span><span>Cash</span></span><span class="line"></span></span></div>
   <span class="lbl">The pack's icons: chart-pie, briefcase, wallet</span>
 </template>
+<template id="t-copy">
+  <div class="band"><span class="t-title grow">States</span><span class="ib" data-icon="lucide/info"></span><span class="ib hovered" data-icon="lucide/info"></span><span class="ib pressed" data-icon="lucide/info"></span><span class="ib ring" data-icon="lucide/info"></span></div>
+  <div class="row-of"><span class="btn filled">Rest</span><span class="btn filled hovered">Hover</span><span class="btn filled pressed">Press</span><span class="btn filled ring">Focus</span></div>
+  <div class="row-of"><span class="btn out">Rest</span><span class="btn out hovered">Hover</span><span class="btn out pressed">Press</span><span class="btn out ring">Focus</span></div>
+  <div class="row-of t-body"><span class="lnk">Rest</span><span class="lnk hovered">Hover</span><span class="lnk pressed">Press</span><span class="lnk ring">Focus</span></div>
+  <div class="chips"><span class="chip on" data-icon="lucide/check" data-label="Rest"></span><span class="chip on hovered" data-icon="lucide/check" data-label="Hover"></span><span class="chip on pressed" data-icon="lucide/check" data-label="Press"></span><span class="chip on ring" data-icon="lucide/check" data-label="Focus"></span></div>
+  <div class="field pressed"><span class="fl">Name, pressed</span><span class="v">Sample text</span></div>
+  <div class="field focus pressed"><span class="fl">Name, focused and pressed</span><span class="v">Sample text</span></div>
+  <div class="field err"><span class="fl">Quantity</span><span class="v num">0</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div>
+  <div class="field err pressed"><span class="fl">Quantity, pressed</span><span class="v num">0</span><span class="mark" data-icon="lucide/circle-exclamation-point"></span></div>
+  <div class="card"><div class="r dense"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Rest</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div><div class="div"></div><div class="r dense hovered"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Hover</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div><div class="div"></div><div class="r dense pressed"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Press</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div><div class="div"></div><div class="r dense ring"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Focus</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div></div>
+  <span class="lbl">Ordinary rows: rest, hover, pressed, keyboard focus</span>
+  <div class="card"><div class="r dense cur line pale"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Rest</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div><div class="div"></div><div class="r dense cur line pale hovered"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Hover</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div><div class="div"></div><div class="r dense cur line pale pressed"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Press</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div><div class="div"></div><div class="r dense cur line pale ring"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Focus</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div></div>
+  <span class="lbl">The current row with the pale fill, in the same four states</span>
+  <div class="card"><div class="r dense cur fill"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Rest</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div><div class="div"></div><div class="r dense cur fill hovered"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Hover</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div><div class="div"></div><div class="r dense cur fill pressed"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Press</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div><div class="div"></div><div class="r dense cur fill ring"><span class="st info" data-icon="lucide/info" data-size="sm"></span><span class="st warning" data-icon="lucide/triangle-exclamation-point" data-size="sm"></span><span class="st success" data-icon="lucide/circle-check" data-size="sm"></span><span class="grow">Focus</span><span class="t-one gain num">+$500.00</span><span class="t-one loss num">−$120.00</span></div></div>
+  <span class="lbl">The filled current row, in the same four states</span>
+  <div class="summary"><span class="k">Headline value</span><span class="t-one"><span class="gain num">+$285.00</span> today, <span class="loss num">−$120.00</span> yesterday</span><span class="row-of"><span class="btn out s">Rest</span><span class="btn out s hovered">Hover</span><span class="btn out s pressed">Press</span><span class="btn out s ring">Focus</span></span></div>
+  <div class="bar it"><span class="tab"><span class="pill"><span data-icon="lucide/calendar"></span><span>Rest</span></span><span class="line"></span></span><span class="tab hovered"><span class="pill"><span data-icon="lucide/calendar"></span><span>Hover</span></span><span class="line"></span></span><span class="tab pressed"><span class="pill"><span data-icon="lucide/calendar"></span><span>Press</span></span><span class="line"></span></span><span class="tab ring"><span class="pill"><span data-icon="lucide/calendar"></span><span>Focus</span></span><span class="line"></span></span></div>
+  <div class="bar it"><span class="tab on"><span class="pill"><span data-icon="lucide/calendar"></span><span>Rest</span></span><span class="line"></span></span><span class="tab on hovered"><span class="pill"><span data-icon="lucide/calendar"></span><span>Hover</span></span><span class="line"></span></span><span class="tab on pressed"><span class="pill"><span data-icon="lucide/calendar"></span><span>Press</span></span><span class="line"></span></span><span class="tab on ring"><span class="pill"><span data-icon="lucide/calendar"></span><span>Focus</span></span><span class="line"></span></span></div>
+</template>
 <section data-t="t-finance" data-layer="finance"><h2>Figures, fields and the donut</h2><p>The finance pack's colours, sizes and icons (spec.md 7.2, 7.8).</p></section>
+<section data-t="t-copy" data-layer="finance" data-copy="finance"><h2>Presses, pointers and the focus ring on finance's own surfaces</h2><p>The same rules as in the core, on the pack's copy of the core: navy surfaces, its own status colours, and a refusal in bronze (4.5, 7.4; D-151, D-160, D-216 to D-221).</p></section>
+<section data-t="t-keys" data-layer="finance" data-copy="finance"><h2>To try with a keyboard, on finance's own surfaces</h2><p>Press Tab and Shift+Tab to go through the controls; they do nothing when used. The ring must be whole on every side, and show on exactly one control. With a mouse no ring shows, only the hover and the press.</p></section>
 </div>
 
 <script id="catalog-icons" type="application/json">{
@@ -1120,6 +1197,7 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
       m.textContent = mode === "light" ? "Light" : "Dark";
       const panel = document.createElement("div");
       panel.className = "panel" + (mode === "dark" ? " dark" : "") + (s.hasAttribute("data-wide") ? " wide" : "");
+      if (s.dataset.copy) panel.dataset.copy = s.dataset.copy;
       panel.append(t.content.cloneNode(true));
       if (s.hasAttribute("data-wide")) {
         const larger = document.createElement("div");
@@ -1139,6 +1217,19 @@ table.cmp.two th { text-align: end; width: 50%; } table.cmp.two .k { text-align:
     if (el.dataset.label !== undefined) el.replaceChildren(icon, document.createTextNode(el.dataset.label));
     else el.prepend(icon);
   }
+
+  // The controls to try: the browser decides when keyboard focus shows, and the drawn ring follows it.
+  for (const el of document.querySelectorAll(".live")) {
+    const state = (name, on) => el.classList.toggle(name, on);
+    el.addEventListener("focus", () => state("ring", el.matches(":focus-visible")));
+    el.addEventListener("blur", () => state("ring", false));
+    el.addEventListener("pointerenter", (e) => state("hovered", e.pointerType === "mouse"));
+    el.addEventListener("pointerdown", () => state("pressed", true));
+    for (const end of ["pointerup", "pointerleave", "pointercancel"]) el.addEventListener(end, () => state("pressed", false));
+    for (const end of ["pointerleave", "pointercancel"]) el.addEventListener(end, () => state("hovered", false));
+  }
+  // A field shows its focused outline for a pointer too (7.2).
+  for (const input of document.querySelectorAll(".field input")) for (const [event, on] of [["focus", true], ["blur", false]]) input.addEventListener(event, () => input.parentElement.classList.toggle("focus", on));
 
   // What depends on the room and on the reader's text size (iteration 16): drawn again when either changes.
   const make = (tag, cls, ...children) => {

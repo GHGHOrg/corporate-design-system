@@ -118,5 +118,7 @@ Asked one at a time after the staged check. None changes what an app gets, and n
 
 2027-01-02: approved by the owner after a staged check; then section 10's five decisions asked one at a time and answered, A in each.
 
+2027-01-02: step 5's keyboard test (decision 4), by the owner on the PC, in the catalog's three parts "To try with a keyboard" (the core, a larger window, finance's own surfaces): **Chrome 159.0.8154.113** and **Firefox 162.0.2**, the versions last recorded in full (iteration 15), as the owner said ("same as before"). At 320, 360 and a wide window, in light and dark: every ring whole on all sides, one at a time. Also looked at on a phone, nothing odd; its model and browser were not named. Not tried: Safari, a keyboard on a phone, a screen reader. Before it, by the working agent in headless Chrome: the Tab key through all 230 controls at 320 and 360 and in a wide window, and at 320 with text at 200%, each ring whole, and none on a mouse click.
+
 ## 12. Findings
 None yet; the review is step 8's.
