@@ -79,14 +79,16 @@ With the merge record, after the release:
 > **ATS Asset System: what to build**, for each part it uses
 > 1. **Press and hover on colored controls:** on a selected chip, a picked day, the main button, the title band, the bottom bar, the side rail and the summary card in light, use the control's or surface's own text color at the usual strengths (press 0.1; hover 0.05 in light, 0.06 in dark). On a selected tab in light, draw it under the pill.
 > 2. **Summary card in dark:** darken instead, with the bar's color at 0.12 (hover) and 0.2 (press).
-> 3. **Gains and losses:** in the normal text color while their row is pressed. The sign stays.
-> 4. **Links, a refused field's label, a field's outline, a status icon in a control:** in the normal text color while hovered or pressed. A refused field's outline, mark and message, and a focused field's outline, keep their color.
+> 3. **Gains and losses:** in the normal text color while an ordinary row is pressed. The sign stays. On a filled current row they keep the row's own text color in every state, as v1.9.0 asks.
+> 4. **Links, a refused field's label, a field's outline, a status icon in a control:** in the normal text color while hovered or pressed. A refused field's outline, mark and message, and a focused field's outline, keep their color. On a filled current row, status icons take the row's own text color in every state.
 > 5. **Status icons on a current row with the pale fill:** always in the normal text color.
 > 6. **Focus ring:** around the shape people see, 2 outside it. Where there is no room, that side moves inwards; it is never cut. On rows and menu items it lies inside; on a filled current row 2 in from the edge, in the row's text color. On a current row with the indicator it stops 2 beside the indicator. Tabs inside a screen keep 4 free below them for it.
 >
 > **Coming from v1.8.0?** You can skip v1.9.0, but everything in its notes applies too, its four points for ATS first.
 >
-> **Known gaps:** tried in a browser and with a keyboard on a PC, not in an app, on a phone with a keyboard, or with a screen reader.
+> **Settled:** three known gaps of v1.9.0, by rules: the focus ring cut at the screen's edge, gains and losses on a pressed row in light, and the outline button's text on the summary card in dark.
+>
+> **Known gaps:** the rules were seen in the component catalog, not in an app. The focus ring was tried there with a keyboard on a PC, in Chrome 159 and Firefox 162, at 320, 360 and a wide window, in light and dark; the catalog was also looked at on a phone. Not tried: a keyboard on a phone, a screen reader, or Safari. The other known gaps of v1.9.0 stay.
 
 The known gaps are corrected to what was really tried. ATS's code is not read for this plan, so which parts it uses is not checked.
 
