@@ -1,6 +1,6 @@
 # plan/iterations/17-visible-faults.md
 
-Stage: Build. Status: **Approved** by the owner 2027-01-02 at SHA-256 5f2c35204bb385e18532be7bec98744c7b57954e1408d19e98f422e5f425d8ff (CRLF working copy), after a staged check (CLAUDE.md section 1, rule 4); section 10's decisions 1 to 5 answered the same day. Agent: Claude Code.
+Stage: Deploy. Status: **Done** 2027-01-02: pull request #36 merged as a45dba6; released as v1.9.1 (tag 827ab71a on a45dba6, published 2027-01-02 03:42:19 UTC, immutable, 92 files, each equal to v1.9.0's). Approved by the owner 2027-01-02 at SHA-256 5f2c35204bb385e18532be7bec98744c7b57954e1408d19e98f422e5f425d8ff (CRLF working copy), after a staged check (CLAUDE.md section 1, rule 4); section 10's decisions 1 to 5 answered the same day. Agent: Claude Code.
 Source: intent/intent-cr-12-visible-faults.md and spec/spec.md, accepted by the owner 2027-01-02 at the end of Design, after a staged check. SHA-256 (CRLF working copies), the accepted version, then as committed in 5e44b92: spec.md 6831eadc09d514e4f484009e6656381d8eb50d0e63131f4a61dc8b7913ee8963, then the same; intent-cr-12 4b4cd72f3883bd94f2a8ca357ffef649268df3b17134867dee51d6893345ab3c, then the same. decisions.md D-216 to D-221, approved by the council 2027-01-02, and D-222, the owner's; plan/open-items.md OI-29, OI-30, OI-31, OI-33 and OI-32 (point 5). Branch iter-17-visible-faults from main at e20af91.
 
 ## 1. Outcome
@@ -71,7 +71,7 @@ With the merge record, after the release:
 - OI-7: the line on v1.9.1 goes.
 - OI-28 and OI-34: unchanged.
 
-**Release notes for v1.9.1, draft.**
+**Release notes for v1.9.1**, as published 2027-01-02 03:42:19 UTC (the first line is the release's title):
 > **v1.9.1: presses, pointers and the focus ring show everywhere**
 >
 > No file changes: all 92 are the same as v1.9.0's. This release brings rules, which an app has to build itself. Until then it looks as before.
@@ -127,6 +127,12 @@ Asked one at a time after the staged check. None changes what an app gets, and n
 2027-01-02, step 7, Test, each with the owner's word: the branch pushed once at 3666c21, and draft pull request #36 opened, `msfsgh` asked to review; the branch's upstream, left out of the push, set afterwards. On 3666c21 all passed: **Checks** (run 53238958073), 367 of 367 tests; **CodeQL** (53238956589), no open alert; **the release rehearsal** (53238957998), 92 files, and its rebuild on a fresh runner, `rebuild-check: ok`, as a MINOR after v1.9.0 (section 4). Its throwaway draft was deleted. **The byte proof:** that run's artifact `release-files`, 92 files and 117,145,006 bytes, downloaded once into a new folder outside the repository, against the SHA-256 digests GitHub gives for v1.9.0's files: **92 names, 92 equal, none missing, none extra.** Compared a second time independently, as the owner said. proof/release-files/ was not written to. So v1.9.1 stays a PATCH, and question 8 stays closed (D-222).
 
 2027-01-02, step 8, Deploy: the review, section 12. Nothing else changed then (0d02a6c). The owner's answer, the same day: findings 1 to 4, 6 and 7 fixed in the next commit, finding 5 recorded as OI-35.
+
+2027-01-02, step 8, the merge and the release. Two commits after 3666c21, each signed: 0d02a6c, the review and step 7's result; 3aed651, the review's fixes, with 370 pairs instead of 302. Pushed once on the owner's word. On 3aed651 all of #36's checks passed: **Checks** (run 53241309727), 367 of 367 tests; **CodeQL** (53241305390), no open alert; **the rehearsal with its rebuild** (Release run 53241309760), "92 files rebuilt", "MINOR after v1.9.0", "ok". The byte proof was not repeated there, since nothing that goes into a release file had changed since 3666c21. #36 was marked ready on the owner's word. msfsgh approved it at 03:28:33 UTC, with no comments, and the owner merged it at 03:29:05 UTC as a45dba6, whose tree equals 3aed651's (5a135a86). Local main was fast-forwarded with the owner's yes; on main, Checks (53242181558) and CodeQL (53242181229) passed, no open alert.
+
+The owner made and pushed the signed tag v1.9.1 (tag object 827ab71a, on a45dba67506e4d0c3c73a08e1ed855945700a8a0; GitHub verifies its signature). On the tag, Checks passed (53242761169), and in Release run 53242761067 `attach` and `rebuild` passed: "92 files rebuilt", "PATCH after v1.9.0", "rebuild-check: ok". The draft's 92 files equalled v1.9.0's by the SHA-256 digests GitHub gives. Claude Code set the title and the notes (SHA-256 e0018e177315ee4be51862101b277a0513796e28659d9b71966ba21c8b74988a, an LF file) on the draft on the owner's word, and read them back equal. The owner published it at 03:42:19 UTC; `gh api repos/GHGHOrg/corporate-design-system/releases/tags/v1.9.1 --jq .immutable` printed `true`; `gh release verify v1.9.1`: "Release v1.9.1 verified!"; it is the latest release, and its 92 files equal v1.9.0's. Not done, as the notes say: an app, a keyboard on a phone, a screen reader, Safari.
+
+2027-01-02, the merge record: this Status, this entry, the notes' heading, and plan/open-items.md's OI-29, OI-30, OI-31, OI-33 and OI-32 point 5 done, on the branch docs-iter-17-merge-record.
 
 ## 12. Findings
 The review at step 8 (Deploy), 2027-01-02, by Claude Code, which built the change, against intent-cr-12's nine outcomes, spec.md's changed sections, D-216 to D-222 and this file, on 3666c21, the whole branch from e20af91 (17 commits, each signed). Outcomes 1 to 4 and 6 to 8 are met, but for what the merge record closes in plan/open-items.md; 5 and 9 are met but for finding 4. D-216's, D-217's, D-218's and D-219's main figures were computed again from the rehearsal's own files, with arithmetic that shares no code with the checks; they match within 0.01. No finding changes a token or a release file.
