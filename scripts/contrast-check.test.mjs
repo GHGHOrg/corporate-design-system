@@ -165,7 +165,7 @@ test("each pack's core copy is measured too: every pair as the core's but those 
   const { results, copies } = checkAll(tokensDir, pairsPath);
   assert.deepEqual(copies.map((c) => c.pack), ["finance"]);
   assert.equal(copies[0].results.length, results.length);
-  assert.equal(results.length, 302, "150 before iteration 16, 27 with it, 125 with iteration 17");
+  assert.equal(results.length, 370, "150 before iteration 16, 27 with it, 193 with iteration 17");
   const repointed = { light: ["error", "status-success", "status-info", "page", "card", "float", "text-secondary"], dark: ["error", "status-success", "page", "card", "float", "band", "text-secondary"] };
   copies[0].results.forEach((r, i) => {
     const label = `${r.theme} ${r.fg} on ${r.bg}`;
